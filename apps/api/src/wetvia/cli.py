@@ -22,7 +22,10 @@ def build_cli(
 
     @ingest.command("bwb")
     def ingest_bwb(
-        preset: Annotated[str | None, typer.Option(help="Use a named BWB corpus preset.")] = None,
+        preset: Annotated[
+            str | None,
+            typer.Option(help="Named BWB corpus preset: mvp (7 regulations) or kern (61)."),
+        ] = None,
         ids: Annotated[
             list[str] | None,
             typer.Option("--ids", help="BWB-ID values; repeat --ids for multiple regulations."),

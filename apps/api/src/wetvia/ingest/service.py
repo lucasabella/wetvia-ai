@@ -27,6 +27,67 @@ MVP_BWB_IDS = (
     "BWBR0005288",
 )
 
+# Kernset voor de algemene RAG: veelgebruikte wetten en besluiten voor burgers.
+# Elke ID is op 2026-12-11 gecontroleerd tegen de officiële BWB-titel via SRU.
+KERN_BWB_IDS = (
+    *MVP_BWB_IDS,
+    "BWBR0001840",  # Grondwet
+    "BWBR0005416",  # Gemeentewet
+    "BWBR0005645",  # Provinciewet
+    "BWBR0045754",  # Wet open overheid
+    "BWBR0006502",  # Algemene wet gelijke behandeling
+    "BWBR0040940",  # Uitvoeringswet Algemene verordening gegevensbescherming
+    "BWBR0033715",  # Wet basisregistratie personen
+    "BWBR0002656",  # Burgerlijk Wetboek Boek 1
+    "BWBR0003045",  # Burgerlijk Wetboek Boek 2
+    "BWBR0005291",  # Burgerlijk Wetboek Boek 3
+    "BWBR0002761",  # Burgerlijk Wetboek Boek 4
+    "BWBR0005289",  # Burgerlijk Wetboek Boek 6
+    "BWBR0005290",  # Burgerlijk Wetboek Boek 7
+    "BWBR0001827",  # Wetboek van Burgerlijke Rechtsvordering
+    "BWBR0001860",  # Faillissementswet
+    "BWBR0001854",  # Wetboek van Strafrecht
+    "BWBR0001903",  # Wetboek van Strafvordering
+    "BWBR0001941",  # Opiumwet
+    "BWBR0006622",  # Wegenverkeerswet 1994
+    "BWBR0004825",  # Reglement verkeersregels en verkeerstekens 1990 (RVV 1990)
+    "BWBR0004581",  # Wet administratiefrechtelijke handhaving verkeersvoorschriften
+    "BWBR0006847",  # Besluit administratiefrechtelijke handhaving verkeersvoorschriften
+    "BWBR0008804",  # Wet wapens en munitie
+    "BWBR0007671",  # Arbeidstijdenwet
+    "BWBR0010346",  # Arbeidsomstandighedenwet
+    "BWBR0002638",  # Wet minimumloon en minimumvakantiebijslag
+    "BWBR0015703",  # Participatiewet
+    "BWBR0004045",  # Werkloosheidswet
+    "BWBR0019057",  # Wet werk en inkomen naar arbeidsvermogen
+    "BWBR0002221",  # Algemene Ouderdomswet
+    "BWBR0013008",  # Wet arbeid en zorg
+    "BWBR0002747",  # Wet op de ondernemingsraden
+    "BWBR0035362",  # Wet maatschappelijke ondersteuning 2015
+    "BWBR0034925",  # Jeugdwet
+    "BWBR0018450",  # Zorgverzekeringswet
+    "BWBR0035917",  # Wet langdurige zorg
+    "BWBR0011353",  # Wet inkomstenbelasting 2001
+    "BWBR0002320",  # Algemene wet inzake rijksbelastingen
+    "BWBR0002629",  # Wet op de omzetbelasting 1968
+    "BWBR0018472",  # Algemene wet inkomensafhankelijke regelingen
+    "BWBR0008659",  # Wet op de huurtoeslag
+    "BWBR0017017",  # Wet kinderopvang
+    "BWBR0035303",  # Huisvestingswet 2014
+    "BWBR0005181",  # Woningwet
+    "BWBR0014315",  # Uitvoeringswet huurprijzen woonruimte
+    "BWBR0003237",  # Besluit huurprijzen woonruimte
+    "BWBR0011823",  # Vreemdelingenwet 2000
+    "BWBR0003738",  # Rijkswet op het Nederlanderschap
+    "BWBR0002628",  # Leerplichtwet 1969
+    "BWBR0011453",  # Wet studiefinanciering 2000
+    "BWBR0002458",  # Alcoholwet
+    "BWBR0021777",  # Handelsregisterwet 2007
+    "BWBR0002471",  # Wet op de loonbelasting 1964
+    "BWBR0041313",  # Besluit kwaliteit leefomgeving
+)
+PRESETS = {"mvp": MVP_BWB_IDS, "kern": KERN_BWB_IDS}
+
 EffectiveStatus = Literal["geldend", "toekomstig", "vervallen"]
 ChunkParser = Callable[[bytes, Toestand], list[Chunk]]
 
@@ -79,12 +140,12 @@ class IngestService:
         ids: Sequence[str] | None = None,
         peildatum: date | None = None,
     ) -> IngestReport:
-        """Ingest the MVP preset or explicitly selected BWB regulation IDs."""
+        """Ingest a named preset (``mvp`` or ``kern``) or explicitly selected BWB IDs."""
         if (preset is None) == (ids is None):
             raise ValueError("specify exactly one of preset or ids")
-        if preset is not None and preset != "mvp":
+        if preset is not None and preset not in PRESETS:
             raise ValueError(f"unknown BWB preset: {preset}")
-        bwb_ids = MVP_BWB_IDS if preset == "mvp" else tuple(dict.fromkeys(ids or ()))
+        bwb_ids = PRESETS[preset] if preset is not None else tuple(dict.fromkeys(ids or ()))
         if not bwb_ids:
             raise ValueError("at least one BWB-ID is required")
 
