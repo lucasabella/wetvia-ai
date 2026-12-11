@@ -295,10 +295,13 @@
       </section>
     </div>
   {:else}
+    <!-- A scrolling log must be reachable by keyboard (WCAG 2.1.1, axe scrollable-region-focusable). -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       bind:this={transcript}
-      class="relative min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-3 md:px-6"
+      class="relative min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6"
       role="log"
+      tabindex="0"
       aria-label="Gesprek"
       aria-live="polite"
       aria-relevant="additions text"
