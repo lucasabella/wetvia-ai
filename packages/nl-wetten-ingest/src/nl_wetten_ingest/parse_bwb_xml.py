@@ -28,7 +28,7 @@ _HIERARCHY_TAGS = {
 _BLOCK_TAGS = {"al", "lid", "lijst", "table"}
 _IGNORED_TAGS = {"kop", "meta-data"}
 _ARTICLE_LABEL = re.compile(r"^Artikel\s+(.+?)\s*$", re.IGNORECASE)
-_ARTICLE_NUMBER = re.compile(r"[\w:.-]+\Z")
+_ARTICLE_NUMBER = re.compile(r"[\w:.*-]+(?:\s+[a-z]+)?\Z", re.IGNORECASE)
 _REPEALED_MARKER = re.compile(r"\[\s*vervallen\s+per\b", re.IGNORECASE)
 
 
@@ -688,15 +688,17 @@ def _column_layout(
     """Map CALS column names to positions and span names to their first/last column.
 
     A colname is only a label: ``col02`` may sit before ``col2``. The position
-    comes from ``colnum``, or from the colspec order when ``colnum`` is absent.
+    follows the colspec order. ``colnum`` only counts when it skips ahead,
+    because official tables sometimes repeat a colnum (Omgevingsregeling).
     """
     columns: dict[str, int] = {}
     position = 0
     for colspec in tgroup.findall("colspec"):
         try:
-            position = int(colspec.get("colnum") or position + 1)
+            colnum = int(colspec.get("colnum") or 0)
         except ValueError:
-            position += 1
+            colnum = 0
+        position = max(position + 1, colnum)
         name = colspec.get("colname")
         if name:
             columns[name] = position

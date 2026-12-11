@@ -272,3 +272,34 @@ def test_cals_columns_resolve_through_colspec_not_name_digits(bbl_toestand: Toes
 
     assert "| groep | groep | waarde |" in text
     assert "|  | sub | 17 |" in text
+
+
+def test_repeated_colnum_falls_back_to_colspec_order(bbl_toestand: Toestand) -> None:
+    # Omgevingsregeling (BWBR0045528) has colspec col3 with colnum="2".
+    root = etree.fromstring((XML_FIXTURES / "bbl-2026-09-24.xml").read_bytes())
+    article = root.xpath(".//artikel[@label='Artikel 2.29']")[0]
+    article.append(
+        etree.fromstring(
+            b"""<table><tgroup cols="3">
+            <colspec colname="col1" colnum="1"/><colspec colname="col2" colnum="2"/>
+            <colspec colname="col3" colnum="2"/>
+            <tbody><row><entry colname="col1">a</entry><entry colname="col2">b</entry>
+            <entry colname="col3">c</entry></row></tbody></tgroup></table>"""
+        )
+    )
+
+    chunks = parse_bwb_xml(etree.tostring(root), bbl_toestand)
+    text = "\n".join(chunk.tekst for chunk in chunks if chunk.artikel == "2.29")
+
+    assert "| a | b | c |" in text
+
+
+@pytest.mark.parametrize("label", ["Artikel 509i bis", "Artikel 78ee*"])
+def test_official_suffixed_article_labels_are_accepted(bbl_toestand: Toestand, label: str) -> None:
+    root = etree.fromstring((XML_FIXTURES / "bbl-2026-09-24.xml").read_bytes())
+    article = root.xpath(".//artikel[@label='Artikel 2.29']")[0]
+    article.set("label", label)
+
+    chunks = parse_bwb_xml(etree.tostring(root), bbl_toestand)
+
+    assert any(chunk.artikel == label.removeprefix("Artikel ") for chunk in chunks)
