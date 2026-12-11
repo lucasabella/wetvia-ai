@@ -443,6 +443,12 @@ export class ChatStore {
             currentTurn.answer = event.answer;
             currentTurn.status = "answered";
           }
+          if (
+            event.answer.status === "buiten_scope" &&
+            this.sources.activeTurnId === turn.id
+          ) {
+            this.sources.showTurn(turn.id, []);
+          }
           await this.persistConversation(conversationId);
         } else if (event.type === "error") {
           const currentTurn = activeTurn();
@@ -506,7 +512,10 @@ export class ChatStore {
     );
     const latestWithSources = [...this.turns]
       .reverse()
-      .find((turn) => turn.sources.length > 0);
+      .find(
+        (turn) =>
+          turn.sources.length > 0 && turn.answer?.status !== "buiten_scope",
+      );
     if (latestWithSources) {
       this.sources.showTurn(latestWithSources.id, latestWithSources.sources);
     } else {

@@ -57,6 +57,31 @@ describe("ChatStore", () => {
     expect(sources.activeTurnId).toBe(chat.turns[0].id);
   });
 
+  it("shows no sources for an out-of-scope answer", async () => {
+    const sources = new SourcesStore();
+    const chat = await createChat(
+      async function* (): AsyncGenerator<ChatEvent> {
+        yield { type: "sources", sources: [syntheticSource()] };
+        yield {
+          type: "answer",
+          answer: {
+            ...syntheticAnswer([]),
+            status: "buiten_scope",
+            punten: [],
+          },
+        };
+        yield { type: "done" };
+      },
+      sources,
+    );
+
+    await chat.submit("Synthetic question about baking?");
+
+    expect(chat.turns[0].sources).toHaveLength(1);
+    expect(sources.items).toEqual([]);
+    expect(sources.activeTurnId).toBe(chat.turns[0].id);
+  });
+
   it("selects a citation only from that turn's source cards", async () => {
     const sources = new SourcesStore();
     const sourceCard = syntheticSource();
