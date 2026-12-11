@@ -299,6 +299,17 @@
       },
       "HealthResponse": {
         "properties": {
+          "cloud_processor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Processor"
+          },
           "configured_chat_modes": {
             "$ref": "#/components/schemas/ConfiguredChatModes"
           },

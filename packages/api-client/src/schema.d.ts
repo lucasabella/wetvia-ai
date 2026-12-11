@@ -199,6 +199,8 @@ export interface components {
         };
         /** HealthResponse */
         HealthResponse: {
+            /** Cloud Processor */
+            cloud_processor?: string | null;
             configured_chat_modes: components["schemas"]["ConfiguredChatModes"];
             /**
              * Db

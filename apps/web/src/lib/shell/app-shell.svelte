@@ -41,7 +41,10 @@
       .then(({ data, error }) => {
         if (current) {
           if (data && !error) {
-            chat.setConfiguredChatModes(data.configured_chat_modes);
+            chat.setConfiguredChatModes(
+              data.configured_chat_modes,
+              data.cloud_processor ?? null,
+            );
           } else {
             chat.setModeAvailabilityError();
           }

@@ -30,6 +30,14 @@ from wetvia.retrieval.adapters.pg import PgHybridRetriever
 from wetvia.retrieval.ports import Retriever
 
 SCALEWAY_API_BASE_URL = "https://api.scaleway.ai/v1"
+MISTRAL_API_BASE_URL = "https://api.mistral.ai/v1"
+
+# Cloud mode is disclosed to users as EU processing, so only pinned EU endpoints
+# are accepted. An OpenAI-compatible URL alone does not establish EU residency.
+EU_CLOUD_PROCESSORS = {
+    "api.scaleway.ai": (SCALEWAY_API_BASE_URL, "Scaleway (Parijs)"),
+    "api.mistral.ai": (MISTRAL_API_BASE_URL, "Mistral AI (Parijs)"),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,14 +88,12 @@ def get_provider(settings: Settings) -> LLMProvider:
         return get_ollama_provider(base_url=settings.llm_base_url, model=settings.llm_model)
     if settings.llm_api_key is None or not settings.llm_api_key.get_secret_value().strip():
         raise RuntimeError("LLM_API_KEY is required when LLM_PROVIDER is openai_compat")
-    if (
-        not _is_scaleway_endpoint(settings.cloud_llm_base_url)
-        or not settings.cloud_llm_model.strip()
-    ):
-        raise RuntimeError("cloud mode requires the configured Scaleway EU endpoint and model")
+    processor = eu_cloud_processor(settings.cloud_llm_base_url)
+    if processor is None or not settings.cloud_llm_model.strip():
+        raise RuntimeError("cloud mode requires a pinned EU endpoint (Scaleway or Mistral)")
     api_key = settings.llm_api_key.get_secret_value()
     return OpenAICompatProvider(
-        base_url=SCALEWAY_API_BASE_URL,
+        base_url=processor[0],
         model=settings.cloud_llm_model,
         api_key=api_key,
     )
@@ -104,13 +110,10 @@ def get_chat_providers(settings: Settings) -> dict[ChatMode, LLMProvider]:
     cloud_key = (
         settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key is not None else ""
     )
-    if (
-        cloud_key
-        and _is_scaleway_endpoint(settings.cloud_llm_base_url)
-        and settings.cloud_llm_model.strip()
-    ):
+    processor = eu_cloud_processor(settings.cloud_llm_base_url)
+    if cloud_key and processor is not None and settings.cloud_llm_model.strip():
         providers["cloud"] = OpenAICompatProvider(
-            base_url=SCALEWAY_API_BASE_URL,
+            base_url=processor[0],
             model=settings.cloud_llm_model,
             api_key=cloud_key,
         )
@@ -151,22 +154,26 @@ def _is_trusted_local_endpoint(value: str) -> bool:
         return normalized_host == "localhost"
 
 
-def _is_scaleway_endpoint(value: str) -> bool:
+def eu_cloud_processor(value: str) -> tuple[str, str] | None:
+    """Return the pinned base URL and display name for an allowed EU endpoint."""
     try:
         parsed = urlsplit(value.strip())
         port = parsed.port
     except ValueError:
-        return False
-    return (
-        parsed.scheme == "https"
-        and parsed.hostname == "api.scaleway.ai"
-        and parsed.path.rstrip("/") == "/v1"
-        and port in {None, 443}
-        and parsed.username is None
-        and parsed.password is None
-        and not parsed.query
-        and not parsed.fragment
-    )
+        return None
+    processor = EU_CLOUD_PROCESSORS.get(parsed.hostname or "")
+    if (
+        processor is None
+        or parsed.scheme != "https"
+        or parsed.path.rstrip("/") != "/v1"
+        or port not in {None, 443}
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+    return processor
 
 
 def get_ollama_provider(
@@ -226,6 +233,12 @@ def build_app(settings: Settings | None = None) -> FastAPI:
         check_db=check_db,
         local_configured="local" in providers,
         cloud_configured="cloud" in providers,
+        cloud_processor=(
+            processor[1]
+            if "cloud" in providers
+            and (processor := eu_cloud_processor(loaded.cloud_llm_base_url)) is not None
+            else None
+        ),
     )
     sessions = create_session_factory(engine)
     retriever = PgHybridRetriever(
