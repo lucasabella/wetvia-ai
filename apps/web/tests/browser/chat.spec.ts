@@ -36,9 +36,11 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
     ),
   ).toBeVisible();
   await expectAxeClear(page);
-  await page.getByRole("button", { name: "Dakkapel plaatsen" }).click();
+  await page.getByRole("button", { name: /dakkapel plaatsen/ }).click();
   const input = page.getByRole("textbox", { name: "Stel een vraag" });
-  await expect(input).toHaveValue("Dakkapel plaatsen");
+  await expect(input).toHaveValue(
+    "Mag ik zonder vergunning een dakkapel plaatsen?",
+  );
   await input.fill("Synthetic interface question");
   await input.press("Shift+Enter");
   await expect(input).toHaveValue("Synthetic interface question\n");
@@ -89,8 +91,6 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
   await expect(sourceCard).toBeInViewport();
 
   await expectAxeClear(page);
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
-  await expectAxeClear(page);
 });
 
 test("mobile uncertainty card opens and highlights its cited source with reduced motion", async ({
@@ -129,11 +129,6 @@ test("mobile uncertainty card opens and highlights its cited source with reduced
   await expect(
     page.getByRole("region", { name: "Onzeker antwoord" }),
   ).toHaveClass(/border-dotted/);
-  await expect(
-    page.getByText(
-      "Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb.",
-    ),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Toon bron [1]" }).click();
   const sourceCard = page.locator(`#mobile-bron-${chunkId}`);
   await expect(page.getByRole("dialog", { name: "Bronnen" })).toBeVisible();

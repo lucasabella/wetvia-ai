@@ -1,9 +1,6 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import { env } from "$env/dynamic/public";
   import { createWetviaClient, streamChatEvents } from "@wetvia/api-client";
-  import LibraryIcon from "@lucide/svelte/icons/library";
-  import MenuIcon from "@lucide/svelte/icons/menu";
   import ChatPanel from "$lib/features/chat/chat-panel.svelte";
   import { ChatStore } from "$lib/features/chat/chat.svelte";
   import { ConversationHistoryStore } from "$lib/features/chat/conversation-history.svelte";
@@ -12,7 +9,6 @@
   import SourcesPanel from "$lib/features/sources/sources-panel.svelte";
   import LeftColumn from "$lib/shell/left-column.svelte";
   import { DESKTOP_MEDIA_QUERY, sheetStaysOpen } from "$lib/shell/sheets";
-  import { Button } from "$lib/ui/button/index.js";
   import * as Sheet from "$lib/ui/sheet/index.js";
 
   let historyOpen = $state(false);
@@ -60,6 +56,12 @@
     };
   });
 
+  const conversationTitle = $derived(
+    history.conversations.find(
+      (conversation) => conversation.id === chat.activeConversationId,
+    )?.title ?? "Nieuw gesprek",
+  );
+
   function selectSource(turnId: string, chunkId: string): void {
     if (
       chat.selectSource(turnId, chunkId) &&
@@ -81,78 +83,58 @@
   });
 </script>
 
-<div class="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+<div
+  class="flex h-dvh flex-col overflow-hidden bg-background text-foreground md:grid md:grid-cols-[15.5rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_24rem]"
+>
   <a
     href="#inhoud"
-    class="sr-only bg-background text-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"
+    class="sr-only bg-foreground font-bold text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:px-4 focus:py-3"
   >
     Ga naar de inhoud
   </a>
 
-  <header
-    class="flex items-center gap-2 border-b border-border px-3 py-2 md:hidden"
+  <aside
+    class="hidden min-h-0 flex-col border-r border-hair bg-sidebar px-2 py-2.5 md:flex"
+    aria-label="Zijbalk"
   >
-    <Button
-      variant="outline"
-      size="icon"
-      aria-expanded={historyOpen}
-      aria-controls="geschiedenis-sheet"
-      onclick={() => (historyOpen = true)}
+    <LeftColumn {chat} {history} />
+  </aside>
+  <main id="inhoud" class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <ChatPanel
+      {chat}
+      title={conversationTitle}
+      onSourceSelect={selectSource}
+      {historyOpen}
+      {sourcesOpen}
+      onOpenHistory={() => (historyOpen = true)}
+      onOpenSources={() => (sourcesOpen = true)}
+    />
+  </main>
+  <aside
+    class="hidden min-h-0 flex-col border-l border-hair bg-sidebar md:flex"
+    aria-labelledby="bronnen-kop"
+  >
+    <h2
+      id="bronnen-kop"
+      class="flex h-13 shrink-0 items-center px-4 text-sm font-bold"
     >
-      <MenuIcon />
-      <span class="sr-only">Geschiedenis</span>
-    </Button>
-    <a href={resolve("/")} class="flex items-center gap-2 font-semibold">
-      <img src="/logo.svg" width="32" height="32" alt="" />
-      Wetvia
-    </a>
-    <Button
-      variant="outline"
-      class="ml-auto"
-      aria-expanded={sourcesOpen}
-      aria-controls="bronnen-sheet"
-      onclick={() => (sourcesOpen = true)}
-    >
-      <LibraryIcon />
       Bronnen
-    </Button>
-  </header>
-
-  <div
-    class="grid min-h-0 flex-1 md:grid-cols-[16rem_minmax(0,1fr)_18rem] lg:grid-cols-[18rem_minmax(0,1fr)_22rem]"
-  >
-    <aside
-      class="hidden flex-col gap-2 border-r border-border p-4 md:flex"
-      aria-label="Zijbalk"
-    >
-      <LeftColumn {chat} {history} />
-    </aside>
-    <main id="inhoud" class="min-h-0 min-w-0 p-3 md:p-4">
-      <ChatPanel {chat} onSourceSelect={selectSource} />
-    </main>
-    <aside
-      class="hidden min-h-0 flex-col border-l border-border p-4 md:flex"
-      aria-labelledby="bronnen-kop"
-    >
-      <h2 id="bronnen-kop" class="mb-3 shrink-0 text-sm font-medium">
-        Bronnen
-      </h2>
-      <SourcesPanel {sources} labelledBy="bronnen-kop" idPrefix="desktop-" />
-    </aside>
-  </div>
+    </h2>
+    <SourcesPanel {sources} labelledBy="bronnen-kop" idPrefix="desktop-" />
+  </aside>
 </div>
 
 <Sheet.Root bind:open={historyOpen}>
   <Sheet.Content
     id="geschiedenis-sheet"
     side="left"
-    class="w-[min(100%,20rem)] md:hidden"
+    class="w-[min(100%,20rem)] bg-sidebar px-2 pb-4 md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title>Geschiedenis</Sheet.Title>
     </Sheet.Header>
     <LeftColumn
-      showHistoryHeading={false}
+      showBrand={false}
       idPrefix="drawer-"
       {chat}
       {history}
@@ -165,7 +147,7 @@
   <Sheet.Content
     id="bronnen-sheet"
     side="bottom"
-    class="max-h-[70vh] md:hidden"
+    class="max-h-[80vh] rounded-t-card bg-sidebar md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title id="bronnen-sheet-kop">Bronnen</Sheet.Title>

@@ -532,6 +532,47 @@ def test_openai_next_chat_starts_with_json_schema_again() -> None:
     asyncio.run(run())
 
 
+def test_openai_client_has_a_request_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[dict[str, Any]] = []
+    wrapped = openai_compat.AsyncOpenAI
+
+    def recording_client(**kwargs: Any) -> AsyncOpenAI:
+        seen.append(kwargs)
+        return wrapped(**kwargs)
+
+    monkeypatch.setattr(openai_compat, "AsyncOpenAI", recording_client)
+
+    async def run() -> None:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(200, json=_openai_body("hallo"))
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            await provider.chat(_messages(), None, False, 0.0)
+
+    asyncio.run(run())
+    assert seen
+    assert all(kwargs["timeout"] == 45.0 for kwargs in seen)
+    assert all(kwargs["max_retries"] == 0 for kwargs in seen)
+
+
+def test_openai_request_fails_after_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(openai_compat, "_TIMEOUT_SECONDS", 0.05)
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(1)
+        return httpx.Response(200, json=_openai_body("te laat"))
+
+    async def run() -> None:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(side_effect=slow)
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            with pytest.raises(TimeoutError):
+                await provider.chat(_messages(), None, False, 0.0)
+
+    asyncio.run(run())
+
+
 def test_openai_retries_invalid_json_once() -> None:
     async def run() -> None:
         with respx.mock:

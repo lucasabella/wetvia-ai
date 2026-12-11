@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import { citedSources, formatAnswerDate, type ChatTurn } from "./chat.svelte";
 
   let {
@@ -9,20 +10,36 @@
     onSourceSelect: (chunkId: string) => void;
   } = $props();
 
-  const statusStyle = $derived.by(() => {
+  const frame = $derived.by(() => {
     if (turn.answer?.status === "onzeker") {
-      return "border-dotted border-amber-700 bg-amber-50 text-amber-950";
+      return "rounded-panel border border-dotted border-wetvia-warning/70 bg-wetvia-warning-bg px-4 py-3.5";
     }
     if (turn.answer?.status === "buiten_scope") {
-      return "border-border bg-muted text-foreground";
+      return "rounded-panel bg-foreground/5 px-4 py-3.5";
     }
-    return "border-border bg-card text-foreground";
+    return "";
   });
+
+  // Keep the external-link icon on the same line as the last word.
+  function leadingWords(text: string): string {
+    return text.slice(0, text.trimEnd().lastIndexOf(" ") + 1);
+  }
+
+  function lastWord(text: string): string {
+    return text.trimEnd().slice(text.trimEnd().lastIndexOf(" ") + 1);
+  }
+
+  function articleLabel(
+    artikel: string,
+    lid: string | null | undefined,
+  ): string {
+    return lid ? `art. ${artikel} lid ${lid}` : `art. ${artikel}`;
+  }
 </script>
 
 {#if turn.answer}
   <section
-    class={`space-y-4 rounded-xl border p-4 ${statusStyle}`}
+    class={`space-y-3.5 text-[15px] leading-[1.55] ${frame}`}
     aria-label={turn.answer.status === "onzeker"
       ? "Onzeker antwoord"
       : turn.answer.status === "buiten_scope"
@@ -30,15 +47,12 @@
         : "Antwoord"}
   >
     {#if turn.answer.status === "onzeker"}
-      <p class="font-semibold">Dit weet ik niet zeker.</p>
-      <p class="text-sm leading-relaxed">
-        Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb.
-      </p>
+      <p class="font-extrabold">Dit weet ik niet zeker.</p>
     {:else if turn.answer.status === "buiten_scope"}
-      <p class="font-semibold">Buiten onderwerp</p>
+      <p class="font-extrabold">Buiten onderwerp</p>
     {/if}
 
-    <p class="leading-relaxed">{turn.answer.samenvatting}</p>
+    <p>{turn.answer.samenvatting}</p>
 
     {#if turn.answer.status === "buiten_scope"}
       <p class="text-sm leading-relaxed">
@@ -48,21 +62,18 @@
     {/if}
 
     {#if turn.answer.punten.length > 0}
-      <ul class="space-y-3">
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
         {#each turn.answer.punten as point, pointIndex (`${pointIndex}-${point.tekst}`)}
-          <li
-            class="flex flex-wrap items-start gap-x-2 gap-y-1 leading-relaxed"
-          >
-            <span aria-hidden="true" class="mt-0.5">•</span>
-            <span class="min-w-0 flex-1">{point.tekst}</span>
+          <li class="pl-1">
+            {point.tekst}
             {#each citedSources(turn.sources, point.bron_ids) as source (source.chunk_id)}
               <button
                 type="button"
-                class="inline-flex min-h-7 items-center rounded-full border border-primary/50 bg-background px-2 text-xs font-semibold text-primary underline-offset-2 hover:bg-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                aria-label={`Toon bron ${source.label}`}
+                class="ml-1 inline-flex min-h-6 items-center rounded-full bg-primary/10 px-2 align-[0.0625rem] text-[13px] leading-none font-bold whitespace-nowrap text-accent-strong transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 onclick={() => onSourceSelect(source.chunk_id)}
               >
-                {source.label}
+                <span class="sr-only">Toon bron {source.label}:</span>
+                {articleLabel(source.metadata.artikel, source.metadata.lid)}
               </button>
             {/each}
           </li>
@@ -72,12 +83,17 @@
 
     {#if turn.answer.voorbehouden.length > 0}
       <section aria-labelledby={`voorbehouden-${turn.id}`}>
-        <h3 id={`voorbehouden-${turn.id}`} class="mb-1 text-sm font-semibold">
+        <h3
+          id={`voorbehouden-${turn.id}`}
+          class="mb-1 text-[13px] font-bold text-muted-foreground"
+        >
           Voorbehouden
         </h3>
-        <ul class="list-disc space-y-1 pl-5 text-sm">
+        <ul
+          class="list-disc space-y-1 pl-5 text-sm marker:text-muted-foreground"
+        >
           {#each turn.answer.voorbehouden as caveat, caveatIndex (`${turn.id}-caveat-${caveatIndex}`)}
-            <li>{caveat}</li>
+            <li class="pl-1">{caveat}</li>
           {/each}
         </ul>
       </section>
@@ -85,10 +101,13 @@
 
     {#if turn.answer.vervolgstappen.length > 0}
       <section aria-labelledby={`vervolgstappen-${turn.id}`}>
-        <h3 id={`vervolgstappen-${turn.id}`} class="mb-1 text-sm font-semibold">
+        <h3
+          id={`vervolgstappen-${turn.id}`}
+          class="mb-1 text-[13px] font-bold text-muted-foreground"
+        >
           Vervolgstappen
         </h3>
-        <ul class="list-disc space-y-1 pl-5 text-sm">
+        <ul class="space-y-1 text-sm leading-relaxed">
           {#each turn.answer.vervolgstappen as step, stepIndex (`${turn.id}-step-${stepIndex}`)}
             <li>
               <!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -96,9 +115,14 @@
                 href={step.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="font-medium text-primary underline underline-offset-2"
+                class="font-bold text-accent-strong underline decoration-1 underline-offset-[3px]"
               >
-                {step.tekst} <span aria-hidden="true">↗</span>
+                {leadingWords(step.tekst)}<span class="whitespace-nowrap"
+                  >{lastWord(step.tekst)}<ExternalLinkIcon
+                    class="ml-1 inline size-3.5 align-[-0.125em]"
+                    aria-hidden="true"
+                  /></span
+                >
                 <span class="sr-only"> (opent in een nieuw tabblad)</span>
               </a>
               <!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -108,7 +132,7 @@
       </section>
     {/if}
 
-    <p class="border-t border-current/15 pt-2 text-xs text-current/80">
+    <p class="text-xs text-muted-foreground">
       Peildatum: {formatAnswerDate(turn.answer.peildatum)}
     </p>
   </section>

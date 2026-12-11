@@ -39,7 +39,9 @@ export function sourceBadge(metadata: SourceMetadata): SourceBadge {
 
 export function formatValidity(metadata: SourceMetadata): string {
   const start = formatDate(metadata.geldig_vanaf);
-  const end = metadata.geldig_tot ? formatDate(metadata.geldig_tot) : "heden";
+  const openEnded =
+    !metadata.geldig_tot || metadata.geldig_tot.startsWith("9999-");
+  const end = openEnded ? "heden" : formatDate(metadata.geldig_tot ?? "");
   return `Geldig van ${start} t/m ${end}`;
 }
 

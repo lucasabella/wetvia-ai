@@ -133,6 +133,35 @@ _CARDINAL_QUANTITY_RE = re.compile(
     rf"(?P<unit>{_UNIT_PATTERN}|{_BARE_QUANTITY_PATTERN})(?!\w)",
     re.IGNORECASE,
 )
+# Legal deadlines are often ordinal: "niet later dan de vijfde dag" is a 5-day term.
+_ORDINAL_NUMBERS = {
+    "eerste": 1,
+    "tweede": 2,
+    "derde": 3,
+    "vierde": 4,
+    "vijfde": 5,
+    "zesde": 6,
+    "zevende": 7,
+    "achtste": 8,
+    "negende": 9,
+    "tiende": 10,
+    "elfde": 11,
+    "twaalfde": 12,
+    "dertiende": 13,
+    "veertiende": 14,
+    "vijftiende": 15,
+    "zestiende": 16,
+    "zeventiende": 17,
+    "achttiende": 18,
+    "negentiende": 19,
+    "twintigste": 20,
+    "dertigste": 30,
+}
+_ORDINAL_QUANTITY_RE = re.compile(
+    rf"(?<![\w.-])(?P<number>{'|'.join(sorted(_ORDINAL_NUMBERS, key=len, reverse=True))})\s+"
+    r"(?P<unit>jaar|maand|week|dag|uur)(?!\w)",
+    re.IGNORECASE,
+)
 _EURO_NUMBER = r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?"
 _EURO_RE = re.compile(
     rf"€\s*(?P<before>{_EURO_NUMBER})"
@@ -302,7 +331,12 @@ def extract_quantities(text: str) -> frozenset[tuple[Decimal, str]]:
     pairs are excluded so article references and identifiers do not become claims.
     """
     quantities: set[tuple[Decimal, str]] = set()
-    for pattern in (_MEASUREMENT_PATTERN, _BARE_QUANTITY_RE, _CARDINAL_QUANTITY_RE):
+    for pattern in (
+        _MEASUREMENT_PATTERN,
+        _BARE_QUANTITY_RE,
+        _CARDINAL_QUANTITY_RE,
+        _ORDINAL_QUANTITY_RE,
+    ):
         for match in pattern.finditer(text):
             if _identifier_precedes(text, match.start()):
                 continue
@@ -347,6 +381,8 @@ def _cardinal_value(word: str) -> int | None:
     folded = word.casefold()
     if folded in _CARDINAL_WORDS:
         return _CARDINAL_WORDS[folded]
+    if folded in _ORDINAL_NUMBERS:
+        return _ORDINAL_NUMBERS[folded]
     compound = _CARDINAL_COMPOUND_RE.fullmatch(folded)
     if compound is None:
         return None

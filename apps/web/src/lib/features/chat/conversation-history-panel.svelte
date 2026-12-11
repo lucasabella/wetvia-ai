@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import PlusIcon from "@lucide/svelte/icons/plus";
 
   import { groupConversations } from "./conversation-history.svelte";
   import type { ConversationHistoryStore } from "./conversation-history.svelte";
@@ -71,37 +72,42 @@
   }
 </script>
 
-<section class="flex min-h-0 flex-1 flex-col gap-3" aria-label="Gesprekken">
+<section class="flex min-h-0 flex-1 flex-col gap-2" aria-label="Gesprekken">
   <button
     type="button"
     bind:this={newConversationButton}
-    class="min-h-10 rounded-md border border-border px-3 text-left text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+    class="flex min-h-9 items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold transition-colors hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:opacity-50"
     onclick={startNewConversation}
     disabled={!history.ready}
   >
-    + Nieuw gesprek
+    <PlusIcon class="size-4" aria-hidden="true" />
+    Nieuw gesprek
   </button>
 
   {#if history.storageError}
-    <p class="text-xs text-destructive" role="status">{history.storageError}</p>
+    <p
+      class="mx-1 rounded-xl bg-destructive/12 px-3 py-2 text-xs font-semibold text-destructive"
+      role="status"
+    >
+      {history.storageError}
+    </p>
   {/if}
   {#if history.skippedRecords > 0}
-    <p class="text-xs text-muted-foreground" role="status">
+    <p class="mx-3 text-xs text-muted-foreground" role="status">
       Een of meer gesprekken konden niet worden geladen. Andere gesprekken zijn
       beschikbaar gebleven.
     </p>
   {/if}
 
-  <nav
-    class="min-h-0 flex-1 space-y-4 overflow-y-auto"
-    aria-label="Gespreksgeschiedenis"
-  >
+  <nav class="min-h-0 flex-1 overflow-y-auto" aria-label="Gespreksgeschiedenis">
     {#if !history.ready}
-      <p class="text-sm text-muted-foreground" role="status">
+      <p class="mx-2 my-1 text-sm text-muted-foreground" role="status">
         Gesprekken laden…
       </p>
     {:else if history.conversations.length === 0}
-      <p class="text-sm text-muted-foreground">Nog geen gesprekken.</p>
+      <p class="mx-2 my-1 text-sm text-muted-foreground">
+        Nog geen gesprekken.
+      </p>
     {:else}
       {#each groups as group (group.label)}
         <section
@@ -109,18 +115,19 @@
         >
           <h3
             id={`${idFor("history")}-${group.label.replaceAll(" ", "-")}`}
-            class="mb-1 text-xs font-semibold text-muted-foreground"
+            class="mx-2 mt-4 mb-1 text-xs font-semibold text-muted-foreground"
           >
             {group.label}
           </h3>
-          <ul class="space-y-1">
+          <ul class="grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {#each group.conversations as conversation (conversation.id)}
+              {@const active = chat.activeConversationId === conversation.id}
               <li
-                class="rounded-md border border-transparent p-1 hover:border-border"
+                class={`rounded-lg transition-colors ${active ? "bg-foreground/7" : "hover:bg-foreground/4"}`}
               >
                 {#if editingId === conversation.id}
                   <form
-                    class="space-y-2"
+                    class="space-y-2 p-1"
                     onsubmit={(event) => {
                       event.preventDefault();
                       void saveRename(conversation.id);
@@ -137,18 +144,18 @@
                       bind:this={renameInput}
                       bind:value={renameValue}
                       maxlength="60"
-                      class="min-h-9 w-full rounded border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      class="min-h-9 w-full rounded-[10px] bg-card px-2.5 text-[13.5px] font-semibold shadow-[inset_0_0_0_1.5px_var(--ring)] outline-none"
                     />
-                    <div class="flex gap-2">
+                    <div class="flex gap-1.5 px-1 pb-1">
                       <button
                         type="submit"
-                        class="min-h-8 rounded bg-primary px-2 text-xs text-primary-foreground"
+                        class="min-h-7 rounded-full bg-primary px-3 text-xs font-bold text-primary-foreground"
                       >
                         Opslaan
                       </button>
                       <button
                         type="button"
-                        class="min-h-8 rounded px-2 text-xs underline"
+                        class="min-h-7 rounded-full px-3 text-xs font-bold text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                         onclick={() => void cancelRename(conversation.id)}
                       >
                         Annuleren
@@ -159,38 +166,33 @@
                   <button
                     type="button"
                     id={`${idFor(conversation.id)}-select`}
-                    class={`w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${chat.activeConversationId === conversation.id ? "bg-accent font-medium" : ""}`}
-                    aria-current={chat.activeConversationId === conversation.id
-                      ? "page"
-                      : undefined}
+                    class="block w-full truncate rounded-lg px-2 py-1.5 text-left text-[13.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                    aria-current={active ? "page" : undefined}
                     onclick={() => void selectConversation(conversation.id)}
                   >
-                    <span class="block truncate">{conversation.title}</span>
-                    <span class="mt-0.5 block text-xs text-muted-foreground">
-                      {conversation.mode === "local" ? "Lokaal" : "Cloud (EU)"}
-                      · {conversation.messageCount}
-                      {conversation.messageCount === 1 ? "vraag" : "vragen"}
-                    </span>
+                    {conversation.title}
                   </button>
-                  <div class="flex justify-end gap-2 px-2 pb-1">
-                    <button
-                      type="button"
-                      class="min-h-7 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                      aria-label={`Hernoem ${conversation.title}`}
-                      onclick={() =>
-                        void beginRename(conversation.id, conversation.title)}
-                    >
-                      Hernoem
-                    </button>
-                    <button
-                      type="button"
-                      class="min-h-7 text-xs text-muted-foreground underline underline-offset-2 hover:text-destructive"
-                      aria-label={`Verwijder ${conversation.title}`}
-                      onclick={() => void deleteConversation(conversation.id)}
-                    >
-                      Verwijder
-                    </button>
-                  </div>
+                  {#if active}
+                    <div class="flex gap-1 px-1.5 pb-1.5">
+                      <button
+                        type="button"
+                        class="min-h-6 rounded-full px-2 text-xs font-bold text-muted-foreground hover:bg-card hover:text-foreground"
+                        aria-label={`Hernoem ${conversation.title}`}
+                        onclick={() =>
+                          void beginRename(conversation.id, conversation.title)}
+                      >
+                        Hernoem
+                      </button>
+                      <button
+                        type="button"
+                        class="min-h-6 rounded-full px-2 text-xs font-bold text-muted-foreground hover:bg-destructive/12 hover:text-destructive"
+                        aria-label={`Verwijder ${conversation.title}`}
+                        onclick={() => void deleteConversation(conversation.id)}
+                      >
+                        Verwijder
+                      </button>
+                    </div>
+                  {/if}
                 {/if}
               </li>
             {/each}

@@ -3,17 +3,16 @@
   import type { ChatStore } from "$lib/features/chat/chat.svelte";
   import ConversationHistoryPanel from "$lib/features/chat/conversation-history-panel.svelte";
   import type { ConversationHistoryStore } from "$lib/features/chat/conversation-history.svelte";
-  import DossierPanel from "$lib/features/dossier/dossier-panel.svelte";
   import SettingsPanel from "$lib/features/settings/settings-panel.svelte";
 
   let {
-    showHistoryHeading = true,
+    showBrand = true,
     idPrefix = "",
     chat,
     history,
     onNavigate = () => undefined,
   }: {
-    showHistoryHeading?: boolean;
+    showBrand?: boolean;
     idPrefix?: string;
     chat: ChatStore;
     history: ConversationHistoryStore;
@@ -23,26 +22,21 @@
   const historyHeadingId = $derived(`${idPrefix}geschiedenis-kop`);
 </script>
 
-<div class="flex h-full flex-col gap-6">
-  <a
-    href={resolve("/")}
-    class="flex items-center gap-2 rounded-md font-semibold"
-  >
-    <img src="/logo.svg" width="36" height="36" alt="" />
-    Wetvia
-  </a>
+<div class="flex h-full min-h-0 flex-col gap-2">
+  {#if showBrand}
+    <a
+      href={resolve("/")}
+      class="flex h-9 items-center self-start rounded-lg px-2 text-[17px] font-extrabold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      Wetvia
+    </a>
+  {/if}
   <section
-    class="flex flex-1 flex-col gap-6"
+    class="flex min-h-0 flex-1 flex-col gap-3"
     aria-labelledby={historyHeadingId}
   >
-    <h2
-      id={historyHeadingId}
-      class={showHistoryHeading ? "text-sm font-medium" : "sr-only"}
-    >
-      Geschiedenis
-    </h2>
+    <h2 id={historyHeadingId} class="sr-only">Geschiedenis</h2>
     <ConversationHistoryPanel {chat} {history} {idPrefix} {onNavigate} />
-    <DossierPanel {idPrefix} />
     <SettingsPanel {idPrefix} onClearAll={() => chat.clearAllConversations()} />
   </section>
 </div>

@@ -443,6 +443,12 @@ export class ChatStore {
             currentTurn.answer = event.answer;
             currentTurn.status = "answered";
           }
+          if (
+            event.answer.status === "buiten_scope" &&
+            this.sources.activeTurnId === turn.id
+          ) {
+            this.sources.showTurn(turn.id, []);
+          }
           await this.persistConversation(conversationId);
         } else if (event.type === "error") {
           const currentTurn = activeTurn();
@@ -506,7 +512,10 @@ export class ChatStore {
     );
     const latestWithSources = [...this.turns]
       .reverse()
-      .find((turn) => turn.sources.length > 0);
+      .find(
+        (turn) =>
+          turn.sources.length > 0 && turn.answer?.status !== "buiten_scope",
+      );
     if (latestWithSources) {
       this.sources.showTurn(latestWithSources.id, latestWithSources.sources);
     } else {
@@ -577,8 +586,57 @@ export function formatAnswerDate(value: string): string {
   return `${day}-${month}-${year}`;
 }
 
+const MONTHS = [
+  "januari",
+  "februari",
+  "maart",
+  "april",
+  "mei",
+  "juni",
+  "juli",
+  "augustus",
+  "september",
+  "oktober",
+  "november",
+  "december",
+] as const;
+
+export function formatLongDate(value: string): string {
+  const [year, month, day] = value.split("-");
+  const monthName = MONTHS[Number(month) - 1];
+  if (!year || !day || !monthName) {
+    return value;
+  }
+  return `${Number(day)} ${monthName} ${year}`;
+}
+
+/**
+ * Example questions with the article that answers them. Each reference was
+ * checked against the ingested text; change both together.
+ */
 export const STARTER_QUESTIONS = [
-  "Dakkapel plaatsen",
-  "Opzegtermijn huurwoning",
-  "Recht op vakantiedagen",
+  {
+    question: "Mag ik zonder vergunning een dakkapel plaatsen?",
+    article: "art. 2.29",
+    law: "Bbl",
+    lawTitle: "Besluit bouwwerken leefomgeving",
+  },
+  {
+    question: "Welke opzegtermijn geldt als ik mijn huurwoning opzeg?",
+    article: "art. 7:271",
+    law: "BW",
+    lawTitle: "Burgerlijk Wetboek",
+  },
+  {
+    question: "Hoeveel vakantiedagen heb ik minimaal per jaar?",
+    article: "art. 7:634",
+    law: "BW",
+    lawTitle: "Burgerlijk Wetboek",
+  },
+  {
+    question: "Hoeveel tijd heb ik om bezwaar te maken tegen een besluit?",
+    article: "art. 6:7",
+    law: "Awb",
+    lawTitle: "Algemene wet bestuursrecht",
+  },
 ] as const;
