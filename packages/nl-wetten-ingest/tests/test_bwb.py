@@ -447,3 +447,28 @@ def test_public_convenience_functions_are_exported() -> None:
     # through BwbSRUClient with MockTransport above.
     assert callable(search_toestanden)
     assert callable(changed_since)
+
+
+def test_inconsistent_sru_page_restarts_the_whole_search() -> None:
+    pages = {"1": "bbl-page-1.xml", "6": "bbl-page-2.xml", "11": "bbl-page-3.xml"}
+    broken = _fixture("bbl-page-2.xml").replace(
+        b"<recordPosition>6</recordPosition>", b"<recordPosition>7</recordPosition>", 1
+    )
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        start = request.url.params["startRecord"]
+        calls.append(start)
+        if start == "6" and calls.count("6") == 1:
+            return httpx.Response(200, content=broken, request=request)
+        return _xml_response(request, pages[start])
+
+    with BwbSRUClient(
+        transport=httpx.MockTransport(respond), maximum_records=5, sleep=sleeps.append
+    ) as client:
+        toestanden = client.search_toestanden("BWBR0041297")
+
+    assert len(toestanden) == 11
+    assert calls == ["1", "6", "1", "6", "11"]
+    assert sleeps == [0.25]

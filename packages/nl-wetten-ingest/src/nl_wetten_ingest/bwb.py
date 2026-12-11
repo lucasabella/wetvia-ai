@@ -202,6 +202,18 @@ class BwbSRUClient:
         raise AssertionError("unreachable retry loop")
 
     def _search(self, query: str, *, expected_bwb_id: str | None = None) -> list[Toestand]:
+        # The SRU service sometimes returns an inconsistent page (records missing
+        # despite a positive count). Restart the whole pagination in that case.
+        for attempt in range(1, self._max_attempts + 1):
+            try:
+                return self._search_once(query, expected_bwb_id=expected_bwb_id)
+            except SRUProtocolError:
+                if attempt == self._max_attempts:
+                    raise
+                self._sleep(self._backoff_seconds * (2.0 ** (attempt - 1)))
+        raise AssertionError("unreachable retry loop")
+
+    def _search_once(self, query: str, *, expected_bwb_id: str | None) -> list[Toestand]:
         results: list[Toestand] = []
         start_record = 1
         visited_positions: set[int] = set()
