@@ -26,6 +26,7 @@ _DEFAULT_PAGE_SIZE = 100
 _DEFAULT_TIMEOUT_SECONDS = 20.0
 _DEFAULT_MAX_ATTEMPTS = 3
 _DEFAULT_BACKOFF_SECONDS = 0.25
+_PAGE_ATTEMPTS = 6
 _BWB_ID_PATTERN = re.compile(r"BWBR\d+\Z")
 
 try:
@@ -202,73 +203,50 @@ class BwbSRUClient:
         raise AssertionError("unreachable retry loop")
 
     def _search(self, query: str, *, expected_bwb_id: str | None = None) -> list[Toestand]:
-        # The SRU service sometimes returns an inconsistent page (records missing
-        # despite a positive count). Restart the whole pagination in that case.
-        for attempt in range(1, self._max_attempts + 1):
-            try:
-                return self._search_once(query, expected_bwb_id=expected_bwb_id)
-            except SRUProtocolError:
-                if attempt == self._max_attempts:
-                    raise
-                self._sleep(self._backoff_seconds * (2.0 ** (attempt - 1)))
-        raise AssertionError("unreachable retry loop")
-
-    def _search_once(self, query: str, *, expected_bwb_id: str | None) -> list[Toestand]:
         results: list[Toestand] = []
         start_record = 1
         visited_positions: set[int] = set()
         expected_total: int | None = None
 
         while True:
-            response = self._get_page(query, start_record)
-            page, record_positions, next_record_position, total_records = _parse_sru_page(
-                response.content
+            page, next_record_position, total_records = self._read_page(
+                query, start_record, expected_total, expected_bwb_id
             )
-            if expected_total is None:
-                expected_total = total_records
-            elif total_records != expected_total:
-                raise SRUProtocolError(
-                    "SRU numberOfRecords veranderde tijdens paginering "
-                    f"({expected_total} naar {total_records})"
-                )
-
-            expected_positions = tuple(range(start_record, start_record + len(page)))
-            if record_positions != expected_positions:
-                raise SRUProtocolError(
-                    "SRU recordPosition-waarden sluiten niet aaneengesloten aan op startRecord"
-                )
-
-            if expected_bwb_id is not None:
-                unexpected = [item.bwb_id for item in page if item.bwb_id != expected_bwb_id]
-                if unexpected:
-                    raise SRUProtocolError(
-                        f"SRU-query voor {expected_bwb_id} bevat onverwachte BWB-ID's: "
-                        f"{', '.join(unexpected)}"
-                    )
+            expected_total = total_records
             results.extend(page)
-
             if next_record_position is None:
-                last_record = start_record + len(page) - 1
-                if last_record < total_records:
-                    raise SRUProtocolError(
-                        "SRU-response mist nextRecordPosition voor volgende pagina"
-                    )
-                if last_record > total_records:
-                    raise SRUProtocolError("SRU-response bevat records voorbij numberOfRecords")
                 break
-            if next_record_position <= start_record or next_record_position in visited_positions:
+            if next_record_position in visited_positions:
                 raise SRUProtocolError("SRU-pagination gaf geen vooruitgang")
-            expected_next = start_record + len(page)
-            if next_record_position != expected_next:
-                raise SRUProtocolError(
-                    "SRU nextRecordPosition slaat recordposities over of overlapt een pagina"
-                )
-            if next_record_position > total_records:
-                raise SRUProtocolError("SRU nextRecordPosition ligt voorbij numberOfRecords")
             visited_positions.add(next_record_position)
             start_record = next_record_position
 
         return results
+
+    def _read_page(
+        self,
+        query: str,
+        start_record: int,
+        expected_total: int | None,
+        expected_bwb_id: str | None,
+    ) -> tuple[list[Toestand], int | None, int]:
+        """Fetch one page and validate it, re-requesting it when it is inconsistent.
+
+        The SRU service regularly answers the last page with no records or with
+        records past numberOfRecords. A second request for the same page is
+        usually correct, so an inconsistent page is retried on its own.
+        """
+        for attempt in range(1, _PAGE_ATTEMPTS + 1):
+            response = self._get_page(query, start_record)
+            try:
+                return _validate_page(
+                    response.content, start_record, expected_total, expected_bwb_id
+                )
+            except SRUProtocolError:
+                if attempt == _PAGE_ATTEMPTS:
+                    raise
+                self._sleep(self._backoff_seconds * (2.0 ** (attempt - 1)))
+        raise AssertionError("unreachable retry loop")
 
     def _get_page(self, query: str, start_record: int) -> httpx.Response:
         params = {
@@ -320,6 +298,51 @@ def changed_since(datum: date | str) -> list[Toestand]:
     """Convenience function to fetch all versions modified since a date."""
     with BwbSRUClient() as client:
         return client.changed_since(datum)
+
+
+def _validate_page(
+    content: bytes,
+    start_record: int,
+    expected_total: int | None,
+    expected_bwb_id: str | None,
+) -> tuple[list[Toestand], int | None, int]:
+    page, record_positions, next_record_position, total_records = _parse_sru_page(content)
+    if expected_total is not None and total_records != expected_total:
+        raise SRUProtocolError(
+            "SRU numberOfRecords veranderde tijdens paginering "
+            f"({expected_total} naar {total_records})"
+        )
+
+    expected_positions = tuple(range(start_record, start_record + len(page)))
+    if record_positions != expected_positions:
+        raise SRUProtocolError(
+            "SRU recordPosition-waarden sluiten niet aaneengesloten aan op startRecord"
+        )
+
+    if expected_bwb_id is not None:
+        unexpected = [item.bwb_id for item in page if item.bwb_id != expected_bwb_id]
+        if unexpected:
+            raise SRUProtocolError(
+                f"SRU-query voor {expected_bwb_id} bevat onverwachte BWB-ID's: "
+                f"{', '.join(unexpected)}"
+            )
+
+    if next_record_position is None:
+        last_record = start_record + len(page) - 1
+        if last_record < total_records:
+            raise SRUProtocolError("SRU-response mist nextRecordPosition voor volgende pagina")
+        if last_record > total_records:
+            raise SRUProtocolError("SRU-response bevat records voorbij numberOfRecords")
+        return page, None, total_records
+    if next_record_position <= start_record:
+        raise SRUProtocolError("SRU-pagination gaf geen vooruitgang")
+    if next_record_position != start_record + len(page):
+        raise SRUProtocolError(
+            "SRU nextRecordPosition slaat recordposities over of overlapt een pagina"
+        )
+    if next_record_position > total_records:
+        raise SRUProtocolError("SRU nextRecordPosition ligt voorbij numberOfRecords")
+    return page, next_record_position, total_records
 
 
 def _parse_sru_page(content: bytes) -> tuple[list[Toestand], tuple[int, ...], int | None, int]:

@@ -25,6 +25,10 @@ from nl_wetten_ingest.bwb import USER_AGENT
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def _no_sleep(_: float) -> None:
+    return None
+
+
 def _fixture(filename: str) -> bytes:
     return (FIXTURES / filename).read_bytes()
 
@@ -273,7 +277,7 @@ def test_malformed_xml_raises_protocol_error() -> None:
         return httpx.Response(200, content=b"<searchRetrieveResponse><records>", request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond)) as client,
+        BwbSRUClient(transport=httpx.MockTransport(respond), sleep=_no_sleep) as client,
         pytest.raises(SRUProtocolError, match="geen geldige XML"),
     ):
         client.changed_since("9999-12-31")
@@ -372,7 +376,9 @@ def test_invalid_pagination_is_reported() -> None:
         return httpx.Response(200, content=content, request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond), maximum_records=5) as client,
+        BwbSRUClient(
+            transport=httpx.MockTransport(respond), sleep=_no_sleep, maximum_records=5
+        ) as client,
         pytest.raises(SRUProtocolError, match="geen vooruitgang"),
     ):
         client.search_toestanden("BWBR0041297")
@@ -389,7 +395,9 @@ def test_next_record_position_must_be_exactly_contiguous(next_position: str) -> 
         return httpx.Response(200, content=content, request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond), maximum_records=5) as client,
+        BwbSRUClient(
+            transport=httpx.MockTransport(respond), sleep=_no_sleep, maximum_records=5
+        ) as client,
         pytest.raises(SRUProtocolError, match="slaat recordposities over of overlapt"),
     ):
         client.search_toestanden("BWBR0041297")
@@ -404,7 +412,9 @@ def test_record_positions_must_be_contiguous_within_page() -> None:
         return httpx.Response(200, content=content, request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond), maximum_records=5) as client,
+        BwbSRUClient(
+            transport=httpx.MockTransport(respond), sleep=_no_sleep, maximum_records=5
+        ) as client,
         pytest.raises(SRUProtocolError, match="recordPosition-waarden sluiten niet"),
     ):
         client.search_toestanden("BWBR0041297")
@@ -423,7 +433,9 @@ def test_total_record_count_must_stay_stable_across_pages() -> None:
         return httpx.Response(200, content=content, request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond), maximum_records=5) as client,
+        BwbSRUClient(
+            transport=httpx.MockTransport(respond), sleep=_no_sleep, maximum_records=5
+        ) as client,
         pytest.raises(SRUProtocolError, match="numberOfRecords veranderde"),
     ):
         client.search_toestanden("BWBR0041297")
@@ -436,7 +448,9 @@ def test_missing_pagination_marker_does_not_return_a_partial_result() -> None:
         return httpx.Response(200, content=content, request=request)
 
     with (
-        BwbSRUClient(transport=httpx.MockTransport(respond), maximum_records=5) as client,
+        BwbSRUClient(
+            transport=httpx.MockTransport(respond), sleep=_no_sleep, maximum_records=5
+        ) as client,
         pytest.raises(SRUProtocolError, match="mist nextRecordPosition"),
     ):
         client.search_toestanden("BWBR0041297")
@@ -449,7 +463,7 @@ def test_public_convenience_functions_are_exported() -> None:
     assert callable(changed_since)
 
 
-def test_inconsistent_sru_page_restarts_the_whole_search() -> None:
+def test_inconsistent_sru_page_is_requested_again() -> None:
     pages = {"1": "bbl-page-1.xml", "6": "bbl-page-2.xml", "11": "bbl-page-3.xml"}
     broken = _fixture("bbl-page-2.xml").replace(
         b"<recordPosition>6</recordPosition>", b"<recordPosition>7</recordPosition>", 1
@@ -470,5 +484,5 @@ def test_inconsistent_sru_page_restarts_the_whole_search() -> None:
         toestanden = client.search_toestanden("BWBR0041297")
 
     assert len(toestanden) == 11
-    assert calls == ["1", "6", "1", "6", "11"]
+    assert calls == ["1", "6", "6", "11"]
     assert sleeps == [0.25]
