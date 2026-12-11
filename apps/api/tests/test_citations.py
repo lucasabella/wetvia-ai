@@ -92,6 +92,43 @@ def test_extract_quantities_ignores_article_een_and_non_count_words() -> None:
     assert extract_quantities("binnen een maand; de in acht te nemen termijn") == frozenset()
 
 
+def test_extract_quantities_reads_dutch_euro_amounts() -> None:
+    quantities = extract_quantities(
+        "per uur € 10,60per 1 juli 2026: € 14,99; maand € 2.337,00; 1.653,60 euro; €14.99; € 250"
+    )
+
+    assert quantities == frozenset(
+        {
+            (Decimal("10.6"), "€"),
+            (Decimal("14.99"), "€"),
+            (Decimal("2337"), "€"),
+            (Decimal("1653.6"), "€"),
+            (Decimal("250"), "€"),
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("claim_text", "kept"),
+    [
+        ("Het minimumloon is € 14,99 per uur.", True),
+        ("Per maand is dat € 2.337.", True),
+        ("Het minimumloon is € 15,50 per uur.", False),
+        ("Het minimumloon is 14 euro per uur.", False),
+    ],
+)
+def test_verifier_checks_euro_amounts(claim_text: str, kept: bool) -> None:
+    source = _source(text="per 1 juli 2026: € 14,99; per maand € 2.337,00")
+
+    result = verify_citations(
+        [CitationClaim(claim_text, (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 10, 31),
+    )
+
+    assert (result.removed_count == 0) is kept
+
+
 def test_verifier_matches_digits_in_claim_to_number_words_in_source() -> None:
     source = _source(
         text="korter dan vijf jaar heeft geduurd: één maand; "

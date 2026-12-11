@@ -133,6 +133,13 @@ _CARDINAL_QUANTITY_RE = re.compile(
     rf"(?P<unit>{_UNIT_PATTERN}|{_BARE_QUANTITY_PATTERN})(?!\w)",
     re.IGNORECASE,
 )
+_EURO_NUMBER = r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?"
+_EURO_RE = re.compile(
+    rf"€\s*(?P<before>{_EURO_NUMBER})"
+    rf"|(?<![\w.,])(?P<after>{_EURO_NUMBER})\s*(?:euro|eur)(?!\w)",
+    re.IGNORECASE,
+)
+_THOUSANDS_ONLY = re.compile(r"\d{1,3}(?:\.\d{3})+")
 _IDENTIFIER_PREFIX = re.compile(
     r"(?:artikel(?:nummer)?|art\.?|hoofdstuk|paragraaf|lid|onderdeel|bijlage|"
     r"ecli|bwb(?:[- ]?id)?|id|nr\.?|nummer)\s*(?:[:#]\s*)?\Z",
@@ -302,7 +309,22 @@ def extract_quantities(text: str) -> frozenset[tuple[Decimal, str]]:
             quantity = _normalized_quantity(match.group("number"), match.group("unit"))
             if quantity is not None:
                 quantities.add(quantity)
+    for match in _EURO_RE.finditer(text):
+        amount = _euro_amount(match.group("before") or match.group("after"))
+        if amount is not None:
+            quantities.add((amount, "€"))
     return frozenset(quantities)
+
+
+def _euro_amount(number_text: str) -> Decimal | None:
+    """Read Dutch money notation: ``2.337,00`` and ``2.337`` are 2337, ``14,99`` is 14.99."""
+    if "," in number_text or _THOUSANDS_ONLY.fullmatch(number_text):
+        number_text = number_text.replace(".", "").replace(",", ".")
+    try:
+        amount = Decimal(number_text)
+    except InvalidOperation:
+        return None
+    return amount.normalize() if amount.is_finite() else None
 
 
 def extract_measurements(text: str) -> frozenset[tuple[Decimal, str]]:
