@@ -626,6 +626,12 @@ async function openHistory(
 async function expectAxeClear(
   page: import("@playwright/test").Page,
 ): Promise<void> {
+  // Sheets fade in; contrast measured mid-animation is not what users see.
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((animation) => animation.finished),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
