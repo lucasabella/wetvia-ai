@@ -13,13 +13,15 @@ export function sourceBadge(metadata: SourceMetadata): SourceBadge {
   if (status === "voorstel") {
     return {
       label: "Wetsvoorstel",
-      className: "bg-purple-100 text-purple-950",
+      className:
+        "bg-purple-100 text-purple-950 dark:bg-purple-950 dark:text-purple-100",
     };
   }
   if (status === "toekomstig") {
     return {
       label: "Toekomstig",
-      className: "bg-blue-100 text-blue-950",
+      className:
+        "bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100",
     };
   }
   if (
@@ -28,18 +30,22 @@ export function sourceBadge(metadata: SourceMetadata): SourceBadge {
   ) {
     return {
       label: "Vervallen",
-      className: "bg-gray-200 text-gray-950 line-through decoration-gray-600",
+      className:
+        "bg-gray-200 text-gray-950 line-through decoration-gray-600 dark:bg-gray-800 dark:text-gray-100",
     };
   }
   return {
     label: "Geldend",
-    className: "bg-green-100 text-green-950",
+    className:
+      "bg-green-100 text-green-950 dark:bg-green-950 dark:text-green-100",
   };
 }
 
 export function formatValidity(metadata: SourceMetadata): string {
   const start = formatDate(metadata.geldig_vanaf);
-  const end = metadata.geldig_tot ? formatDate(metadata.geldig_tot) : "heden";
+  const openEnded =
+    !metadata.geldig_tot || metadata.geldig_tot.startsWith("9999-");
+  const end = openEnded ? "heden" : formatDate(metadata.geldig_tot ?? "");
   return `Geldig van ${start} t/m ${end}`;
 }
 

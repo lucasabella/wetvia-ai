@@ -29,7 +29,7 @@ describe("house style", () => {
     ]) {
       expect(css).toContain(token);
     }
-    expect(css).toContain("@fontsource-variable/inter");
+    expect(css).toContain("@fontsource-variable/atkinson-hyperlegible-next");
     expect(css).toContain("@fontsource-variable/source-serif-4");
     expect(css).not.toContain("fonts.googleapis.com");
   });

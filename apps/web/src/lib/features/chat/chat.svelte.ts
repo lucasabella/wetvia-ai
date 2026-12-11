@@ -577,8 +577,57 @@ export function formatAnswerDate(value: string): string {
   return `${day}-${month}-${year}`;
 }
 
+const MONTHS = [
+  "januari",
+  "februari",
+  "maart",
+  "april",
+  "mei",
+  "juni",
+  "juli",
+  "augustus",
+  "september",
+  "oktober",
+  "november",
+  "december",
+] as const;
+
+export function formatLongDate(value: string): string {
+  const [year, month, day] = value.split("-");
+  const monthName = MONTHS[Number(month) - 1];
+  if (!year || !day || !monthName) {
+    return value;
+  }
+  return `${Number(day)} ${monthName} ${year}`;
+}
+
+/**
+ * Example questions with the article that answers them. Each reference was
+ * checked against the ingested text; change both together.
+ */
 export const STARTER_QUESTIONS = [
-  "Dakkapel plaatsen",
-  "Opzegtermijn huurwoning",
-  "Recht op vakantiedagen",
+  {
+    question: "Mag ik zonder vergunning een dakkapel plaatsen?",
+    article: "art. 2.29",
+    law: "Bbl",
+    lawTitle: "Besluit bouwwerken leefomgeving",
+  },
+  {
+    question: "Welke opzegtermijn geldt als ik mijn huurwoning opzeg?",
+    article: "art. 7:271",
+    law: "BW",
+    lawTitle: "Burgerlijk Wetboek",
+  },
+  {
+    question: "Hoeveel vakantiedagen heb ik minimaal per jaar?",
+    article: "art. 7:634",
+    law: "BW",
+    lawTitle: "Burgerlijk Wetboek",
+  },
+  {
+    question: "Hoeveel tijd heb ik om bezwaar te maken tegen een besluit?",
+    article: "art. 6:7",
+    law: "Awb",
+    lawTitle: "Algemene wet bestuursrecht",
+  },
 ] as const;

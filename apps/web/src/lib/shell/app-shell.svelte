@@ -11,6 +11,7 @@
   import { SourcesStore } from "$lib/features/sources/sources.svelte";
   import SourcesPanel from "$lib/features/sources/sources-panel.svelte";
   import LeftColumn from "$lib/shell/left-column.svelte";
+  import WetviaLogo from "$lib/shell/wetvia-logo.svelte";
   import { DESKTOP_MEDIA_QUERY, sheetStaysOpen } from "$lib/shell/sheets";
   import { Button } from "$lib/ui/button/index.js";
   import * as Sheet from "$lib/ui/sheet/index.js";
@@ -90,10 +91,10 @@
   </a>
 
   <header
-    class="flex items-center gap-2 border-b border-border px-3 py-2 md:hidden"
+    class="flex items-center gap-2 border-b border-lijn px-3 py-2 md:hidden"
   >
     <Button
-      variant="outline"
+      variant="ghost"
       size="icon"
       aria-expanded={historyOpen}
       aria-controls="geschiedenis-sheet"
@@ -102,13 +103,16 @@
       <MenuIcon />
       <span class="sr-only">Geschiedenis</span>
     </Button>
-    <a href={resolve("/")} class="flex items-center gap-2 font-semibold">
-      <img src="/logo.svg" width="32" height="32" alt="" />
-      Wetvia
+    <a
+      href={resolve("/")}
+      class="flex items-center gap-2 text-lg font-bold tracking-tight text-primary"
+    >
+      <WetviaLogo size={28} />
+      <span class="text-foreground">Wetvia</span>
     </a>
     <Button
       variant="outline"
-      class="ml-auto"
+      class="ml-auto border-lijn"
       aria-expanded={sourcesOpen}
       aria-controls="bronnen-sheet"
       onclick={() => (sourcesOpen = true)}
@@ -119,22 +123,25 @@
   </header>
 
   <div
-    class="grid min-h-0 flex-1 md:grid-cols-[16rem_minmax(0,1fr)_18rem] lg:grid-cols-[18rem_minmax(0,1fr)_22rem]"
+    class="grid min-h-0 flex-1 md:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:grid-cols-[16rem_minmax(0,1fr)_26rem]"
   >
     <aside
-      class="hidden flex-col gap-2 border-r border-border p-4 md:flex"
+      class="hidden min-h-0 flex-col border-r border-lijn px-4 pb-4 md:flex"
       aria-label="Zijbalk"
     >
       <LeftColumn {chat} {history} />
     </aside>
-    <main id="inhoud" class="min-h-0 min-w-0 p-3 md:p-4">
+    <main id="inhoud" class="min-h-0 min-w-0">
       <ChatPanel {chat} onSourceSelect={selectSource} />
     </main>
     <aside
-      class="hidden min-h-0 flex-col border-l border-border p-4 md:flex"
+      class="hidden min-h-0 flex-col border-l border-lijn bg-kantlijn md:flex"
       aria-labelledby="bronnen-kop"
     >
-      <h2 id="bronnen-kop" class="mb-3 shrink-0 text-sm font-medium">
+      <h2
+        id="bronnen-kop"
+        class="flex h-16 shrink-0 items-center border-b border-lijn px-5 text-sm font-bold"
+      >
         Bronnen
       </h2>
       <SourcesPanel {sources} labelledBy="bronnen-kop" idPrefix="desktop-" />
@@ -146,13 +153,13 @@
   <Sheet.Content
     id="geschiedenis-sheet"
     side="left"
-    class="w-[min(100%,20rem)] md:hidden"
+    class="w-[min(100%,20rem)] px-4 pb-4 md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title>Geschiedenis</Sheet.Title>
     </Sheet.Header>
     <LeftColumn
-      showHistoryHeading={false}
+      showBrand={false}
       idPrefix="drawer-"
       {chat}
       {history}
@@ -165,7 +172,7 @@
   <Sheet.Content
     id="bronnen-sheet"
     side="bottom"
-    class="max-h-[70vh] md:hidden"
+    class="max-h-[75vh] bg-kantlijn md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title id="bronnen-sheet-kop">Bronnen</Sheet.Title>

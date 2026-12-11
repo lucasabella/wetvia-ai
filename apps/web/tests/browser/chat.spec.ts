@@ -36,9 +36,11 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
     ),
   ).toBeVisible();
   await expectAxeClear(page);
-  await page.getByRole("button", { name: "Dakkapel plaatsen" }).click();
+  await page.getByRole("button", { name: /dakkapel plaatsen/ }).click();
   const input = page.getByRole("textbox", { name: "Stel een vraag" });
-  await expect(input).toHaveValue("Dakkapel plaatsen");
+  await expect(input).toHaveValue(
+    "Mag ik zonder vergunning een dakkapel plaatsen?",
+  );
   await input.fill("Synthetic interface question");
   await input.press("Shift+Enter");
   await expect(input).toHaveValue("Synthetic interface question\n");

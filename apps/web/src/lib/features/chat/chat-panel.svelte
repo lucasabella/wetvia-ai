@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { STARTER_QUESTIONS, type ChatStore } from "./chat.svelte";
+  import CloudIcon from "@lucide/svelte/icons/cloud";
+  import LockIcon from "@lucide/svelte/icons/lock";
+  import {
+    STARTER_QUESTIONS,
+    formatAnswerDate,
+    formatLongDate,
+    type ChatStore,
+  } from "./chat.svelte";
   import AnswerCard from "./answer-card.svelte";
 
   let {
@@ -136,8 +143,13 @@
       const reducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
+      // Bring the newest question to the top, so a long answer is read from its start.
+      const latestTurn = transcript.lastElementChild;
       transcript.scrollTo({
-        top: transcript.scrollHeight,
+        top:
+          latestTurn instanceof HTMLElement
+            ? latestTurn.offsetTop
+            : transcript.scrollHeight,
         behavior: reducedMotion ? "auto" : "smooth",
       });
     }
@@ -146,47 +158,24 @@
 
 <section class="flex h-full min-h-0 flex-col" aria-labelledby="gesprek-kop">
   <header
-    class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+    class="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-lijn px-5 py-2 sm:gap-x-6 lg:px-12"
   >
-    <h1 id="gesprek-kop" class="text-lg font-semibold">Gesprek</h1>
-    <p class="text-sm text-muted-foreground">
-      Peildatum: {chat.peildatum.split("-").reverse().join("-")}
-    </p>
-    <div class="flex basis-full flex-wrap items-center gap-2 sm:basis-auto">
-      <div
-        class="inline-flex rounded-md border border-border p-1"
-        role="group"
-        aria-label="Verwerkingsmodus"
-      >
-        <button
-          type="button"
-          class={`min-h-9 rounded px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${chat.activeMode === "local" ? "bg-accent font-semibold" : ""}`}
-          aria-pressed={chat.activeMode === "local"}
-          aria-describedby={chat.localAvailable === false
-            ? "local-status"
-            : undefined}
-          disabled={chat.localAvailable === false || chat.sending}
-          onclick={() => void chooseMode("local")}
+    <div class="min-w-0">
+      <h1 id="gesprek-kop" class="sr-only">Gesprek</h1>
+      <p class="text-sm">
+        <span class="text-muted-foreground">Peildatum</span>
+        <span class="ml-1 font-semibold sm:hidden"
+          >{formatAnswerDate(chat.peildatum)}</span
+        ><span class="ml-1 hidden font-semibold sm:inline"
+          >{formatLongDate(chat.peildatum)}</span
         >
-          🔒 Lokaal
-        </button>
-        <button
-          type="button"
-          class={`min-h-9 rounded px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${chat.activeMode === "cloud" ? "bg-accent font-semibold" : ""}`}
-          aria-pressed={chat.activeMode === "cloud"}
-          aria-describedby={chat.cloudAvailable !== true
-            ? "cloud-status"
-            : undefined}
-          disabled={chat.cloudAvailable !== true || chat.sending}
-          onclick={() => void chooseMode("cloud")}
-        >
-          ☁ Cloud (EU)
-        </button>
-      </div>
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       {#if chat.localAvailable === false}
         <span
           id="local-status"
-          class="text-xs text-muted-foreground"
+          class="order-last text-xs text-muted-foreground sm:order-first"
           role="status"
         >
           Lokaal is niet geconfigureerd.
@@ -195,7 +184,7 @@
       {#if chat.cloudAvailable !== true}
         <span
           id="cloud-status"
-          class="text-xs text-muted-foreground"
+          class="order-last text-xs text-muted-foreground sm:order-first"
           role="status"
         >
           {chat.modeAvailabilityStatus === "loading"
@@ -205,6 +194,38 @@
               : "Cloud (EU) is niet geconfigureerd."}
         </span>
       {/if}
+      <div
+        class="inline-flex rounded-md border border-lijn bg-background p-0.5"
+        role="group"
+        aria-label="Verwerkingsmodus"
+      >
+        <button
+          type="button"
+          class={`inline-flex min-h-8 items-center gap-1.5 rounded px-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground sm:px-2.5 sm:px-2.5 sm:text-sm ${chat.activeMode === "local" ? "bg-primary font-semibold text-primary-foreground disabled:text-primary-foreground" : "hover:text-primary"}`}
+          aria-pressed={chat.activeMode === "local"}
+          aria-describedby={chat.localAvailable === false
+            ? "local-status"
+            : undefined}
+          disabled={chat.localAvailable === false || chat.sending}
+          onclick={() => void chooseMode("local")}
+        >
+          <LockIcon class="size-3.5" aria-hidden="true" />
+          Lokaal
+        </button>
+        <button
+          type="button"
+          class={`inline-flex min-h-8 items-center gap-1.5 rounded px-2 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground sm:px-2.5 sm:px-2.5 sm:text-sm ${chat.activeMode === "cloud" ? "bg-primary font-semibold text-primary-foreground disabled:text-primary-foreground" : "hover:text-primary"}`}
+          aria-pressed={chat.activeMode === "cloud"}
+          aria-describedby={chat.cloudAvailable !== true
+            ? "cloud-status"
+            : undefined}
+          disabled={chat.cloudAvailable !== true || chat.sending}
+          onclick={() => void chooseMode("cloud")}
+        >
+          <CloudIcon class="size-3.5" aria-hidden="true" />
+          Cloud (EU)
+        </button>
+      </div>
     </div>
   </header>
 
@@ -213,14 +234,14 @@
     aria-labelledby="cloud-consent-title"
     aria-describedby="cloud-consent-copy"
     oncancel={cancelCloudChoice}
-    class="w-[min(90vw,32rem)] rounded-xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50"
+    class="m-auto w-[min(90vw,30rem)] rounded-lg border border-lijn bg-background p-0 text-foreground shadow-lg backdrop:bg-[#1b1f24]/45"
   >
-    <div class="space-y-5 p-5">
+    <div class="space-y-5 p-6">
       <div class="space-y-2">
-        <h2 id="cloud-consent-title" class="text-lg font-semibold">
+        <h2 id="cloud-consent-title" class="text-lg font-bold tracking-tight">
           Cloud (EU) gebruiken?
         </h2>
-        <p id="cloud-consent-copy" class="text-sm leading-6">
+        <p id="cloud-consent-copy" class="leading-relaxed">
           Uw vraag en de gevonden bronnen worden verwerkt door {chat.cloudProcessor ??
             "de ingestelde EU-cloudaanbieder"}. Geen uploads.
         </p>
@@ -228,14 +249,14 @@
       <div class="flex flex-wrap justify-end gap-2">
         <button
           type="button"
-          class="min-h-10 rounded-md border border-border px-4 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="min-h-10 rounded-md border border-input px-4 text-sm font-semibold hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onclick={() => cancelCloudChoice()}
         >
           Annuleren
         </button>
         <button
           type="button"
-          class="min-h-10 rounded-md bg-primary px-4 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="min-h-10 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onclick={() => void confirmCloudChoice()}
         >
           Akkoord en doorgaan
@@ -246,33 +267,54 @@
 
   {#if chat.turns.length === 0}
     <div
-      class="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-2 py-8 text-center"
+      class="min-h-0 flex-1 overflow-y-auto px-5 pt-12 pb-8 lg:px-12 lg:pt-20"
     >
-      <div class="max-w-xl space-y-3">
-        <p class="text-2xl font-semibold tracking-tight">
-          Vraag het aan Wetvia
-        </p>
-        <p class="text-muted-foreground">
+      <div class="max-w-[44rem]">
+        <h2
+          class="text-[2.125rem] leading-[1.1] font-bold tracking-tight text-balance sm:text-[2.75rem]"
+        >
+          Waar staat dat in de wet?
+        </h2>
+        <p
+          class="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-muted-foreground"
+        >
           Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële
           bronnen en laat zien waar het staat.
         </p>
-      </div>
-      <div class="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
-        {#each STARTER_QUESTIONS as question (question)}
-          <button
-            type="button"
-            class="min-h-20 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            onclick={() => useStarter(question)}
-          >
-            {question}
-          </button>
-        {/each}
+
+        <h3 class="mt-12 mb-1 text-sm font-bold">Bijvoorbeeld</h3>
+        <ul>
+          {#each STARTER_QUESTIONS as starter (starter.question)}
+            <li>
+              <button
+                type="button"
+                class="group flex w-full items-baseline gap-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onclick={() => useStarter(starter.question)}
+              >
+                <span
+                  class="font-semibold underline-offset-4 group-hover:text-primary group-hover:underline"
+                  >{starter.question}</span
+                >
+                <span
+                  aria-hidden="true"
+                  class="min-w-6 flex-1 -translate-y-1 border-b-2 border-dotted border-lijn"
+                ></span>
+                <span class="font-serif whitespace-nowrap text-primary">
+                  {starter.article}
+                  <abbr title={starter.lawTitle} class="no-underline"
+                    >{starter.law}</abbr
+                  >
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
       </div>
     </div>
   {:else}
     <div
       bind:this={transcript}
-      class="min-h-0 flex-1 space-y-6 overflow-y-auto px-1 py-2"
+      class="relative min-h-0 flex-1 overflow-y-auto px-5 pt-8 pb-4 lg:px-12"
       role="log"
       aria-label="Gesprek"
       aria-live="polite"
@@ -280,101 +322,98 @@
     >
       {#each chat.turns as turn (turn.id)}
         <article
-          class="mx-auto w-full max-w-3xl space-y-4"
+          class="max-w-[44rem] border-b border-lijn pb-8 not-first:pt-8 last:border-b-0"
           aria-labelledby={`vraag-${turn.id}`}
         >
-          <div class="flex justify-end">
-            <div
-              class="max-w-[90%] rounded-2xl rounded-br-sm bg-accent px-4 py-3 sm:max-w-[80%]"
-            >
-              <h2 id={`vraag-${turn.id}`} class="sr-only">Uw vraag</h2>
-              <p class="break-words whitespace-pre-wrap">{turn.question}</p>
-            </div>
-          </div>
+          <h2 id={`vraag-${turn.id}`} class="sr-only">Uw vraag</h2>
+          <p
+            class="text-xl leading-snug font-bold tracking-tight break-words whitespace-pre-wrap sm:text-[1.375rem]"
+          >
+            {turn.question}
+          </p>
 
-          {#if turn.status === "pending"}
-            <p class="px-1 text-sm text-muted-foreground" role="status">
-              Bronnen worden gezocht…
-            </p>
-          {:else if turn.errorMessage}
-            <p
-              class="rounded-lg border border-destructive/50 bg-background px-4 py-3 text-sm"
-              role="alert"
-            >
-              {turn.errorMessage}
-            </p>
-          {:else if turn.answer}
-            <AnswerCard
-              {turn}
-              onSourceSelect={(chunkId) => onSourceSelect(turn.id, chunkId)}
-            />
-          {/if}
+          <div class="mt-4">
+            {#if turn.status === "pending"}
+              <p class="text-muted-foreground" role="status">
+                Bronnen worden gezocht…
+              </p>
+            {:else if turn.errorMessage}
+              <p class="border-l-2 border-destructive py-1 pl-4" role="alert">
+                {turn.errorMessage}
+              </p>
+            {:else if turn.answer}
+              <AnswerCard
+                {turn}
+                onSourceSelect={(chunkId) => onSourceSelect(turn.id, chunkId)}
+              />
+            {/if}
+          </div>
         </article>
       {/each}
     </div>
   {/if}
 
-  {#if chat.notice}
-    <p
-      class="mx-auto mt-2 w-full max-w-3xl text-sm text-destructive"
-      role="alert"
-    >
-      {chat.notice}
-    </p>
-  {/if}
-
   <form
-    class="mx-auto mt-3 w-full max-w-3xl rounded-xl border border-border bg-card p-3 shadow-sm"
+    class="border-t border-lijn px-5 pt-3 pb-4 lg:px-12"
     onsubmit={submit}
     aria-label="Stel een vraag"
     aria-busy={!chat.ready}
   >
-    <label class="sr-only" for="vraag-invoer">Stel een vraag</label>
-    <textarea
-      bind:this={textarea}
-      id="vraag-invoer"
-      bind:value={chat.draft}
-      rows="2"
-      maxlength="2000"
-      placeholder="Stel een vraag…"
-      class="block min-h-16 w-full resize-y bg-transparent px-1 py-2 text-base outline-none placeholder:text-muted-foreground"
-      aria-describedby="vraag-hint wetvia-voetnoot"
-      onkeydown={handleKeydown}></textarea>
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"
-    >
-      <p id="vraag-hint" class="text-xs text-muted-foreground">
-        Enter verstuurt · Shift+Enter maakt een nieuwe regel
-      </p>
-      <div class="flex items-center gap-2">
-        {#if chat.sending}
-          <button
-            type="button"
-            class="min-h-9 rounded-md px-3 text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            onclick={() => chat.cancel()}
-          >
-            Stop
-          </button>
-        {/if}
-        <button
-          type="submit"
-          class="min-h-10 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={!chat.ready ||
-            chat.sending ||
-            !chat.draft.trim() ||
-            chat.activeModeAvailable === false ||
-            (chat.activeMode === "cloud" && chat.cloudAvailable !== true)}
-        >
-          Verstuur
-        </button>
+    <div class="max-w-[44rem]">
+      {#if chat.notice}
+        <p class="mb-2 text-sm text-destructive" role="alert">
+          {chat.notice}
+        </p>
+      {/if}
+      <div
+        class="rounded-md border border-input bg-background focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+      >
+        <label class="sr-only" for="vraag-invoer">Stel een vraag</label>
+        <textarea
+          bind:this={textarea}
+          id="vraag-invoer"
+          bind:value={chat.draft}
+          rows="2"
+          maxlength="2000"
+          placeholder="Stel uw vraag in gewone taal"
+          class="block min-h-14 w-full resize-none bg-transparent px-3 pt-3 pb-1 text-base outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+          aria-describedby="vraag-hint wetvia-voetnoot"
+          onkeydown={handleKeydown}></textarea>
+        <div class="flex items-center justify-between gap-3 px-3 pb-2">
+          <p id="vraag-hint" class="text-xs text-muted-foreground">
+            Enter verstuurt, Shift+Enter maakt een nieuwe regel.
+          </p>
+          <div class="flex shrink-0 items-center gap-3">
+            {#if chat.sending}
+              <button
+                type="button"
+                class="min-h-9 text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                onclick={() => chat.cancel()}
+              >
+                Stop
+              </button>
+            {/if}
+            <button
+              type="submit"
+              class="min-h-9 rounded bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              disabled={!chat.ready ||
+                chat.sending ||
+                !chat.draft.trim() ||
+                chat.activeModeAvailable === false ||
+                (chat.activeMode === "cloud" && chat.cloudAvailable !== true)}
+            >
+              Verstuur
+            </button>
+          </div>
+        </div>
       </div>
+      <p
+        id="wetvia-voetnoot"
+        class="mt-2 text-xs leading-relaxed text-muted-foreground"
+      >
+        Wetvia geeft juridische informatie, geen advies. Controleer altijd de
+        bron. U praat met een AI-systeem.
+      </p>
     </div>
-    <p
-      id="wetvia-voetnoot"
-      class="mt-2 text-xs leading-relaxed text-muted-foreground"
-    >
-      Wetvia geeft juridische informatie, geen advies. Controleer altijd de
-      bron. U praat met een AI-systeem.
-    </p>
   </form>
 </section>

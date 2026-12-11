@@ -1,4 +1,4 @@
-@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 @import "@fontsource-variable/source-serif-4/wght.css";
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -9,8 +9,11 @@
 /*
   Kleuren uit docs/03 §Visuele identiteit.
   Gedempte vlakken zijn een menging van de gedocumenteerde inkt- en achtergrondkleur.
+  Kantlijn: de getinte kolom met bronnen, zoals de marge van een geannoteerde wettekst.
 */
 :root {
+  --kantlijn: #eef2f6;
+  --lijn: #d6dde4;
   --background: #fafaf7;
   --foreground: #1b1f24;
   --card: #fafaf7;
@@ -23,8 +26,8 @@
   --secondary-foreground: #1b1f24;
   --muted: color-mix(in srgb, #1b1f24 6%, #fafaf7);
   --muted-foreground: color-mix(in srgb, #1b1f24 70%, #fafaf7);
-  --border: color-mix(in srgb, #1b1f24 16%, #fafaf7);
-  --input: color-mix(in srgb, #1b1f24 16%, #fafaf7);
+  --border: var(--lijn);
+  --input: color-mix(in srgb, #1b1f24 28%, #fafaf7);
   --ring: #1f4e79;
   --destructive: #b45309;
   --destructive-foreground: #1b1f24;
@@ -34,7 +37,7 @@
   --wetvia-voorstel: #7c3aed;
   --wetvia-warning: #b45309;
   --wetvia-warning-bg: #fef3c7;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
   --popover: #fafaf7;
   --popover-foreground: #1b1f24;
   --chart-1: #1f4e79;
@@ -53,6 +56,8 @@
 }
 
 .dark {
+  --kantlijn: color-mix(in srgb, #7fb0e0 7%, #111418);
+  --lijn: color-mix(in srgb, #e6e8eb 16%, #111418);
   --background: #111418;
   --foreground: #e6e8eb;
   --card: color-mix(in srgb, #e6e8eb 6%, #111418);
@@ -65,8 +70,8 @@
   --secondary-foreground: #e6e8eb;
   --muted: color-mix(in srgb, #e6e8eb 8%, #111418);
   --muted-foreground: color-mix(in srgb, #e6e8eb 72%, #111418);
-  --border: color-mix(in srgb, #e6e8eb 16%, #111418);
-  --input: color-mix(in srgb, #e6e8eb 16%, #111418);
+  --border: var(--lijn);
+  --input: color-mix(in srgb, #e6e8eb 32%, #111418);
   --ring: #7fb0e0;
   --destructive: #b45309;
   --destructive-foreground: #fef3c7;
@@ -111,8 +116,10 @@
   --color-wetvia-voorstel: var(--wetvia-voorstel);
   --color-wetvia-warning: var(--wetvia-warning);
   --color-wetvia-warning-bg: var(--wetvia-warning-bg);
-  --font-sans: "Inter Variable", sans-serif;
-  --font-serif: "Source Serif 4 Variable", ui-serif, serif;
+  --color-kantlijn: var(--kantlijn);
+  --color-lijn: var(--lijn);
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, sans-serif;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -145,6 +152,13 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    font-feature-settings: "kern", "liga";
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
 
   :focus-visible {

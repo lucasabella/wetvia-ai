@@ -20,8 +20,8 @@
   }
 </script>
 
-<section aria-labelledby={headingId} class="mt-auto">
-  <h2 id={headingId} class="text-sm font-medium">Instellingen</h2>
+<section aria-labelledby={headingId} class="mt-auto border-t border-lijn pt-3">
+  <h2 id={headingId} class="sr-only">Instellingen</h2>
   <p class="sr-only">
     {settings.ready
       ? "Instellingen beschikbaar"
@@ -29,7 +29,7 @@
   </p>
   <button
     type="button"
-    class="mt-2 min-h-9 text-left text-sm text-muted-foreground underline underline-offset-2 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    class="min-h-8 text-left text-xs text-muted-foreground underline underline-offset-2 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     onclick={openClearDialog}
   >
     Wis alle gesprekken
@@ -37,12 +37,12 @@
 
   <dialog
     bind:this={clearDialog}
-    class="m-auto w-[min(90vw,28rem)] rounded-xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/40"
+    class="m-auto w-[min(90vw,28rem)] rounded-lg border border-lijn bg-background p-0 text-foreground shadow-lg backdrop:bg-[#1b1f24]/45"
     aria-labelledby={`${headingId}-wis-kop`}
     aria-describedby={`${headingId}-wis-uitleg`}
   >
     <div class="space-y-4 p-5">
-      <h3 id={`${headingId}-wis-kop`} class="text-base font-semibold">
+      <h3 id={`${headingId}-wis-kop`} class="text-lg font-bold tracking-tight">
         Alle gesprekken wissen?
       </h3>
       <p id={`${headingId}-wis-uitleg`} class="text-sm leading-relaxed">

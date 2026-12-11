@@ -39,6 +39,9 @@ describe("SourcesStore", () => {
     expect(formatValidity(source.metadata)).toBe(
       "Geldig van 01-01-2026 t/m heden",
     );
+    expect(
+      formatValidity({ ...source.metadata, geldig_tot: "9999-12-31" }),
+    ).toBe("Geldig van 01-01-2026 t/m heden");
     expect(formatDate("2026-10-31")).toBe("31-10-2026");
 
     const future = { ...source.metadata, status: "toekomstig" as const };
