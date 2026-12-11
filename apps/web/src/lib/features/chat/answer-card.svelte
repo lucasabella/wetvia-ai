@@ -47,13 +47,7 @@
         : "Antwoord"}
   >
     {#if turn.answer.status === "onzeker"}
-      <div class="space-y-1">
-        <p class="font-extrabold">Dit weet ik niet zeker.</p>
-        <p class="text-sm leading-relaxed">
-          Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik
-          heb.
-        </p>
-      </div>
+      <p class="font-extrabold">Dit weet ik niet zeker.</p>
     {:else if turn.answer.status === "buiten_scope"}
       <p class="font-extrabold">Buiten onderwerp</p>
     {/if}

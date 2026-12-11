@@ -46,7 +46,7 @@
 - Modus-schakelaar **🔒 Lokaal / ☁ Cloud (EU)** als segmented pill in het invoerveld, naast de verstuurknop. Bij de eerste keuze voor Cloud in een gesprek verschijnt een modal: "Uw vraag en de gevonden bronnen worden verwerkt door Scaleway (Parijs). Geen uploads." Annuleren laat de modus ongewijzigd en verstuurt geen vraag. Na akkoord worden modus, toestemmingsversie en tijdstip per gesprek in IndexedDB opgeslagen vóór een cloudverzoek. Cloudverzoeken bevatten alleen de huidige vraag en de gevonden bronnen; eerdere beurten blijven lokaal.
 
 ### 2. Antwoord met onzekerheid
-- `status: onzeker` → een amberkleurig paneel met een stippelrand: "Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb." Daaronder: wat Wetvia wél vond, plus waar het antwoord wél te vinden is (Omgevingsloket, gemeente, Juridisch Loket).
+- `status: onzeker` → een amberkleurig paneel met een stippelrand en de kop "Dit weet ik niet zeker.", gevolgd door de samenvatting van wat ontbreekt. Daaronder: wat Wetvia wél vond, plus waar het antwoord wél te vinden is (Omgevingsloket, gemeente, Juridisch Loket).
 - `status: buiten_scope` → een neutraal grijs paneel met een verwijzing. Geen poging om toch te antwoorden.
 
 ### 3. Dossier-wizard (dakkapel)

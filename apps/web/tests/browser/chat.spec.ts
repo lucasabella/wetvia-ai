@@ -129,11 +129,6 @@ test("mobile uncertainty card opens and highlights its cited source with reduced
   await expect(
     page.getByRole("region", { name: "Onzeker antwoord" }),
   ).toHaveClass(/border-dotted/);
-  await expect(
-    page.getByText(
-      "Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb.",
-    ),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Toon bron [1]" }).click();
   const sourceCard = page.locator(`#mobile-bron-${chunkId}`);
   await expect(page.getByRole("dialog", { name: "Bronnen" })).toBeVisible();
