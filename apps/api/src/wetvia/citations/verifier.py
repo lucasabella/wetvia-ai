@@ -365,10 +365,21 @@ def _unsupported_article_references(
     A source covers a reference when its ``artikel`` matches and either the claim
     names no lid or the source's ``lid`` matches. A source without an article
     label cannot confirm any reference, and a source without a lid covers every
-    lid of that article, because the chunk may hold the whole article.
+    lid of that article, because the chunk may hold the whole article. A source
+    text that itself refers to the article (and lid, if the claim names one) also
+    covers it: the claim then repeats a cross-reference instead of inventing one.
     """
+    mentioned = {
+        reference
+        for source in retained_sources
+        for reference in extract_article_references(source.text)
+    }
     unsupported: set[tuple[str, str | None]] = set()
     for artikel, lid in extract_article_references(claim_text):
+        if (artikel, lid) in mentioned or (
+            lid is None and any(artikel == mentioned_artikel for mentioned_artikel, _ in mentioned)
+        ):
+            continue
         covered = False
         for source in retained_sources:
             if not source.artikel.strip():

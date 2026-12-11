@@ -295,6 +295,34 @@ def test_verify_removes_claim_when_lid_does_not_match() -> None:
     assert any("artikel 2.29 lid 5" in note for note in result.notes)
 
 
+@pytest.mark.parametrize(
+    ("claim_text", "kept"),
+    [
+        ("Men verzekert zich tegen het risico van artikel 10.", True),
+        ("Uitgezonderd is de militair uit artikel 1, eerste lid.", True),
+        ("Uitgezonderd is de militair uit artikel 1.", True),
+        ("Uitgezonderd is de militair uit artikel 1 lid 2.", False),
+        ("Artikel 64 regelt de uitzondering.", False),
+    ],
+)
+def test_verify_accepts_article_reference_quoted_from_source_text(
+    claim_text: str,
+    kept: bool,
+) -> None:
+    source = _source(
+        1,
+        text="Verplicht is te verzekeren tegen het in artikel 10 bedoelde risico, "
+        "behalve de militair als bedoeld in artikel 1, eerste lid.",
+        artikel="2",
+    )
+    result = verify_citations(
+        [CitationClaim(claim_text, (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert (result.removed_count == 0) is kept
+
+
 def test_verify_removes_article_reference_when_source_has_no_article_label() -> None:
     source = _source(1, text="Een dakkapel is vergunningvrij.")
     result = verify_citations(
