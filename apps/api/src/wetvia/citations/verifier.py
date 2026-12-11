@@ -94,6 +94,35 @@ _IDENTIFIER_PREFIX = re.compile(
     re.IGNORECASE,
 )
 _ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
+_ARTICLE_REFERENCE_RE = re.compile(
+    r"\bartikel\s+(?P<artikel>\d+(?:[.:]\d+)*[a-z]?)(?![a-z0-9])(?![.,]\d)"
+    r"(?:\s*,?\s*(?:lid\s+(?P<lid_direct>\d+)\b"
+    r"|(?P<lid_number>\d+)(?:e|de|ste)?\s+lid\b"
+    r"|(?:het\s+)?(?P<lid_word>[a-z]+)\s+lid\b))?",
+    re.IGNORECASE,
+)
+_ORDINAL_WORDS = {
+    "eerste": "1",
+    "tweede": "2",
+    "derde": "3",
+    "vierde": "4",
+    "vijfde": "5",
+    "zesde": "6",
+    "zevende": "7",
+    "achtste": "8",
+    "negende": "9",
+    "tiende": "10",
+    "elfde": "11",
+    "twaalfde": "12",
+    "dertiende": "13",
+    "veertiende": "14",
+    "vijftiende": "15",
+    "zestiende": "16",
+    "zeventiende": "17",
+    "achttiende": "18",
+    "negentiende": "19",
+    "twintigste": "20",
+}
 _UNIT_ALIASES = {
     "millimeter": "mm",
     "millimeters": "mm",
@@ -165,6 +194,8 @@ class CitationSource:
     geldig_tot: date | str | None
     status: str
     artikel_status: str
+    artikel: str = ""
+    lid: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,6 +277,55 @@ def _normalized_quantity(number_text: str, unit_text: str) -> tuple[Decimal, str
 
 def _identifier_precedes(text: str, number_start: int) -> bool:
     return _IDENTIFIER_PREFIX.search(text[max(0, number_start - 40) : number_start]) is not None
+
+
+def extract_article_references(text: str) -> frozenset[tuple[str, str | None]]:
+    """Return ``(artikel, lid)`` pairs named as "artikel X" or "artikel X, n-de lid".
+
+    The lid is ``None`` when the text names the article without a lid. Labels are
+    normalised so ``2:29`` and ``2.29`` compare equal.
+    """
+    references: set[tuple[str, str | None]] = set()
+    for match in _ARTICLE_REFERENCE_RE.finditer(text):
+        artikel = _normalize_article_label(match.group("artikel"))
+        lid_word = match.group("lid_word")
+        lid_number = match.group("lid_direct") or match.group("lid_number")
+        lid = _ORDINAL_WORDS.get(lid_word.casefold()) if lid_word else lid_number
+        references.add((artikel, lid))
+    return frozenset(references)
+
+
+def _normalize_article_label(label: str) -> str:
+    return label.strip().lower().replace(":", ".")
+
+
+def _unsupported_article_references(
+    claim_text: str,
+    retained_sources: Sequence[CitationSource],
+) -> frozenset[tuple[str, str | None]]:
+    """Article references in a claim that no retained source covers.
+
+    A source covers a reference when its ``artikel`` matches and either the claim
+    names no lid or the source's ``lid`` matches. A source without an article
+    label cannot confirm any reference, and a source without a lid covers every
+    lid of that article, because the chunk may hold the whole article.
+    """
+    unsupported: set[tuple[str, str | None]] = set()
+    for artikel, lid in extract_article_references(claim_text):
+        covered = False
+        for source in retained_sources:
+            if not source.artikel.strip():
+                continue
+            source_artikel = _normalize_article_label(source.artikel)
+            source_lid = (source.lid or "").strip() or None
+            if source_artikel != artikel:
+                continue
+            if lid is None or source_lid is None or source_lid == lid:
+                covered = True
+                break
+        if not covered:
+            unsupported.add((artikel, lid))
+    return frozenset(unsupported)
 
 
 def verify_citations(
@@ -338,6 +418,20 @@ def verify_citations(
             removed += 1
             continue
 
+        unsupported_articles = _unsupported_article_references(claim.text, retained_sources)
+        if unsupported_articles:
+            formatted_articles = ", ".join(
+                f"artikel {artikel}" if lid is None else f"artikel {artikel} lid {lid}"
+                for artikel, lid in sorted(
+                    unsupported_articles, key=lambda item: (item[0], item[1] or "")
+                )
+            )
+            notes.append(
+                f"point[{point_index}] removed: unsupported article references {formatted_articles}"
+            )
+            removed += 1
+            continue
+
         verified.append(VerifiedClaim(point_index, tuple(retained_ids)))
 
     return VerificationResult(tuple(verified), removed, tuple(notes))
@@ -364,6 +458,7 @@ __all__ = [
     "CitationSource",
     "VerificationResult",
     "VerifiedClaim",
+    "extract_article_references",
     "extract_measurements",
     "extract_quantities",
     "parse_iso_date",

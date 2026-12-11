@@ -13,6 +13,7 @@ import pytest
 from wetvia.citations import (
     CitationClaim,
     CitationSource,
+    extract_article_references,
     extract_measurements,
     extract_quantities,
     retrieval_score_below_tau,
@@ -28,6 +29,8 @@ def _source(
     end: date | str | None = None,
     status: str = "geldend",
     article_status: str = "geldend",
+    artikel: str = "",
+    lid: str | None = None,
 ) -> CitationSource:
     return CitationSource(
         chunk_id=UUID(int=number),
@@ -36,6 +39,8 @@ def _source(
         geldig_tot=end,
         status=status,
         artikel_status=article_status,
+        artikel=artikel,
+        lid=lid,
     )
 
 
@@ -194,3 +199,61 @@ def test_citations_module_has_no_answer_or_retrieval_imports() -> None:
                     not alias.name.startswith(("wetvia.answer", "wetvia.retrieval"))
                     for alias in node.names
                 )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Zie artikel 2.29.", frozenset({("2.29", None)})),
+        ("Volgens artikel 4, tweede lid is dit vrij.", frozenset({("4", "2")})),
+        ("Op grond van artikel 4 lid 3 geldt dit.", frozenset({("4", "3")})),
+        ("Artikel 2:29 en artikel 2.29 zijn hetzelfde.", frozenset({("2.29", None)})),
+        ("Er staat niets over artikelen hier.", frozenset()),
+    ],
+)
+def test_extract_article_references(text: str, expected: frozenset[tuple[str, str | None]]) -> None:
+    assert extract_article_references(text) == expected
+
+
+def test_verify_removes_claim_with_invented_article_reference() -> None:
+    source = _source(1, text="Een dakkapel is vergunningvrij.", artikel="2.29")
+    result = verify_citations(
+        [CitationClaim("Volgens artikel 9.99 is alles vergunningvrij.", (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert result.verified_claims == ()
+    assert result.removed_count == 1
+    assert any("unsupported article references artikel 9.99" in note for note in result.notes)
+
+
+def test_verify_keeps_claim_backed_by_matching_article_and_lid() -> None:
+    source = _source(1, text="Een dakkapel is vergunningvrij.", artikel="2.29", lid="2")
+    result = verify_citations(
+        [CitationClaim("Artikel 2.29, tweede lid noemt de dakkapel.", (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert [claim.point_index for claim in result.verified_claims] == [0]
+    assert result.removed_count == 0
+
+
+def test_verify_removes_claim_when_lid_does_not_match() -> None:
+    source = _source(1, text="Een dakkapel is vergunningvrij.", artikel="2.29", lid="2")
+    result = verify_citations(
+        [CitationClaim("Artikel 2.29 lid 5 noemt de dakkapel.", (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert result.verified_claims == ()
+    assert any("artikel 2.29 lid 5" in note for note in result.notes)
+
+
+def test_verify_removes_article_reference_when_source_has_no_article_label() -> None:
+    source = _source(1, text="Een dakkapel is vergunningvrij.")
+    result = verify_citations(
+        [CitationClaim("Artikel 2.29 noemt de dakkapel.", (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert result.removed_count == 1

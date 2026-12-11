@@ -291,6 +291,8 @@ class AnswerPipeline:
                 geldig_tot=source_by_id[source_id].metadata.geldig_tot,
                 status=source_by_id[source_id].metadata.status,
                 artikel_status=source_by_id[source_id].metadata.artikel_status,
+                artikel=source_by_id[source_id].metadata.artikel,
+                lid=source_by_id[source_id].metadata.lid,
             )
             for source_id in label_to_source.values()
         }
