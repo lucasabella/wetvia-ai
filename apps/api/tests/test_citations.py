@@ -92,6 +92,30 @@ def test_extract_quantities_ignores_article_een_and_non_count_words() -> None:
     assert extract_quantities("binnen een maand; de in acht te nemen termijn") == frozenset()
 
 
+def test_extract_quantities_reads_ordinal_deadlines() -> None:
+    quantities = extract_quantities(
+        "niet later dan de vijfde dag na de adreswijziging; de achtste week; het eerste lid"
+    )
+
+    assert quantities == frozenset({(Decimal("5"), "dag"), (Decimal("8"), "week")})
+
+
+def test_verifier_accepts_a_term_stated_as_an_ordinal_day() -> None:
+    source = _source(text="Hij doet niet later dan de vijfde dag na de adreswijziging aangifte.")
+
+    result = verify_citations(
+        [
+            CitationClaim("Geef de verhuizing binnen 5 dagen door.", (source.chunk_id,)),
+            CitationClaim("Geef de verhuizing binnen 7 dagen door.", (source.chunk_id,)),
+        ],
+        {source.chunk_id: source},
+        date(2026, 10, 31),
+    )
+
+    assert [claim.point_index for claim in result.verified_claims] == [0]
+    assert result.removed_count == 1
+
+
 def test_extract_quantities_reads_dutch_euro_amounts() -> None:
     quantities = extract_quantities(
         "per uur € 10,60per 1 juli 2026: € 14,99; maand € 2.337,00; 1.653,60 euro; €14.99; € 250"
