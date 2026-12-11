@@ -42,8 +42,8 @@
 
     {#if turn.answer.status === "buiten_scope"}
       <p class="text-sm leading-relaxed">
-        Voor meer informatie kunt u het Omgevingsloket, uw gemeente of het
-        Juridisch Loket raadplegen.
+        Voor meer informatie kunt u het Juridisch Loket of uw gemeente
+        raadplegen.
       </p>
     {/if}
 

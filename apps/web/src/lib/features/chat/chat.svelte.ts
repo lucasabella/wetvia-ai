@@ -560,6 +560,6 @@ export function formatAnswerDate(value: string): string {
 
 export const STARTER_QUESTIONS = [
   "Dakkapel plaatsen",
-  "Uitbouw of aanbouw",
-  "Wat is een omgevingsplan?",
+  "Opzegtermijn huurwoning",
+  "Recht op vakantiedagen",
 ] as const;
