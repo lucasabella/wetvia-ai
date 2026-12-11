@@ -65,7 +65,7 @@
         class={`space-y-2 rounded-panel p-3 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           selected
             ? "bg-card shadow-[inset_0_0_0_1.5px_var(--ring)]"
-            : "bg-foreground/4"
+            : "bg-card shadow-[inset_0_0_0_1px_var(--hair)]"
         }`}
       >
         <div class="flex items-start justify-between gap-3">

@@ -4,7 +4,6 @@
   import LibraryIcon from "@lucide/svelte/icons/library";
   import LockIcon from "@lucide/svelte/icons/lock";
   import MenuIcon from "@lucide/svelte/icons/menu";
-  import WetviaLogo from "$lib/shell/wetvia-logo.svelte";
   import DropTitle from "$lib/ui/drop-title.svelte";
   import {
     STARTER_QUESTIONS,
@@ -174,13 +173,11 @@
 </script>
 
 <section class="flex h-full min-h-0 flex-col" aria-labelledby="gesprek-kop">
-  <header
-    class="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card p-1 shadow-lift ring-1 ring-hair ring-inset"
-  >
+  <header class="flex h-13 shrink-0 items-center gap-1 px-2 md:px-5">
     {#if onOpenHistory}
       <button
         type="button"
-        class="grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+        class="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
         aria-expanded={historyOpen}
         aria-controls="geschiedenis-sheet"
         onclick={onOpenHistory}
@@ -191,11 +188,11 @@
     {/if}
     <h1
       id="gesprek-kop"
-      class="min-w-0 flex-1 truncate pl-1 text-sm font-bold md:pl-3"
+      class="min-w-0 flex-1 truncate px-1 text-sm font-bold md:px-0"
     >
       {title}
     </h1>
-    <p class="hidden shrink-0 pr-3 text-xs text-muted-foreground sm:block">
+    <p class="hidden shrink-0 pr-1 text-xs text-muted-foreground sm:block">
       Peildatum
       <span class="font-bold text-foreground"
         >{formatLongDate(chat.peildatum)}</span
@@ -204,7 +201,7 @@
     {#if onOpenSources}
       <button
         type="button"
-        class="grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+        class="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
         aria-expanded={sourcesOpen}
         aria-controls="bronnen-sheet"
         onclick={onOpenSources}
@@ -260,35 +257,26 @@
   {#if chat.turns.length === 0}
     <div class="flex min-h-0 flex-1 overflow-y-auto">
       <section
-        class="mx-auto my-auto w-[min(44rem,calc(100%-1.5rem))] py-[5vh] md:w-[min(44rem,calc(100%-3rem))]"
+        class="mx-auto my-auto w-[min(42rem,calc(100%-2rem))] py-[6vh] text-center"
         aria-label="Welkom"
       >
-        <p
-          class="mb-3 inline-block rounded-full bg-foreground/6 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
-        >
-          Peildatum {formatLongDate(chat.peildatum)}
-        </p>
         <div
-          class="text-[clamp(2.25rem,4vw,3.25rem)] leading-[0.95] font-extrabold tracking-[-0.045em]"
+          class="text-[clamp(1.875rem,3.2vw,2.5rem)] leading-tight font-extrabold tracking-[-0.035em]"
         >
           <DropTitle text="Waar staat dat in de wet?" />
         </div>
-        <p class="mt-3 mb-6 max-w-[34rem] text-base text-muted-foreground">
+        <p class="mx-auto mt-2 mb-7 max-w-[32rem] text-muted-foreground">
           Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële
           bronnen en laat zien waar het staat.
         </p>
 
-        <h3
-          class="mb-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-        >
-          Probeer bijvoorbeeld
-        </h3>
-        <ul class="flex flex-wrap gap-2">
+        <h3 class="sr-only">Probeer bijvoorbeeld</h3>
+        <ul class="flex flex-wrap justify-center gap-2">
           {#each STARTER_QUESTIONS as starter (starter.question)}
             <li>
               <button
                 type="button"
-                class="inline-flex min-h-8 items-center gap-2 rounded-[1.125rem] bg-card px-3 py-1 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--hair)] hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                class="inline-flex min-h-9 items-center gap-2 rounded-[1.125rem] bg-card px-3.5 py-1.5 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--hair)] transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onclick={() => useStarter(starter.question)}
               >
                 {starter.question}
@@ -309,7 +297,7 @@
   {:else}
     <div
       bind:this={transcript}
-      class="relative min-h-0 flex-1 overflow-y-auto px-1.5 pt-5 pb-3 md:px-5"
+      class="relative min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-3 md:px-6"
       role="log"
       aria-label="Gesprek"
       aria-live="polite"
@@ -317,26 +305,20 @@
     >
       {#each chat.turns as turn (turn.id)}
         <article
-          class="mx-auto max-w-[44rem] pb-6"
+          class="mx-auto max-w-[46rem] pb-8"
           aria-labelledby={`vraag-${turn.id}`}
         >
           <div class="flex justify-end">
             <div
-              class="max-w-[min(32rem,85%)] rounded-[20px_20px_6px_20px] bg-foreground px-4 py-2.5 text-[15px] text-background"
+              class="max-w-[min(32rem,85%)] rounded-[22px] bg-secondary px-4 py-2.5 text-[15px]"
             >
               <h2 id={`vraag-${turn.id}`} class="sr-only">Uw vraag</h2>
               <p class="break-words whitespace-pre-wrap">{turn.question}</p>
             </div>
           </div>
 
-          <div class="mt-4 grid grid-cols-[30px_minmax(0,1fr)] gap-3">
-            <span
-              class="grid size-[30px] place-items-center rounded-full bg-card text-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_14%,transparent)]"
-              aria-hidden="true"
-            >
-              <WetviaLogo size={20} />
-            </span>
-            <div class="min-w-0 pt-1">
+          <div class="mt-5">
+            <div class="min-w-0">
               {#if turn.status === "pending"}
                 <p class="text-muted-foreground" role="status">
                   Bronnen worden gezocht…
@@ -362,12 +344,12 @@
   {/if}
 
   <form
-    class="shrink-0 pt-2"
+    class="relative shrink-0 px-3 pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-background md:px-6"
     onsubmit={submit}
     aria-label="Stel een vraag"
     aria-busy={!chat.ready}
   >
-    <div class="mx-auto w-full max-w-[44rem]">
+    <div class="mx-auto w-full max-w-[46rem]">
       {#if chat.notice}
         <p
           class="mb-2 rounded-panel bg-destructive/12 px-4 py-2 text-sm font-semibold text-destructive"

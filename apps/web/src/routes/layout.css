@@ -7,16 +7,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Kleuren en vormen uit docs/03 §Visuele identiteit: witte kaarten die op een
-  warmgrijs vlak zweven, grote ronde hoeken en een helder blauw accent.
-  --accent-strong is het accent als tekstkleur: donker genoeg voor AA op het grijze vlak.
+  Kleuren en vormen uit docs/03 §Visuele identiteit: een wit gespreksvlak,
+  lichtgrijze zijkolommen met een dunne lijn ertussen en een helder blauw accent.
+  --accent-strong is het accent als tekstkleur: donker genoeg voor AA op grijs.
 */
 :root {
   --lift: 0 1px 2px rgb(23 24 28 / 0.04), 0 8px 24px rgb(23 24 28 / 0.05);
-  --lift-strong: 0 2px 4px rgb(0 0 0 / 0.03), 0 18px 40px rgb(0 0 0 / 0.08);
+  --lift-strong: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px rgb(0 0 0 / 0.06);
   --hair: rgb(23 24 28 / 0.08);
   --accent-strong: color-mix(in srgb, #3a5bff 72%, #17181c);
-  --background: #ecebe7;
+  --background: #ffffff;
   --foreground: #17181c;
   --card: #ffffff;
   --card-foreground: #17181c;
@@ -47,7 +47,7 @@
   --chart-3: #2563eb;
   --chart-4: #7c3aed;
   --chart-5: #6b7280;
-  --sidebar: #ffffff;
+  --sidebar: #f7f7f6;
   --sidebar-foreground: #17181c;
   --sidebar-primary: #3a5bff;
   --sidebar-primary-foreground: #ffffff;
@@ -55,46 +55,6 @@
   --sidebar-accent-foreground: #17181c;
   --sidebar-border: var(--hair);
   --sidebar-ring: #3a5bff;
-}
-
-.dark {
-  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px rgb(0 0 0 / 0.3);
-  --lift-strong: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px rgb(0 0 0 / 0.35);
-  --hair: rgb(255 255 255 / 0.09);
-  --accent-strong: color-mix(in srgb, #7088ff 70%, #ffffff);
-  --background: #111215;
-  --foreground: #f1f1f4;
-  --card: #1b1c21;
-  --card-foreground: #f1f1f4;
-  --primary: #7088ff;
-  --primary-foreground: #111215;
-  --accent: color-mix(in srgb, #7088ff 16%, #1b1c21);
-  --accent-foreground: #f1f1f4;
-  --secondary: color-mix(in srgb, #f1f1f4 6%, #1b1c21);
-  --secondary-foreground: #f1f1f4;
-  --muted: color-mix(in srgb, #f1f1f4 6%, #1b1c21);
-  --muted-foreground: #9a9ba5;
-  --border: var(--hair);
-  --input: rgb(255 255 255 / 0.18);
-  --ring: #7088ff;
-  --destructive: #ff7b7b;
-  --destructive-foreground: #111215;
-  --wetvia-warning-bg: color-mix(in srgb, #b45309 22%, #1b1c21);
-  --popover: #1b1c21;
-  --popover-foreground: #f1f1f4;
-  --chart-1: #7088ff;
-  --chart-2: #2e7d4f;
-  --chart-3: #2563eb;
-  --chart-4: #7c3aed;
-  --chart-5: #6b7280;
-  --sidebar: #1b1c21;
-  --sidebar-foreground: #f1f1f4;
-  --sidebar-primary: #7088ff;
-  --sidebar-primary-foreground: #111215;
-  --sidebar-accent: color-mix(in srgb, #7088ff 16%, #1b1c21);
-  --sidebar-accent-foreground: #f1f1f4;
-  --sidebar-border: var(--hair);
-  --sidebar-ring: #7088ff;
 }
 
 @theme inline {
@@ -125,8 +85,8 @@
   --color-accent-strong: var(--accent-strong);
   --shadow-lift: var(--lift);
   --shadow-lift-strong: var(--lift-strong);
-  --radius-card: 1.375rem;
-  --radius-panel: 1rem;
+  --radius-card: 1.625rem;
+  --radius-panel: 0.875rem;
   --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);

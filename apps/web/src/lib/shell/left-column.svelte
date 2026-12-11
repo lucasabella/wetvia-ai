@@ -4,7 +4,6 @@
   import ConversationHistoryPanel from "$lib/features/chat/conversation-history-panel.svelte";
   import type { ConversationHistoryStore } from "$lib/features/chat/conversation-history.svelte";
   import SettingsPanel from "$lib/features/settings/settings-panel.svelte";
-  import WetviaLogo from "$lib/shell/wetvia-logo.svelte";
 
   let {
     showBrand = true,
@@ -23,14 +22,13 @@
   const historyHeadingId = $derived(`${idPrefix}geschiedenis-kop`);
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-3">
+<div class="flex h-full min-h-0 flex-col gap-2">
   {#if showBrand}
     <a
       href={resolve("/")}
-      class="flex items-center gap-2 rounded-xl px-2 text-[15px] font-extrabold tracking-tight text-primary"
+      class="flex h-9 items-center self-start rounded-lg px-2 text-[17px] font-extrabold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <WetviaLogo size={26} />
-      <span class="text-foreground">Wetvia</span>
+      Wetvia
     </a>
   {/if}
   <section

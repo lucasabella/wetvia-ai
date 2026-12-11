@@ -84,7 +84,7 @@
 </script>
 
 <div
-  class="flex h-dvh flex-col overflow-hidden bg-background p-2.5 text-foreground md:grid md:grid-cols-[15rem_minmax(0,1fr)_19rem] md:gap-2.5 md:p-2.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_23rem] 2xl:gap-3.5 2xl:p-3.5"
+  class="flex h-dvh flex-col overflow-hidden bg-background text-foreground md:grid md:grid-cols-[15.5rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_24rem]"
 >
   <a
     href="#inhoud"
@@ -94,7 +94,7 @@
   </a>
 
   <aside
-    class="hidden min-h-0 flex-col rounded-card bg-card px-2.5 py-3 shadow-lift ring-1 ring-hair ring-inset md:flex"
+    class="hidden min-h-0 flex-col border-r border-hair bg-sidebar px-2 py-2.5 md:flex"
     aria-label="Zijbalk"
   >
     <LeftColumn {chat} {history} />
@@ -111,12 +111,12 @@
     />
   </main>
   <aside
-    class="hidden min-h-0 flex-col rounded-card bg-card shadow-lift ring-1 ring-hair ring-inset md:flex"
+    class="hidden min-h-0 flex-col border-l border-hair bg-sidebar md:flex"
     aria-labelledby="bronnen-kop"
   >
     <h2
       id="bronnen-kop"
-      class="shrink-0 px-4 pt-4 pb-2.5 text-[15px] font-extrabold tracking-tight"
+      class="flex h-13 shrink-0 items-center px-4 text-sm font-bold"
     >
       Bronnen
     </h2>
@@ -128,7 +128,7 @@
   <Sheet.Content
     id="geschiedenis-sheet"
     side="left"
-    class="w-[min(100%,20rem)] bg-card px-3 pb-4 md:hidden"
+    class="w-[min(100%,20rem)] bg-sidebar px-2 pb-4 md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title>Geschiedenis</Sheet.Title>
@@ -147,7 +147,7 @@
   <Sheet.Content
     id="bronnen-sheet"
     side="bottom"
-    class="max-h-[80vh] rounded-t-card bg-card md:hidden"
+    class="max-h-[80vh] rounded-t-card bg-sidebar md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title id="bronnen-sheet-kop">Bronnen</Sheet.Title>

@@ -13,8 +13,10 @@ describe("house style", () => {
       "utf8",
     ).toLowerCase();
     for (const token of [
-      "#ecebe7",
+      "#ffffff",
+      "#f7f7f6",
       "#17181c",
+      "#5f6068",
       "#3a5bff",
       "#2e7d4f",
       "#2563eb",
@@ -22,10 +24,6 @@ describe("house style", () => {
       "#7c3aed",
       "#b45309",
       "#fef3c7",
-      "#111215",
-      "#1b1c21",
-      "#f1f1f4",
-      "#7088ff",
     ]) {
       expect(css).toContain(token);
     }

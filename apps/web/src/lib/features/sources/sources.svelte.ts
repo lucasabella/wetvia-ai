@@ -13,15 +13,13 @@ export function sourceBadge(metadata: SourceMetadata): SourceBadge {
   if (status === "voorstel") {
     return {
       label: "Wetsvoorstel",
-      className:
-        "bg-purple-100 text-purple-950 dark:bg-purple-950 dark:text-purple-100",
+      className: "bg-purple-100 text-purple-950",
     };
   }
   if (status === "toekomstig") {
     return {
       label: "Toekomstig",
-      className:
-        "bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100",
+      className: "bg-blue-100 text-blue-950",
     };
   }
   if (
@@ -30,14 +28,12 @@ export function sourceBadge(metadata: SourceMetadata): SourceBadge {
   ) {
     return {
       label: "Vervallen",
-      className:
-        "bg-gray-200 text-gray-950 line-through decoration-gray-600 dark:bg-gray-800 dark:text-gray-100",
+      className: "bg-gray-200 text-gray-950 line-through decoration-gray-600",
     };
   }
   return {
     label: "Geldend",
-    className:
-      "bg-green-100 text-green-950 dark:bg-green-950 dark:text-green-100",
+    className: "bg-green-100 text-green-950",
   };
 }
 

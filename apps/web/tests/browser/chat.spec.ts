@@ -91,8 +91,6 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
   await expect(sourceCard).toBeInViewport();
 
   await expectAxeClear(page);
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
-  await expectAxeClear(page);
 });
 
 test("mobile uncertainty card opens and highlights its cited source with reduced motion", async ({
