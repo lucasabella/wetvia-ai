@@ -247,3 +247,28 @@ def test_xml_bwb_identifier_must_match_toestand(
     xml_bytes = (XML_FIXTURES / "bbl-2026-09-24.xml").read_bytes()
     with pytest.raises(BWBXMLParseError, match="does not match metadata"):
         parse_bwb_xml(xml_bytes, awb_toestand)
+
+
+def test_cals_columns_resolve_through_colspec_not_name_digits(bbl_toestand: Toestand) -> None:
+    # Layout copied from a Bal table (BWBR0041330, tabel 4.822): the colname
+    # "col02" sits between "col1" and "col2". Cell text is placeholder text.
+    root = etree.fromstring((XML_FIXTURES / "bbl-2026-09-24.xml").read_bytes())
+    article = root.xpath(".//artikel[@label='Artikel 2.29']")[0]
+    table = etree.fromstring(
+        b"""<table><title>Testtabel</title><tgroup cols="3">
+        <colspec colname="col1" colnum="1"/><colspec colname="col02" colnum="2"/>
+        <colspec colname="col2" colnum="3"/>
+        <spanspec spanname="kop" namest="col1" nameend="col02"/>
+        <tbody>
+          <row><entry spanname="kop">groep</entry><entry colname="col2">waarde</entry></row>
+          <row><entry colname="col1"/><entry colname="col02">sub</entry>
+               <entry colname="col2">17</entry></row>
+        </tbody></tgroup></table>"""
+    )
+    article.append(table)
+
+    chunks = parse_bwb_xml(etree.tostring(root), bbl_toestand)
+    text = "\n".join(chunk.tekst for chunk in chunks if chunk.artikel == "2.29")
+
+    assert "| groep | groep | waarde |" in text
+    assert "|  | sub | 17 |" in text
