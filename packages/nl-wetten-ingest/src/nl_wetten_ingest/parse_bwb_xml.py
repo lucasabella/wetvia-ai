@@ -28,7 +28,7 @@ _HIERARCHY_TAGS = {
 _BLOCK_TAGS = {"al", "lid", "lijst", "table"}
 _IGNORED_TAGS = {"kop", "meta-data"}
 _ARTICLE_LABEL = re.compile(r"^Artikel\s+(.+?)\s*$", re.IGNORECASE)
-_ARTICLE_NUMBER = re.compile(r"[\w:.-]+\Z")
+_ARTICLE_NUMBER = re.compile(r"[\w:.*-]+(?:\s+[a-z]+)?\Z", re.IGNORECASE)
 _REPEALED_MARKER = re.compile(r"\[\s*vervallen\s+per\b", re.IGNORECASE)
 
 
@@ -671,7 +671,10 @@ def _render_table(table: etree._Element) -> str:
     if column_count <= 0:
         column_count = max((len(row.findall("entry")) for row in all_rows), default=1)
 
-    matrix = _table_rows(all_rows, column_count)
+    columns, spans = _column_layout(tgroup)
+    if columns:
+        column_count = max(column_count, *columns.values())
+    matrix = _table_rows(all_rows, column_count, columns, spans)
     header = matrix[0]
     output = [f"**{caption}**" if caption else "", _markdown_row(header)]
     output.append(_markdown_row(["---"] * column_count))
@@ -679,7 +682,48 @@ def _render_table(table: etree._Element) -> str:
     return "\n".join(part for part in output if part)
 
 
-def _table_rows(rows: list[etree._Element], column_count: int) -> list[list[str]]:
+def _column_layout(
+    tgroup: etree._Element,
+) -> tuple[dict[str, int], dict[str, tuple[str | None, str | None]]]:
+    """Map CALS column names to positions and span names to their first/last column.
+
+    A colname is only a label: ``col02`` may sit before ``col2``. The position
+    follows the colspec order. ``colnum`` only counts when it skips ahead,
+    because official tables sometimes repeat a colnum (Omgevingsregeling).
+    """
+    columns: dict[str, int] = {}
+    position = 0
+    for colspec in tgroup.findall("colspec"):
+        try:
+            colnum = int(colspec.get("colnum") or 0)
+        except ValueError:
+            colnum = 0
+        position = max(position + 1, colnum)
+        name = colspec.get("colname")
+        if name:
+            columns[name] = position
+    spans = {
+        name: (spanspec.get("namest"), spanspec.get("nameend"))
+        for spanspec in tgroup.findall("spanspec")
+        if (name := spanspec.get("spanname"))
+    }
+    return columns, spans
+
+
+def _table_rows(
+    rows: list[etree._Element],
+    column_count: int,
+    columns: dict[str, int] | None = None,
+    spans: dict[str, tuple[str | None, str | None]] | None = None,
+) -> list[list[str]]:
+    named_columns = columns or {}
+    named_spans = spans or {}
+
+    def column_position(name: str | None) -> int | None:
+        if name is None:
+            return None
+        return named_columns.get(name) or _column_number(name)
+
     matrix: list[list[str]] = []
     active_rowspans: dict[int, tuple[str, int]] = {}
 
@@ -697,12 +741,14 @@ def _table_rows(rows: list[etree._Element], column_count: int) -> list[list[str]
 
         cursor = 1
         for entry in row.findall("entry"):
-            explicit_start = _column_number(entry.get("colname") or entry.get("namest"))
+            span_start, span_end = named_spans.get(entry.get("spanname") or "", (None, None))
+            start_name = entry.get("colname") or entry.get("namest") or span_start
+            explicit_start = column_position(start_name)
             start = explicit_start or cursor
             if explicit_start is None:
                 while start - 1 in occupied_columns:
                     start += 1
-            end = _column_number(entry.get("nameend")) or start
+            end = column_position(entry.get("nameend") or span_end) or start
             start = max(1, start)
             end = max(start, end)
             _ensure_table_width(cells, end)
