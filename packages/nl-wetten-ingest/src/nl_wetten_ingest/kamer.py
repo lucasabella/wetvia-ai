@@ -28,6 +28,18 @@ class Publication:
     published: date
 
     @property
+    def is_bill(self) -> bool:
+        # Letters and amendments can mention a bill in their document title.
+        return (
+            re.match(
+                r"^(?:(?:nader )?gewijzigd |origineel )?(?:initiatief)?voorstel van wet\b",
+                self.kind,
+                re.IGNORECASE,
+            )
+            is not None
+        )
+
+    @property
     def url(self) -> str:
         return f"{_PUBLICATIONS}/{self.identifier}.html"
 
@@ -142,7 +154,7 @@ class KamerClient:
             title = f"voorstel wet {words}" if bills_only else words
             query = f'dt.type=="Kamerstuk" AND dt.title all "{title}"'
         records = await self._search(query + " sortBy dt.date/sort.descending", as_of)
-        return [r for r in records if not bills_only or "voorstel van wet" in r.kind.lower()][:10]
+        return [r for r in records if not bills_only or r.is_bill][:10]
 
     async def papers(self, identifier: str, as_of: date) -> list[Paper]:
         """Get the selected text and, where available, proposal and explanatory notes."""

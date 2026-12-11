@@ -8,8 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from nl_wetten_ingest import Paper
 from wetvia.answer.pipeline import _supported_details, search_law
+from wetvia.ingest import Paper
 from wetvia.llm import ChatMessage, LLMProvider
 from wetvia.retrieval import Retriever
 
@@ -147,9 +147,7 @@ class ResearchPipeline:
         if task == "vergelijk":
             # Include actual amendment wording and article references for the semantic
             # search, and keep the final line focused for the lexical channel.
-            proposal = next(
-                (p for p in papers if "voorstel van wet" in p.publication.kind.lower()), papers[0]
-            )
+            proposal = next((p for p in papers if p.publication.is_bill), papers[0])
             amendment = proposal.body.split("ARTIKEL I", 1)[-1][:900]
             law = re.search(r"\b(?:De |Het )?(.{3,90}?) wordt als volgt gewijzigd", amendment)
             focus = law[1].strip() if law else question
@@ -211,6 +209,12 @@ class ResearchPipeline:
         elif len(result.punten) < len(draft.punten):
             result.meldingen.append("Niet onderbouwde punten en eventueel concept weggelaten.")
         elif task not in {"uitleg", "vergelijk"} and draft.concept.strip():
+            evidence = " ".join(ref.citaat for point in result.punten for ref in point.bewijs)
+            if not _supported_details(draft.concept, evidence):
+                result.meldingen.append(
+                    "Concept weggelaten wegens een link of niet onderbouwde gegevens."
+                )
+                return result
             result.concept = draft.concept.strip()
             result.meldingen.append(
                 "Concept voor juridische toetsing. Controleer alle keuzes en feiten."

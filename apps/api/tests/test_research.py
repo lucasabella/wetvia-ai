@@ -122,10 +122,13 @@ def test_explicit_consent_is_checked_before_any_external_call():
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as api:
             path = "/api/kamer/analyse"
-            for internet in ({}, {"internet": False}):
+            for internet in ({}, {"internet": False}, {"internet": 1}, {"internet": 1.0}):
                 assert (await api.post(path, json=body | internet)).status_code == 422
             body["internet"] = True
             assert (await api.post(path, json=body)).status_code == 403
+            for consent in ("yes", "true", 1):
+                invalid = body | {"cloud_toestemming": consent}
+                assert (await api.post(path, json=invalid)).status_code == 422
             body["cloud_toestemming"] = True
             assert (await api.post(path, json=body | {"mode": "local"})).status_code == 503
             assert (await api.post(path, json=body | {"messages": []})).status_code == 422
@@ -178,3 +181,13 @@ def test_provider_failure_preserves_online_sources_without_unverified_text():
     assert not result.punten and not result.concept
     assert result.bronnen[0].url == PAPER.publication.url
     assert "model" in result.meldingen[-1]
+
+
+@pytest.mark.parametrize("concept", ["Onbewezen bedrag van 500 euro.", "Zie https://example.org"])
+def test_unverified_draft_details_do_not_hide_verified_findings(concept):
+    draft = json.loads(reply(("K1", TEXT)))
+    draft["concept"] = concept
+    pipeline = ResearchPipeline(FakeRetriever(), FakeProvider([json.dumps(draft)]), 0.01)
+    result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "beslisnota"))
+    assert result.punten and not result.concept
+    assert "Concept weggelaten" in result.meldingen[-1]

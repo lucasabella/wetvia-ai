@@ -1,14 +1,12 @@
 """Explicit, per-action online access, separate from ordinary chat and its history."""
 
-from datetime import date
-from typing import Literal, Protocol
+from typing import Protocol
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
 
 from nl_wetten_ingest import KamerClient, PublicationError
-from wetvia.answer import ResearchPipeline, ResearchResult, Task
-from wetvia.api.schemas.chat import ChatMode
+from wetvia.answer import ResearchPipeline, ResearchResult
+from wetvia.api.schemas import AnalysePaper, ChatMode, ModelList, PaperLink, SearchPapers
 
 router = APIRouter(prefix="/api", tags=["research"])
 
@@ -18,11 +16,6 @@ class Catalog(Protocol):
     def model(self) -> str: ...
 
     async def available(self) -> list[str]: ...
-
-
-class ModelList(BaseModel):
-    configured: str
-    models: list[str]
 
 
 @router.get("/models/{mode}")
@@ -35,33 +28,6 @@ async def models(mode: ChatMode, request: Request, response: Response) -> ModelL
         return ModelList(configured=catalog.model, models=await catalog.available())
     except Exception as exc:
         raise HTTPException(502, "De modellenlijst is niet bereikbaar.") from exc
-
-
-class OnlineRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    internet: Literal[True]
-    peildatum: date
-
-
-class SearchPapers(OnlineRequest):
-    zoekterm: str = Field(min_length=2, max_length=80, pattern=r"^[\w -]+$")
-    alleen_voorstellen: bool = True
-
-
-class AnalysePaper(OnlineRequest):
-    identifier: str = Field(pattern=r"^kst-[0-9]{5}-[1-9][0-9]{0,3}$")
-    vraag: str = Field(min_length=1, max_length=2000)
-    taak: Task
-    mode: ChatMode
-    cloud_toestemming: bool = False
-
-
-class PaperLink(BaseModel):
-    identifier: str
-    titel: str
-    soort: str
-    datum: date
-    url: str
 
 
 def _client(request: Request) -> KamerClient:

@@ -6,7 +6,7 @@ from datetime import date
 import httpx
 import pytest
 
-from nl_wetten_ingest import KamerClient, PublicationError
+from nl_wetten_ingest import KamerClient, Publication, PublicationError
 
 DAY = date(2026, 1, 1)
 
@@ -76,3 +76,16 @@ def test_no_arbitrary_urls_or_query_operators():
         asyncio.run(client.papers("https://example.test", DAY))
     with pytest.raises(ValueError):
         asyncio.run(client.find('test" OR dt.type=="x', DAY, bills_only=False))
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("Voorstel van wet (herdruk)", True),
+        ("Gewijzigd voorstel van wet", True),
+        ("Brief inzake het initiatiefvoorstel van wet", False),
+        ("Amendement op het voorstel van wet", False),
+    ],
+)
+def test_bill_classification_uses_document_type(kind, expected):
+    assert Publication("kst-36571-2", "Test", kind, DAY).is_bill is expected
