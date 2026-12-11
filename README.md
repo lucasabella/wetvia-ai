@@ -1,73 +1,100 @@
-# Wetvia AI *(werknaam)*
+# Wetvia
 
-> Een privacyvriendelijke, lokaal te draaien AI-assistent voor Nederlandse wet- en regelgeving. Elk antwoord verwijst naar een officiële bron, en hij zegt het eerlijk als hij iets niet zeker weet.
+> Bronvaste antwoorden op Nederlandse publieke data. Elk antwoord verwijst naar een officiële bron, en het systeem zegt het eerlijk als het iets niet weet.
 
-**Status:** concept / pre-MVP (november 2026). Er is nog geen werkende code. Deze repo bevat het onderzoek, het plan en de issues voor de MVP.
+Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
 
----
+| Toepassing | Map | Corpus | Voorbeeldvraag |
+|---|---|---|---|
+| **Wetvia** | `apps/` | BWB: wetten, AMvB's, ministeriële regelingen | "Mag ik een dakkapel plaatsen, en wat moet ik indienen?" |
+| **Kamerchat** | `kamerchat/` | Tweede Kamer: plenaire debatten en commissievergaderingen sinds 2013 | "Wat zei Wilders over asiel in het debat van 12 juni 2024?" |
 
-## Wat is Wetvia?
+## Wat ze delen, en wat niet
 
-Wetvia is een chatassistent, vergelijkbaar met ChatGPT, maar dan:
+**Gedeeld:** hybride retrieval (full-text + pgvector, gecombineerd met RRF en een exacte boost), citatieverificatie tegen de bronnen die daadwerkelijk zijn meegestuurd, en een abstentiedrempel (`ANSWER_ABSTENTION_TAU`) die per corpus wordt gekalibreerd.
 
-- **specifiek voor Nederlands recht en overheidsprocessen:** wetten, AMvB's, gemeentelijke regels, wetsvoorstellen en vergunningsprocedures;
-- **gebaseerd op bronnen:** elk juridisch antwoord komt uit een opgehaalde officiële tekst (wetten.overheid.nl, lokaleregelgeving.overheid.nl, officielebekendmakingen.nl, DSO/Omgevingsloket, Tweede Kamer) en citeert die met artikelnummer en geldigheidsdatum;
-- **lokaal te draaien:** het model draait op je eigen machine (Ollama / llama.cpp / MLX), zodat geüploade documenten je computer niet verlaten. Wie dat wil, kan een EU-gehoste cloudmodus aanzetten;
-- **eerlijk over onzekerheid:** zonder bron geeft Wetvia geen antwoord. Hij zegt dan dat hij het niet weet en verwijst naar de juiste instantie.
+**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Kamerstukken hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
 
-### MVP (eerste versie)
+## Status
 
-> **"Mag ik een dakkapel of uitbouw plaatsen, en wat moet ik indienen?"**
+Eerlijk: de code werkt, de meting ontbreekt nog. Dat is het enige dat tussen dit en "af" staat.
 
-Een burger beschrijft zijn plan in gewone taal. Wetvia:
+| | Wetvia (wetten) | Kamerchat |
+|---|---|---|
+| API | `/health`, `/search`, `/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
+| CLI | `ingest bwb`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
+| Web-UI | SvelteKit-shell, chatfeature nog leeg | volledig: chat, bronnenpaneel, citatiechips, filters |
+| Tests | 104 testbestanden | 91 testbestanden |
+| Eval-harness | `eval/run.py retrieval`, tau-kalibratie, modelbenchmark | nog leeg |
 
-1. legt uit welke rijksregels gelden (Bbl, Omgevingsbesluit, Bal), met citaten en links;
-2. zegt of het plan waarschijnlijk vergunningvrij, meldingsplichtig of vergunningplichtig is, met een duidelijk voorbehoud en een link naar de officiële [Vergunningcheck](https://omgevingswet.overheid.nl/checken);
-3. maakt een **conceptdossier** (Markdown, DOCX of PDF) met projectomschrijving, checklist van indieningsvereisten, ontbrekende gegevens en bronnenlijst, klaar om in het Omgevingsloket over te nemen.
+De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wetten-kant heeft de rijkere citatieverificatie (493 vs. 200 regels) en de eval-harness. **Geen van beide is de trunk:** de vereniging is dat.
 
-Zie [docs/05-mvp-ontwikkelplan.md](docs/05-mvp-ontwikkelplan.md) voor de afbakening.
+### Wat nog ontbreekt
+
+- **Geen gecontroleerde evaluatieset.** `eval/data/` bevat één conceptbestand van 162 agent-gegenereerde items. De tau-kalibratie weigert dat bestand met opzet, want het is geen kwaliteitsmeting. `eval/reports/` is leeg. Zonder set is er geen recall@k en geen gekalibreerde tau — dus ook geen onderbouwd antwoord op "hoe goed is dit?".
+- **De gedeelde kern is nog niet uitgetrokken.** De twee apps delen nu code door te kopiëren. Dat staat als checklist in [#100](https://github.com/lucasabella/wetvia-ai/issues/100); per module één PR. Zodra dat klaar is, verhuist de motor naar `packages/core` en blijven er twee dunne corpus-adapters over.
+
+## Architectuur
+
+```
+   SvelteKit              FastAPI                    Postgres 16
+  ┌──────────┐        ┌────────────────┐          ┌──────────────┐
+  │ chat-UI  │───────►│ answer/        │─────────►│ pgvector     │
+  │ bronnen  │        │ citations/     │          │ full-text NL │
+  │ filters  │        │ retrieval/     │          │ regeling     │
+  └──────────┘        └───────┬────────┘          └──────▲───────┘
+                              │                          │
+                     LLM (OpenAI-compatibel)          ingest/
+                     • lokaal: Ollama                 • BWB (SRU)
+                     • EU-cloud: Scaleway             • TK Open Data (OData v4)
+```
+
+Een antwoord komt alleen tot stand uit opgehaalde stukken. De verificatiestap controleert elk citaat tegen de bronnen die in diezelfde call zijn meegestuurd, zodat een verzonnen artikel of een verkeerd toegeschreven citaat niet door de pijplijn komt. Zakt de beste score onder de drempel, dan volgt een abstentie in plaats van een antwoord.
+
+## Snelstart
+
+```bash
+# wetten-app
+cp .env.example .env
+docker compose up -d db
+uv sync --all-packages --all-groups
+uv run wetvia ingest bwb
+uv run wetvia embed
+uv run pytest
+
+# Kamerchat (eigen uv-workspace en lockfile)
+cd kamerchat
+cp .env.example .env
+docker compose up -d db
+uv sync
+uv run kamerchat ingest-sync
+uv run kamerchat embed
+uv run pytest
+```
+
+`kamerchat/` is bewust nog een eigen workspace met eigen `uv.lock`: het is geen lid van de root-workspace tot de gedeelde kern is uitgetrokken (zie [#100](https://github.com/lucasabella/wetvia-ai/issues/100)). Daarom staat het in `tool.uv.workspace.exclude` en in de ruff-exclude van de root.
 
 ## Documentatie
 
 | # | Document | Inhoud |
 |---|---|---|
-| 01 | [Kritische beoordeling](docs/01-kritische-beoordeling.md) | Risico's, concurrenten, juridisch kader, wat wel en niet te doen |
+| 01 | [Kritische beoordeling](docs/01-kritische-beoordeling.md) | Risico's, concurrenten, juridisch kader |
 | 02 | [AI-architectuur](docs/02-ai-architectuur.md) | Modelkeuze, RAG vs fine-tuning, structured output, evaluatie |
-| 03 | [UI/UX](docs/03-ui-ux.md) | Designprincipes, schermen, kleuren, logo, toegankelijkheid |
-| 04 | [Tech stack](docs/04-tech-stack.md) | SvelteKit, FastAPI, Postgres+pgvector, serving, security, repo-structuur |
-| 05 | [MVP-ontwikkelplan](docs/05-mvp-ontwikkelplan.md) | Planning per week, latere fases, risico's, budget |
+| 03 | [UI/UX](docs/03-ui-ux.md) | Designprincipes, schermen, toegankelijkheid |
+| 04 | [Tech stack](docs/04-tech-stack.md) | SvelteKit, FastAPI, Postgres+pgvector, serving, security |
+| 05 | [MVP-ontwikkelplan](docs/05-mvp-ontwikkelplan.md) | Planning, fases, risico's |
+| 06 | [Architectuur en structuur](docs/06-architectuur-structuur.md) | Repo-structuur en conventies |
+| — | [Kamerchat-plan](kamerchat/PLAN.md) | Bronanalyse, API-gedrag en hergebruik van de wetten-kant |
 
-De issues voor de MVP staan op GitHub, met labels en milestones: [issues](https://github.com/lucasabella/wetvia-ai/issues) en [milestones](https://github.com/lucasabella/wetvia-ai/milestones). Ze zijn zo geschreven dat een coding agent (bijv. een Cursor cloud agent) ze zelfstandig kan oppakken.
+## Disclaimer
 
-## Architectuur in één oogopslag
+Geen juridisch advies en geen vervanging van een advocaat, jurist of de gemeente. Antwoorden kunnen fouten bevatten. Gegenereerde documenten zijn **concepten** die je zelf moet controleren. Aan de uitkomst van een vergunningcheck kun je geen rechten ontlenen — dat geldt zelfs voor de officiële Vergunningcheck ([ABRvS 22 februari 2023, ECLI:NL:RVS:2023:736](https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RVS:2023:736)). Het bevoegd gezag beslist. Je praat met een AI-systeem (AI-verordening, art. 50).
 
-```
-SvelteKit (UI)  ──►  FastAPI (Python)  ──►  Retrieval: Postgres + pgvector + full-text (NL)
-                          │                      ▲
-                          │                      └── Ingest: BWB (SRU), CVDR, DSO, Tweede Kamer
-                          ▼
-              LLM-provider (OpenAI-compatibel):
-              • lokaal: Ollama/llama.cpp → Qwen3.5-9B (Q4_K_M)  [RTX 3070 8 GB / M3 16 GB]
-              • cloud:  Scaleway Generative APIs → Qwen3.8-27B (EU, Parijs)
-```
+## Licentie
 
-## Belangrijke disclaimer
+**AGPL-3.0** voor de code ([LICENSE](LICENSE)), **CC BY 4.0** voor `docs/` en `eval/data/` ([LICENSE-docs](LICENSE-docs)), **Apache-2.0** voor herbruikbare losse pakketten zoals `packages/nl-wetten-ingest`.
 
-Wetvia AI is **geen juridisch advies** en geen vervanging van een advocaat, jurist of de gemeente. Antwoorden kunnen fouten bevatten. Gegenereerde documenten zijn **concepten** die je zelf moet controleren. Aan de uitkomst van een vergunningcheck kun je geen rechten ontlenen. Dat geldt zelfs voor de officiële Vergunningcheck ([ABRvS 22 februari 2023, ECLI:NL:RVS:2023:736](https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RVS:2023:736)). Het bevoegd gezag (meestal de gemeente) beslist. Je praat met een AI-systeem (AI-verordening, art. 50).
-
-## Licentie: **AGPL-3.0** (code), **CC BY 4.0** (docs en evaluatieset)
-
-De licentieteksten staan in [LICENSE](LICENSE) (AGPL-3.0, broncode) en [LICENSE-docs](LICENSE-docs) (CC BY 4.0, `docs/` en `eval/data/`).
-
-Waarom AGPL-3.0 en niet Apache-2.0:
-
-- **Het is een webapplicatie.** Onder Apache-2.0 kan iedereen Wetvia als gesloten SaaS aanbieden zonder iets terug te geven. AGPL verplicht wie een aangepaste versie via een netwerk aanbiedt om de broncode te delen. Dat past bij een project dat draait op publieke, CC0-gelicentieerde overheidsdata.
-- **Overheden en open source:** de Rijksoverheid werkt met een "open, tenzij"-beleid voor broncode, en copyleft-licenties (EUPL/AGPL) zijn in de publieke sector gangbaar. **EUPL-1.2** is een prima alternatief als je overheidsgebruik wilt stimuleren. EUPL is compatibel met AGPL en juridisch in het Nederlands beschikbaar.
-- **Portfolio:** voor werkgevers maakt de licentie niets uit. Ze kijken naar de code.
-- **Nadeel:** bedrijven gebruiken AGPL-code minder snel als bibliotheek. Daarom krijgen losse, herbruikbare pakketten (bijv. `packages/nl-wetten-ingest`) **Apache-2.0**.
-- **Data:** overheidsbronnen zijn CC0 (BWB, CVDR, Officiële bekendmakingen, Tweede Kamer) of CC BY 4.0 (DSO, verplicht naamsvermelding: zie [Bronnen en naamsvermelding](#bronnen-en-naamsvermelding)).
-
-**Advies:** begin met AGPL-3.0. Die keuze is later nog om te zetten naar EUPL-1.2 zolang jij de enige auteur bent.
+Waarom AGPL en niet Apache: dit is een webapplicatie. Onder Apache-2.0 mag iemand Wetvia als gesloten SaaS aanbieden zonder iets terug te geven; AGPL verplicht wie een aangepaste versie via een netwerk aanbiedt om de bron te delen. Dat past bij een project op publieke, CC0-gelicentieerde overheidsdata. EUPL-1.2 is een goed alternatief als je overheidsgebruik wilt stimuleren; de keuze is later nog om te zetten zolang je de enige auteur bent.
 
 ## Bronnen en naamsvermelding
 
@@ -79,72 +106,39 @@ Waarom AGPL-3.0 en niet Apache-2.0:
 
 ## Bijdragen
 
-Issues met het label `agent-ready` zijn compleet gespecificeerd, met acceptatiecriteria. Lees eerst `docs/04-tech-stack.md` (repo-structuur en conventies).
+Issues met het label `agent-ready` zijn compleet gespecificeerd met acceptatiecriteria, zodat een coding agent ze zelfstandig kan oppakken. Lees eerst [CONTRIBUTING.md](CONTRIBUTING.md) en `docs/04-tech-stack.md`.
 
-## Skelet en tooling
+## Tooling
 
-Python 3.12 met uv (`apps/api`, `packages/nl-wetten-ingest`, `eval`) en pnpm (`apps/web`). Lint en types: ruff, mypy, eslint, svelte-check en TypeScript. De SvelteKit-shell staat in `apps/web`.
+Python 3.12 met uv (`apps/api`, `packages/nl-wetten-ingest`, `eval`) en pnpm (`apps/web`). Lint en types: ruff, mypy, import-linter, eslint, svelte-check.
+
+```bash
+uv run ruff check && uv run ruff format --check
+uv run mypy src
+uv run pytest
+uv run lint-imports
+```
+
+`training/` valt buiten de uv-workspace: Torch en Unsloth botsen met de API-dependencies en een workspace deelt één lockfile. Fine-tuning krijgt later een eigen pyproject en venv.
 
 ## Modelbenchmark
 
-De bake-off uit docs/02 §1.2 (issue #6) is `eval/bench_models.py`. Hij meet via Ollama tijd tot het eerste token, tokens/s, schema-validiteit en, als `nvidia-smi` er is, piek-VRAM. De 30 eval-vragen staan nog niet in de repo. Zonder `eval/data/bench.jsonl` schrijft het script een rapport met `niet gemeten` en downloadt het geen modellen.
+`eval/bench_models.py` meet via Ollama de tijd tot het eerste token, tokens/s, schema-validiteit en (als `nvidia-smi` beschikbaar is) piek-VRAM. Zonder `eval/data/bench.jsonl` schrijft het script een rapport met `niet gemeten` en downloadt het geen modellen — dat is de huidige stand.
 
 ```bash
 ollama list
 uv run python eval/bench_models.py
 ```
 
-Op een RTX 3070 komt VRAM uit `nvidia-smi`. Op een M3 (Ollama via Metal) blijft die kolom `niet beschikbaar`. Tags en de rest van de methode: [eval/README.md](eval/README.md).
-
-```bash
-uv sync --all-packages --all-groups
-pnpm install
-
-cd apps/api
-uv run ruff check
-uv run ruff format --check
-uv run mypy src
-uv run pytest
-uv run lint-imports
-
-cd ../../packages/nl-wetten-ingest
-uv run ruff check
-uv run ruff format --check
-uv run mypy src
-uv run pytest
-
-cd ../..
-pnpm lint
-pnpm check
-pnpm test
-pnpm format:check
-```
-
-Het label `agent-ready`, de PR-checklist en dezelfde commando's staan in [CONTRIBUTING.md](CONTRIBUTING.md). Kopieer [`.env.example`](.env.example) naar `.env` als je lokale waarden nodig hebt. Commit nooit `.env`.
+Methode en tags: [eval/README.md](eval/README.md).
 
 ## Docker Compose
 
-`docker compose up` start alleen `db`: Postgres 16 met pgvector (`pgvector/pgvector:pg16`). De poort is `127.0.0.1:5432`. Het wachtwoord komt uit `.env` (`POSTGRES_PASSWORD`), niet uit het Compose-bestand. Bij de eerste initialisatie van het volume draait `docker/postgres/init/01-vector.sql` (`CREATE EXTENSION vector`).
+`docker compose up` start alleen `db`: Postgres 16 met pgvector (`pgvector/pgvector:pg16`) op `127.0.0.1:5432`. Het wachtwoord komt uit `.env`, niet uit het Compose-bestand. Bij de eerste initialisatie draait `docker/postgres/init/01-vector.sql`.
 
 ```bash
-cp .env.example .env
-docker compose up -d db
+docker compose up -d --wait db
 docker compose exec db psql -U wetvia -c "select extversion from pg_extension where extname='vector'"
 ```
 
-Op een koude start kan `exec` eerder zijn dan Postgres. `docker compose up -d --wait db` wacht op de healthcheck.
-
-`api` en `web` staan in het bestand als build-context, onder de profielen `api` en `web`. Er is nog geen Dockerfile; issue #3 bouwt het FastAPI-skelet parallel. Daarom start een kale `up` ze niet. `worker` (profiel `ingest`) gebruikt hetzelfde image als `api` en het commando `wetvia ingest sync && wetvia embed`. `ollama` (profiel `gpu-linux`) is optioneel. Standaard draait Ollama op de host.
-
-`api` en `worker` krijgen `LLM_BASE_URL=http://host.docker.internal:11434`, met `extra_hosts` zodat die naam op Linux naar de host wijst. Processen op de host houden `LLM_BASE_URL` uit `.env` (`http://127.0.0.1:11434`). Voor het `gpu-linux`-profiel zet je de container-URL op `http://ollama:11434`. Dat profiel gebruikt het officiële image `ollama/ollama` en de NVIDIA Container Toolkit ([Ollama Docker](https://docs.ollama.com/docker)); de poort blijft `127.0.0.1:11434`. Op een Mac draait Ollama op de host, niet in Compose ([docs/06](docs/06-architectuur-structuur.md)).
-
-```bash
-docker compose --profile ingest up worker
-docker compose --profile gpu-linux up ollama
-```
-
-`--profile ingest` en `--profile api` falen bij de build tot `apps/api/Dockerfile` er is. Hetzelfde geldt voor `--profile web` en `apps/web/Dockerfile`.
-
-## training
-
-`training/` valt buiten de uv-workspace. Torch en Unsloth botsen met de dependencies van de API, en een workspace deelt één lockfile. Fine-tuning krijgt later een eigen pyproject en venv. De leden zijn alleen `apps/api` en `packages/nl-wetten-ingest`.
+`api`, `web` en `worker` staan als build-context in het bestand onder de profielen `api`, `web` en `ingest`. Er is nog geen Dockerfile; die profielen falen bij de build. `ollama` (profiel `gpu-linux`) is optioneel — standaard draait Ollama op de host, en op een Mac altijd.

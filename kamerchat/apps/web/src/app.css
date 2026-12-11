@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+/* Neutraal palet: geen partijkleuren, wel genoeg contrast (> 4.5:1 op wit). */
+@theme {
+	--font-sans:
+		ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+		sans-serif;
+	--font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+
+	--color-ink: #1b1b1a;
+	--color-muted: #55524e;
+	--color-surface: #ffffff;
+	--color-surface-2: #f8f7f5;
+	--color-surface-3: #f0efeb;
+	--color-line: #dedcd6;
+	--color-line-strong: #b9b5ad;
+	--color-danger: #9b1c1c;
+	--color-warning: #7a4b00;
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		scroll-behavior: smooth;
+	}
+
+	body {
+		background-color: var(--color-surface-2);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	/* Zichtbare focus, ook als een component zelf geen focusstijl zet. */
+	:focus-visible {
+		outline: 2px solid var(--color-ink);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	::selection {
+		background-color: #d8d4cb;
+		color: var(--color-ink);
+	}
+
+	/* Respecteer de voorkeur voor minder beweging. */
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+
+		*,
+		::before,
+		::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
+	}
+}
+
+/* Alleen voor schermlezers, maar wel focusbaar wanneer dat nodig is. */
+@utility sr-only-focusable {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+
+	&:focus-visible {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0;
+		overflow: visible;
+		clip-path: none;
+		white-space: normal;
+	}
+}
