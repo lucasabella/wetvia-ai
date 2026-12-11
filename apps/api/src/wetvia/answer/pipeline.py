@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import html
 import math
+import re
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from importlib.resources import files
 from typing import Any, Literal, Protocol, cast
@@ -17,11 +18,13 @@ from wetvia.answer.schema import AnswerPoint, AnswerStatus, FollowUpStep, Verifi
 from wetvia.citations import (
     CitationClaim,
     CitationSource,
+    extract_article_references,
+    extract_quantities,
     retrieval_score_below_tau,
     verify_citations,
 )
 from wetvia.llm import ChatMessage, LLMProvider
-from wetvia.retrieval import Retriever, ScoredChunk, SourceDocument
+from wetvia.retrieval import Retriever, ScoredChunk, SourceDocument, lexical_query
 
 MAX_SOURCE_TOKENS = 8000
 MAX_SOURCES = 8
@@ -68,6 +71,7 @@ class IncludedAnswerSource:
     label: str
     source: SourceDocument
     score: float
+    prompt_text: str
 
 
 IncludedSourcesHook = Callable[[Sequence[IncludedAnswerSource]], Awaitable[None]]
@@ -216,22 +220,41 @@ class AnswerPipeline:
             raise ValueError(f"vraag mag maximaal {MAX_RETRIEVAL_QUERY_CHARS} tekens bevatten")
 
         retrieval_query = _build_retrieval_query(vraag.strip(), history)
-        retrieved = await self._retriever.search(
+        if re.search(
+            r"\b(?:wetsvoorstel(?:len)?|kamerstuk(?:ken)?|memorie van toelichting|"
+            r"voorstel van wet|kst-\d{5}-\d+)\b",
+            vraag,
+            re.I,
+        ):
+            if on_sources is not None:
+                await on_sources(())
+            return _uncertain_without_sources(
+                requested_date,
+                caveat=(
+                    "Hiervoor heb ik Kamerstukken nodig. Kies Online verder zoeken in "
+                    "Kamerstukken en controleer de zoekterm. Er is nog niet online gezocht."
+                ),
+            )
+        retrieved, lexical_only = await search_law(
+            self._retriever,
             retrieval_query,
             requested_date,
-            k=MAX_SOURCES,
-            include_future=False,
-            mode=ANSWER_SEARCH_MODE,
+            MAX_SOURCES,
         )
         if not retrieved:
             if on_sources is not None:
                 await on_sources(())
             return _uncertain_without_sources(
                 requested_date,
+                caveat=(
+                    "Geen bronnen gevonden met trefwoorden. Semantisch zoeken was niet beschikbaar."
+                    if lexical_only
+                    else "Er zijn geen bruikbare bronnen gevonden voor deze vraag."
+                ),
                 verifier_notes=("retrieval returned no sources",),
             )
         best_score = max(result.score for result in retrieved)
-        if retrieval_score_below_tau(best_score, self._abstention_tau):
+        if not lexical_only and retrieval_score_below_tau(best_score, self._abstention_tau):
             if on_sources is not None:
                 await on_sources(())
             return _uncertain_without_sources(
@@ -282,7 +305,10 @@ class AnswerPipeline:
                     source_ids.append(source_id)
             generated_points.append(AnswerPoint(tekst=point.tekst, bron_ids=source_ids))
 
-        source_by_id = {result.source.chunk_id: result.source for result in retrieved}
+        source_by_id = {
+            item.source.chunk_id: replace(item.source, tekst=item.prompt_text)
+            for item in included_sources
+        }
         verifier_sources = {
             source_id: CitationSource(
                 chunk_id=source_id,
@@ -313,7 +339,16 @@ class AnswerPipeline:
         status = draft.status
         summary = draft.samenvatting
         caveats = list(draft.voorbehouden)
-        followups = list(draft.vervolgstappen)
+        allowed_urls = {src.metadata.bron_url for src in source_by_id.values()}
+        evidence = " ".join(point.tekst for point in verified_points)
+        followups = [
+            step
+            for step in draft.vervolgstappen
+            if str(step.url) in allowed_urls and _supported_details(step.tekst, evidence)
+        ]
+        if not _supported_details(summary, evidence):
+            summary = _summary_from_verified_points(verified_points)
+        caveats = [c for c in caveats if _supported_details(c, evidence)]
         verifier_notes = list(verification.notes)
         if verification.removed_count:
             summary = _summary_from_verified_points(verified_points)
@@ -340,6 +375,9 @@ class AnswerPipeline:
             followups = []
             if not verified_points:
                 summary = _UNCERTAIN_SUMMARY if status == "onzeker" else _OUT_OF_SCOPE_SUMMARY
+
+        if lexical_only:
+            caveats.append("Alleen op trefwoorden gezocht. Semantisch zoeken was niet beschikbaar.")
 
         return VerifiedAnswer(
             status=status,
@@ -402,7 +440,7 @@ class AnswerPipeline:
             block: str | None = None
             accepted = False
             while allowance > 0:
-                block = self._fit_source(source, label, allowance)
+                block, prompt_text = self._fit_source(source, label, allowance)
                 if block is None:
                     break
                 candidate_context = "\n\n".join((*blocks, block))
@@ -417,11 +455,13 @@ class AnswerPipeline:
             blocks.append(block)
             label_to_source[label] = source.chunk_id
             included_sources.append(
-                IncludedAnswerSource(label, source, score_by_id[source.chunk_id])
+                IncludedAnswerSource(label, source, score_by_id[source.chunk_id], prompt_text)
             )
         return "\n\n".join(blocks), label_to_source, tuple(included_sources)
 
-    def _fit_source(self, source: SourceDocument, label: str, budget: int) -> str | None:
+    def _fit_source(
+        self, source: SourceDocument, label: str, budget: int
+    ) -> tuple[str | None, str]:
         metadata = source.metadata
         text = source.tekst
 
@@ -444,7 +484,7 @@ class AnswerPipeline:
 
         full = render(text, False)
         if self._count(full) <= budget:
-            return full
+            return full, text
 
         low, high = 0, len(text) - 1
         best: str | None = None
@@ -475,15 +515,46 @@ class AnswerPipeline:
             prefix = _truncate_at_boundary(text, next_length)
             best = render(prefix, True) if prefix else None
             best_prefix = prefix
-        if best is None:
-            return None
-        return best
+        return best, best_prefix
 
     def _count(self, rendered: str) -> int:
         count = self._counter.count_tokens(rendered)
         if isinstance(count, bool) or not isinstance(count, int) or count < 0:
             raise ValueError("source token counter must return a non-negative integer")
         return count
+
+
+async def search_law(
+    retriever: Retriever,
+    query: str,
+    as_of: date,
+    k: int,
+) -> tuple[list[ScoredChunk], bool]:
+    """Report lexical-only fallback separately: hybrid tau is not an FTS threshold."""
+    try:
+        return await retriever.search(
+            query,
+            as_of,
+            k=k,
+            include_future=False,
+            mode=ANSWER_SEARCH_MODE,
+        ), False
+    except (ValueError, RuntimeError, OSError, ImportError):
+        return await retriever.search(
+            lexical_query(query),
+            as_of,
+            k=k,
+            include_future=False,
+            mode="fts",
+        ), True
+
+
+def _supported_details(text: str, evidence: str) -> bool:
+    return (
+        extract_quantities(text) <= extract_quantities(evidence)
+        and extract_article_references(text) <= extract_article_references(evidence)
+        and "://" not in text
+    )
 
 
 def _truncate_at_boundary(text: str, limit: int) -> str:

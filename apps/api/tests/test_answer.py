@@ -524,3 +524,45 @@ def test_invalid_schema_output_retries_once_and_unknown_source_labels_fail_close
 def test_default_counter_is_explicitly_a_byte_upper_bound_not_an_exact_tokenizer() -> None:
     counter = Utf8ByteUpperBoundCounter()
     assert counter.count_tokens("é😀") == len("é😀".encode())
+
+
+def test_research_handoff_is_offline_and_explicit():
+    pipeline, retriever, provider = _pipeline([], [])
+    answer = asyncio.run(pipeline.answer("Wat doet wetsvoorstel 36 571?", "2026-10-31"))
+    assert not retriever.search_calls and not provider.calls
+    assert answer.status == "onzeker" and "Kamerstukken" in answer.voorbehouden[0]
+
+
+def test_hidden_measurement_cannot_support_a_claim():
+    source = _source(text="Synthetic source passage. " * 400 + "9 maanden")
+    reply = json.loads(_reply())
+    reply["punten"][0]["tekst"] = "9 maanden"
+    pipeline, _, provider = _pipeline([source], [json.dumps(reply)], max_source_tokens=600)
+    answer = asyncio.run(pipeline.answer("Test", "2026-10-31"))
+    assert "9 maanden" not in provider.calls[0][0][-1]["content"]
+    assert not answer.punten and answer.status == "onzeker"
+
+
+def test_invalid_summary_details_and_model_urls_are_removed():
+    reply = json.loads(_reply(summary="A claim about 700 euro."))
+    reply["vervolgstappen"] = [{"tekst": "Test", "url": "https://untrusted.invalid"}]
+    pipeline, _, _ = _pipeline([_source()], [json.dumps(reply)])
+    answer = asyncio.run(pipeline.answer("Test", "2026-10-31"))
+    assert answer.samenvatting == answer.punten[0].tekst
+    assert not answer.vervolgstappen
+
+
+def test_keyword_fallback_uses_its_own_score_scale_and_discloses_it():
+    class NoEmbeddings(FakeRetriever):
+        async def search(self, *args, **kwargs):
+            if kwargs["mode"] == "hybrid":
+                raise ValueError("embedding_config is missing")
+            return await super().search(*args, **kwargs)
+
+    retriever = NoEmbeddings([ScoredChunk(_source(), 0.002)])
+    pipeline = AnswerPipeline(retriever, FakeProvider([_reply()]))
+    answer = asyncio.run(pipeline.answer("Wat betekent artikel 6:7 Awb?", "2026-10-31"))
+    assert retriever.search_calls == [
+        ("6:7 Algemene wet bestuursrecht", date(2026, 10, 31), 8, False, "fts")
+    ]
+    assert "trefwoorden" in answer.voorbehouden[-1] and answer.punten

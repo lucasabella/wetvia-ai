@@ -1,6 +1,53 @@
 {
   "components": {
     "schemas": {
+      "AnalysePaper": {
+        "additionalProperties": false,
+        "properties": {
+          "cloud_toestemming": {
+            "default": false,
+            "title": "Cloud Toestemming",
+            "type": "boolean"
+          },
+          "identifier": {
+            "pattern": "^kst-[0-9]{5}-[1-9][0-9]{0,3}$",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ChatMode"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "taak": {
+            "$ref": "#/components/schemas/Task"
+          },
+          "vraag": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Vraag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "identifier",
+          "vraag",
+          "taak",
+          "mode"
+        ],
+        "title": "AnalysePaper",
+        "type": "object"
+      },
       "AnswerPoint": {
         "additionalProperties": false,
         "description": "One answer claim with the retrieved source chunks that support it.",
@@ -261,6 +308,53 @@
         "title": "ConfiguredChatModes",
         "type": "object"
       },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "citaat": {
+            "maxLength": 350,
+            "minLength": 15,
+            "title": "Citaat",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "citaat"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "bewijs": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Bewijs",
+            "type": "array"
+          },
+          "tekst": {
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Tekst",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tekst",
+          "bewijs"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
       "FollowUpStep": {
         "additionalProperties": false,
         "description": "A concrete next step with an HTTP(S) destination.",
@@ -347,6 +441,151 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "ModelList": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "models"
+        ],
+        "title": "ModelList",
+        "type": "object"
+      },
+      "PaperLink": {
+        "properties": {
+          "datum": {
+            "format": "date",
+            "title": "Datum",
+            "type": "string"
+          },
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "titel",
+          "soort",
+          "datum",
+          "url"
+        ],
+        "title": "PaperLink",
+        "type": "object"
+      },
+      "ResearchResult": {
+        "properties": {
+          "bronnen": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchSource"
+            },
+            "title": "Bronnen",
+            "type": "array"
+          },
+          "concept": {
+            "title": "Concept",
+            "type": "string"
+          },
+          "internet_gebruikt": {
+            "title": "Internet Gebruikt",
+            "type": "boolean"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "punten": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Punten",
+            "type": "array"
+          }
+        },
+        "required": [
+          "internet_gebruikt",
+          "peildatum",
+          "bronnen",
+          "punten",
+          "concept",
+          "meldingen"
+        ],
+        "title": "ResearchResult",
+        "type": "object"
+      },
+      "ResearchSource": {
+        "properties": {
+          "datum": {
+            "format": "date",
+            "title": "Datum",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "passages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passages",
+            "type": "array"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "titel",
+          "soort",
+          "datum",
+          "url",
+          "passages"
+        ],
+        "title": "ResearchSource",
+        "type": "object"
+      },
       "ScoredChunkResponse": {
         "properties": {
           "score": {
@@ -362,6 +601,40 @@
           "score"
         ],
         "title": "ScoredChunkResponse",
+        "type": "object"
+      },
+      "SearchPapers": {
+        "additionalProperties": false,
+        "properties": {
+          "alleen_voorstellen": {
+            "default": true,
+            "title": "Alleen Voorstellen",
+            "type": "boolean"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "zoekterm": {
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[\\w -]+$",
+            "title": "Zoekterm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "zoekterm"
+        ],
+        "title": "SearchPapers",
         "type": "object"
       },
       "SearchResponse": {
@@ -514,6 +787,16 @@
         ],
         "title": "SourceMetadataResponse",
         "type": "object"
+      },
+      "Task": {
+        "enum": [
+          "uitleg",
+          "vergelijk",
+          "beslisnota",
+          "wetsvoorstel",
+          "toelichting"
+        ],
+        "type": "string"
       },
       "ValidationError": {
         "properties": {
@@ -689,6 +972,138 @@
         "summary": "Read Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/kamer/analyse": {
+      "post": {
+        "operationId": "analyse_paper_api_kamer_analyse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysePaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyse Paper",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/kamer/zoeken": {
+      "post": {
+        "operationId": "search_papers_api_kamer_zoeken_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchPapers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaperLink"
+                  },
+                  "title": "Response Search Papers Api Kamer Zoeken Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Papers",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/models/{mode}": {
+      "get": {
+        "operationId": "models_api_models__mode__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "local",
+                "cloud"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "research"
         ]
       }
     },

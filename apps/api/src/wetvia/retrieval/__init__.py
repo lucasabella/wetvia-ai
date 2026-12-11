@@ -1,5 +1,6 @@
 """Public retrieval ports and result types."""
 
+from wetvia.retrieval.hybrid import lexical_query
 from wetvia.retrieval.ports import (
     ArticleStatus,
     LegalStatus,
@@ -18,4 +19,5 @@ __all__ = [
     "SearchMode",
     "SourceDocument",
     "SourceMetadata",
+    "lexical_query",
 ]

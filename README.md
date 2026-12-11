@@ -13,7 +13,7 @@ Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
 
 **Gedeeld:** hybride retrieval (full-text + pgvector, gecombineerd met RRF en een exacte boost), citatieverificatie tegen de bronnen die daadwerkelijk zijn meegestuurd, en een abstentiedrempel (`ANSWER_ABSTENTION_TAU`) die per corpus wordt gekalibreerd.
 
-**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Kamerstukken hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
+**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Debatfragmenten hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
 
 ## Status
 
@@ -27,6 +27,20 @@ De wetten-app werkt end-to-end. Je stelt een vraag in de web-UI. De API zoekt hy
 | Web-UI | chat, bronnenpaneel, citatiechips, geschiedenis, lokaal/cloud met toestemming | chat, bronnenpaneel, citatiechips, filters |
 | LLM | Ollama (lokaal) of een vast EU-endpoint: Scaleway of Mistral AI | OpenAI-compatibel |
 | In CI | ja | nee |
+
+### Werken met Kamerstukken
+
+Kies **Kamerstukken onderzoeken**. Na een onzeker antwoord staat er **Online verder zoeken in Kamerstukken**. Gewone chatvragen starten geen externe zoekopdracht. Wetvia stuurt alleen de ingevoerde openbare zoekwoorden of stuknummers naar Overheid.nl. Gebruik geen persoonsgegevens of interne projectnamen als zoekterm. Zet `KAMER_ONLINE=false` om beide onderzoekroutes op de server uit te schakelen. Modelverwerking heeft een eigen instelling.
+
+1. Zoek bijvoorbeeld op `36 571` of `volmachtstemmen`. Schakel **Alleen wetsvoorstellen** uit voor andere stukken. Kies het juiste stuk aan de hand van titel, nummer en publicatiedatum.
+2. Kies uitleg, een vergelijking met geldend recht, een beslisnota, een voorstel of een memorie van toelichting. Geef de beleidsvraag en de gewenste invalshoek. Bij cloudgebruik moet je per analyse toestemming geven voor verwerking van deze vraag en de bronfragmenten. De onderzoekroute accepteert geen gespreksgeschiedenis.
+3. Controleer de passages en open de officiële publicaties. Download het resultaat als tekstbestand met bronverwijzingen voordat je het venster sluit. De onderzoeksuitkomst komt niet in de opgeslagen chatgeschiedenis terecht.
+
+De zoekfunctie gebruikt [KOOP SRU](https://repository.overheid.nl/sru) en leest XML van [Officiële bekendmakingen](https://zoek.officielebekendmakingen.nl/). Ze toont maximaal tien treffers uit de eerste 25 resultaten, met een vijfcijferig dossiernummer en een numeriek ondernummer. Een stuk dat alleen als pdf beschikbaar is of nog geen definitieve identificatie heeft, kan ontbreken. Bij de analyse worden ook de stukken 2 en 3 van hetzelfde dossier opgehaald als ze beschikbaar zijn. De weergegeven documentsoort komt uit de publicatiemetadata.
+
+**Beperkingen.** Wetvia selecteert fragmenten. De publicatiedatum begrenst de selectie, maar bewijst geen actuele behandelstatus, volledige wijzigingsgeschiedenis of inwerkingtreding. Controleer latere amendementen, stemmingen en publicaties afzonderlijk. Een vergelijking vereist per punt een letterlijk citaat uit een Kamerstuk en uit een op de peildatum geldig artikel in de lokale index. De controle op citaten en enkele soorten getallen bewijst niet dat de interpretatie klopt. Conceptteksten zijn nieuw geschreven en moeten juridisch worden getoetst.
+
+**Techniek.** `POST /api/kamer/zoeken` en `POST /api/kamer/analyse` vereisen expliciet `internet: true`. De modelknop leest via `GET /api/models/{mode}` de lijst van de gekozen provider. Er wordt geen model gewisseld of gedownload. Bij ontbrekende embeddings probeert de antwoordfunctie lokale tekstzoekopdrachten en meldt die beperking. Zie `/api/docs` voor de schema's.
 
 ### Wat nog ontbreekt
 

@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 
-from nl_wetten_ingest import BwbSRUClient
-from wetvia.answer import AnswerPipeline, Utf8ByteUpperBoundCounter
+from nl_wetten_ingest import BwbSRUClient, KamerClient
+from wetvia.answer import AnswerPipeline, ResearchPipeline, Utf8ByteUpperBoundCounter
 from wetvia.api import create_app
 from wetvia.api.deps import HealthContext
 from wetvia.api.schemas.chat import ChatMode
@@ -23,6 +23,7 @@ from wetvia.db import create_db_engine, create_session_factory, database_status
 from wetvia.db.engine import DbStatus
 from wetvia.embeddings.adapters.sentence_transformers import SentenceTransformersEmbedder
 from wetvia.ingest import EmbeddingJob, IngestService
+from wetvia.llm.adapters.catalog import ModelCatalog
 from wetvia.llm.adapters.ollama import OllamaProvider
 from wetvia.llm.adapters.openai_compat import OpenAICompatProvider
 from wetvia.llm.ports import LLMProvider
@@ -254,8 +255,22 @@ def build_app(settings: Settings | None = None) -> FastAPI:
         )
         for mode, provider in providers.items()
     }
+    catalogs: dict[ChatMode, ModelCatalog] = {}
+    if "local" in providers:
+        catalogs["local"] = ModelCatalog(loaded.llm_base_url, loaded.llm_model)
+    cloud = eu_cloud_processor(loaded.cloud_llm_base_url)
+    if "cloud" in providers and loaded.llm_api_key and cloud:
+        catalogs["cloud"] = ModelCatalog(
+            cloud[0], loaded.cloud_llm_model, loaded.llm_api_key.get_secret_value().strip()
+        )
     app = create_app(
-        context,
+        catalogs=catalogs,
+        kamer=KamerClient() if loaded.kamer_online else None,
+        research_pipelines={
+            mode: ResearchPipeline(retriever, provider, loaded.answer_abstention_tau)
+            for mode, provider in providers.items()
+        },
+        context=context,
         retriever=retriever,
         answer_pipelines=answer_pipelines,
         shutdown=shutdown,

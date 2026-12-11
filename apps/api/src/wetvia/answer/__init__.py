@@ -13,6 +13,7 @@ from wetvia.answer.pipeline import (
     UnknownSourceLabelError,
     Utf8ByteUpperBoundCounter,
 )
+from wetvia.answer.research import ResearchPipeline, ResearchResult, Task
 from wetvia.answer.schema import AnswerPoint, AnswerStatus, AnswerV1, FollowUpStep, VerifiedAnswer
 
 __all__ = [
@@ -28,7 +29,10 @@ __all__ = [
     "FollowUpStep",
     "IncludedAnswerSource",
     "IncludedSourcesHook",
+    "ResearchPipeline",
+    "ResearchResult",
     "SourceTokenCounter",
+    "Task",
     "UnknownSourceLabelError",
     "Utf8ByteUpperBoundCounter",
     "VerifiedAnswer",

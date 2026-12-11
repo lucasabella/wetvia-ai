@@ -1,6 +1,7 @@
 <script lang="ts">
   import { STARTER_QUESTIONS, type ChatStore } from "./chat.svelte";
   import AnswerCard from "./answer-card.svelte";
+  import ResearchPanel from "./research-panel.svelte";
 
   let {
     chat,
@@ -243,6 +244,10 @@
       </div>
     </div>
   </dialog>
+
+  {#key chat.conversationGeneration}
+    <ResearchPanel {chat} />
+  {/key}
 
   {#if chat.turns.length === 0}
     <div

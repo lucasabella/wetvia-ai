@@ -41,6 +41,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kamer/analyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyse Paper */
+        post: operations["analyse_paper_api_kamer_analyse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kamer/zoeken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Papers */
+        post: operations["search_papers_api_kamer_zoeken_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_api_models__mode__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -79,6 +130,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnalysePaper */
+        AnalysePaper: {
+            /**
+             * Cloud Toestemming
+             * @default false
+             */
+            cloud_toestemming: boolean;
+            /** Identifier */
+            identifier: string;
+            /**
+             * Internet
+             * @constant
+             */
+            internet: true;
+            mode: components["schemas"]["ChatMode"];
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            taak: components["schemas"]["Task"];
+            /** Vraag */
+            vraag: string;
+        };
         /**
          * AnswerPoint
          * @description One answer claim with the retrieved source chunks that support it.
@@ -179,6 +254,20 @@ export interface components {
             /** Local */
             local: boolean;
         };
+        /** Evidence */
+        Evidence: {
+            /** Citaat */
+            citaat: string;
+            /** Label */
+            label: string;
+        };
+        /** Finding */
+        Finding: {
+            /** Bewijs */
+            bewijs: components["schemas"]["Evidence"][];
+            /** Tekst */
+            tekst: string;
+        };
         /**
          * FollowUpStep
          * @description A concrete next step with an HTTP(S) destination.
@@ -216,11 +305,90 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ModelList */
+        ModelList: {
+            /** Configured */
+            configured: string;
+            /** Models */
+            models: string[];
+        };
+        /** PaperLink */
+        PaperLink: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Identifier */
+            identifier: string;
+            /** Soort */
+            soort: string;
+            /** Titel */
+            titel: string;
+            /** Url */
+            url: string;
+        };
+        /** ResearchResult */
+        ResearchResult: {
+            /** Bronnen */
+            bronnen: components["schemas"]["ResearchSource"][];
+            /** Concept */
+            concept: string;
+            /** Internet Gebruikt */
+            internet_gebruikt: boolean;
+            /** Meldingen */
+            meldingen: string[];
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Punten */
+            punten: components["schemas"]["Finding"][];
+        };
+        /** ResearchSource */
+        ResearchSource: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Label */
+            label: string;
+            /** Passages */
+            passages: string[];
+            /** Soort */
+            soort: string;
+            /** Titel */
+            titel: string;
+            /** Url */
+            url: string;
+        };
         /** ScoredChunkResponse */
         ScoredChunkResponse: {
             /** Score */
             score: number;
             source: components["schemas"]["SourceDocumentResponse"];
+        };
+        /** SearchPapers */
+        SearchPapers: {
+            /**
+             * Alleen Voorstellen
+             * @default true
+             */
+            alleen_voorstellen: boolean;
+            /**
+             * Internet
+             * @constant
+             */
+            internet: true;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Zoekterm */
+            zoekterm: string;
         };
         /** SearchResponse */
         SearchResponse: {
@@ -276,6 +444,8 @@ export interface components {
             /** Toestand Url */
             toestand_url: string;
         };
+        /** @enum {string} */
+        Task: "uitleg" | "vergelijk" | "beslisnota" | "wetsvoorstel" | "toelichting";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -373,6 +543,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    analyse_paper_api_kamer_analyse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysePaper"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_papers_api_kamer_zoeken_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchPapers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperLink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_api_models__mode__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: "local" | "cloud";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

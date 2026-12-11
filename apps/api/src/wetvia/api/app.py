@@ -9,9 +9,12 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from pydantic import TypeAdapter
 
-from wetvia.answer import AnswerPipeline
+from nl_wetten_ingest import KamerClient
+from wetvia.answer import AnswerPipeline, ResearchPipeline
 from wetvia.api.deps import HealthContext
 from wetvia.api.routes import chat_router, health_router, search_router
+from wetvia.api.routes.research import Catalog
+from wetvia.api.routes.research import router as research_router
 from wetvia.api.schemas.chat import (
     ChatAnswerEvent,
     ChatDoneEvent,
@@ -28,6 +31,9 @@ def create_app(
     *,
     retriever: Retriever | None = None,
     answer_pipelines: Mapping[ChatMode, AnswerPipeline] | None = None,
+    research_pipelines: Mapping[ChatMode, ResearchPipeline] | None = None,
+    kamer: KamerClient | None = None,
+    catalogs: Mapping[ChatMode, Catalog] | None = None,
     shutdown: Callable[[], Awaitable[None]] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
@@ -47,6 +53,10 @@ def create_app(
     app.state.health_context = context
     app.state.retriever = retriever
     app.state.answer_pipelines = MappingProxyType(dict(answer_pipelines or {}))
+    app.state.kamer = kamer
+    app.state.catalogs = MappingProxyType(dict(catalogs or {}))
+    app.state.research_pipelines = MappingProxyType(dict(research_pipelines or {}))
+    app.include_router(research_router)
     app.include_router(health_router)
     app.include_router(search_router)
     app.include_router(chat_router)

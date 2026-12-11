@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from wetvia.embeddings import Embedder, format_query_input
-from wetvia.retrieval.hybrid import QUERY_INSTRUCTION, extract_article_references
+from wetvia.retrieval.hybrid import QUERY_INSTRUCTION, extract_article_references, lexical_query
 from wetvia.retrieval.ports import (
     ArticleStatus,
     LegalStatus,
@@ -210,7 +210,7 @@ class PgHybridRetriever:
                 await session.execute(
                     _SEARCH_SQL,
                     {
-                        "query": query,
+                        "query": lexical_query(query) if mode == "hybrid" else query,
                         "query_vector": None if query_vector is None else str(query_vector),
                         "peildatum": peildatum,
                         "include_future": include_future,

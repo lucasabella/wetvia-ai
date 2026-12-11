@@ -13,6 +13,7 @@ from nl_wetten_ingest.bwb import (
     search_toestanden,
     select_toestand,
 )
+from nl_wetten_ingest.kamer import KamerClient, Paper, Publication, PublicationError
 from nl_wetten_ingest.parse_bwb_xml import (
     BWBXMLParseError,
     Chunk,
@@ -27,6 +28,10 @@ __all__ = [
     "BwbSRUClient",
     "Chunk",
     "ChunkStatus",
+    "KamerClient",
+    "Paper",
+    "Publication",
+    "PublicationError",
     "SRUDiagnosticError",
     "SRUError",
     "SRUProtocolError",
