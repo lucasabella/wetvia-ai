@@ -17,22 +17,23 @@ Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
 
 ## Status
 
-Eerlijk: de code werkt, de meting ontbreekt nog. Dat is het enige dat tussen dit en "af" staat.
+De wetten-app werkt end-to-end. Je stelt een vraag in de web-UI. De API zoekt hybride in 61 landelijke regelingen, Mistral (EU) schrijft een antwoord in een vast JSON-schema, en de verifier haalt elk punt weg dat de meegestuurde bron niet ondersteunt. Een gecontroleerde meting van de kwaliteit ontbreekt nog.
 
 | | Wetvia (wetten) | Kamerchat |
 |---|---|---|
-| API | `/health`, `/search`, `/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
-| CLI | `ingest bwb`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
-| Web-UI | SvelteKit-shell, chatfeature nog leeg | volledig: chat, bronnenpaneel, citatiechips, filters |
-| Tests | 104 testbestanden | 91 testbestanden |
-| Eval-harness | `eval/run.py retrieval`, tau-kalibratie, modelbenchmark | nog leeg |
-
-De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wetten-kant heeft de rijkere citatieverificatie (493 vs. 200 regels) en de eval-harness. **Geen van beide is de trunk:** de vereniging is dat.
+| Corpus | 61 regelingen (`--preset kern`), ~23.600 chunks | TK-verslagen; lokaal nog niet geïngest |
+| API | `/api/health`, `/api/chat` (SSE), `/api/search`, `/api/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
+| CLI | `ingest bwb --preset mvp\|kern`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
+| Web-UI | chat, bronnenpaneel, citatiechips, geschiedenis, lokaal/cloud met toestemming | chat, bronnenpaneel, citatiechips, filters |
+| LLM | Ollama (lokaal) of een vast EU-endpoint: Scaleway of Mistral AI | OpenAI-compatibel |
+| In CI | ja | nee |
 
 ### Wat nog ontbreekt
 
-- **Geen gecontroleerde evaluatieset.** `eval/data/` bevat één conceptbestand van 162 agent-gegenereerde items. De tau-kalibratie weigert dat bestand met opzet, want het is geen kwaliteitsmeting. `eval/reports/` is leeg. Zonder set is er geen recall@k en geen gekalibreerde tau — dus ook geen onderbouwd antwoord op "hoe goed is dit?".
-- **De gedeelde kern is nog niet uitgetrokken.** De twee apps delen nu code door te kopiëren. Dat staat als checklist in [#100](https://github.com/lucasabella/wetvia-ai/issues/100); per module één PR. Zodra dat klaar is, verhuist de motor naar `packages/core` en blijven er twee dunne corpus-adapters over.
+- **Geen gecontroleerde evaluatieset.** `eval/data/dev-kern-concept.jsonl` bevat 28 agent-gemaakte vragen over het hele corpus. Elk gouden artikel is nagelezen in de geïngeste tekst, maar niemand met juridische kennis heeft de set gecontroleerd. De cijfers daaruit vergelijken varianten met elkaar; ze zeggen niet hoe goed Wetvia is. De tau-kalibratie weigert conceptdata met opzet.
+- **Full-text search helpt weinig bij vragen in gewone taal.** PostgreSQL-ranking kent geen IDF, en de Nederlandse stemmer splitst geen samenstellingen ("vakantiedagen" vindt "vakantie" niet). Vector search doet het meeste werk.
+- **Gemeentelijke regels (omgevingsplan, APV) en rechtspraak zitten niet in het corpus.**
+- **De gedeelde kern is nog niet uitgetrokken.** Kamerchat kopieert de motor. Zie [#100](https://github.com/lucasabella/wetvia-ai/issues/100).
 
 ## Architectuur
 
@@ -46,23 +47,39 @@ De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wett
                               │                          │
                      LLM (OpenAI-compatibel)          ingest/
                      • lokaal: Ollama                 • BWB (SRU)
-                     • EU-cloud: Scaleway             • TK Open Data (OData v4)
+                     • EU-cloud: Mistral of Scaleway  • TK Open Data (OData v4)
 ```
 
 Een antwoord komt alleen tot stand uit opgehaalde stukken. De verificatiestap controleert elk citaat tegen de bronnen die in diezelfde call zijn meegestuurd, zodat een verzonnen artikel of een verkeerd toegeschreven citaat niet door de pijplijn komt. Zakt de beste score onder de drempel, dan volgt een abstentie in plaats van een antwoord.
 
-## Snelstart
+## Snelstart (wetten-app)
+
+Nodig: Docker, uv, pnpm en een API-key van Mistral AI of Scaleway. Lokaal met Ollama kan ook, zie `.env.example`.
 
 ```bash
-# wetten-app
 cp .env.example .env
-docker compose up -d db
-uv sync --all-packages --all-groups
-uv run wetvia ingest bwb
-uv run wetvia embed
-uv run pytest
+# In .env: LLM_API_KEY, CLOUD_LLM_BASE_URL=https://api.mistral.ai/v1,
+# CLOUD_LLM_MODEL=mistral-medium-latest, en LLM_MODEL= (leeg) zonder Ollama.
+# Draait er al een Postgres op 5432? Zet POSTGRES_PORT en de poort in DATABASE_URL.
 
-# Kamerchat (eigen uv-workspace en lockfile)
+docker compose up -d --wait db
+uv sync --all-packages --all-groups --all-extras   # extras: torch + sentence-transformers
+(cd apps/api && DATABASE_URL=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-) uv run alembic upgrade head)
+
+uv run wetvia ingest bwb --preset kern     # 61 regelingen via de officiële BWB-SRU, ~1 minuut
+uv run wetvia embed --max-batches 2000     # lokaal e5-large; op een M3 ~1 uur, eerste keer ~2 GB modeldownload
+
+(cd apps/api && uv run uvicorn wetvia.bootstrap:app --port 8000)   # terminal 1
+pnpm install && pnpm --filter @wetvia/web dev                      # terminal 2, open http://localhost:5173
+```
+
+`wetvia embed` is hervatbaar: stopt hij, start hem dan opnieuw. Hij gaat verder waar hij was.
+
+### Kamerchat
+
+Kamerchat heeft een eigen uv-workspace en lockfile en staat niet in CI. Deze stappen komen uit de Kamerchat-PR en zijn nog niet opnieuw gecontroleerd:
+
+```bash
 cd kamerchat
 cp .env.example .env
 docker compose up -d db
