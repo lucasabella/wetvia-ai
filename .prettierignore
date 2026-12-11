@@ -2,6 +2,11 @@
 docs/
 README.md
 
+# kamerchat is een eigen workspace met een eigen prettier-config
+# (kamerchat/apps/web/.prettierrc) en een eigen format-script. De root-run moet
+# daar niet doorheen lopen, net zoals de root-uv-workspace en ruff dat niet doen.
+kamerchat/
+
 .venv/
 node_modules/
 .import_linter_cache/
