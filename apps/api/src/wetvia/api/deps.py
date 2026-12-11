@@ -17,6 +17,7 @@ class HealthContext:
     check_db: Callable[[], Awaitable[DbStatus]]
     local_configured: bool = True
     cloud_configured: bool = False
+    cloud_processor: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

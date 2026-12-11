@@ -15,6 +15,8 @@ def _context(
     version: str = "0.0.0",
     db_status: DbStatus = "ok",
     cloud_configured: bool = False,
+    local_configured: bool = True,
+    cloud_processor: str | None = None,
 ) -> HealthContext:
     async def check_db() -> DbStatus:
         return db_status
@@ -22,8 +24,9 @@ def _context(
     return HealthContext(
         version=version,
         check_db=check_db,
-        local_configured=True,
+        local_configured=local_configured,
         cloud_configured=cloud_configured,
+        cloud_processor=cloud_processor,
     )
 
 
@@ -55,9 +58,26 @@ def test_health_reports_injected_values(monkeypatch: pytest.MonkeyPatch) -> None
         "db": "ok",
         "configured_chat_modes": {"local": True, "cloud": True},
         "default_chat_mode": "local",
+        "cloud_processor": None,
         "version": "9.9.9",
     }
     assert "should-not-leak" not in response.text
+
+
+def test_health_defaults_to_cloud_and_names_processor_without_local_mode() -> None:
+    context = _context(
+        local_configured=False, cloud_configured=True, cloud_processor="Mistral AI (Parijs)"
+    )
+    transport = httpx.ASGITransport(app=create_app(context))
+
+    async def request() -> httpx.Response:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.get("/api/health")
+
+    body = asyncio.run(request()).json()
+    assert body["default_chat_mode"] == "cloud"
+    assert body["cloud_processor"] == "Mistral AI (Parijs)"
+    assert body["configured_chat_modes"] == {"local": False, "cloud": True}
 
 
 def test_health_degrades_when_database_check_fails() -> None:

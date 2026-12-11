@@ -569,6 +569,7 @@ async function openApp(
         status: "ok",
         db: "ok",
         configured_chat_modes: configuredModes,
+        cloud_processor: "Scaleway (Parijs)",
         default_chat_mode: "local",
         version: "browser-test",
       }),

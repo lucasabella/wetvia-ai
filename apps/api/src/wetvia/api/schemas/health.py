@@ -20,4 +20,5 @@ class HealthResponse(BaseModel):
     db: DbStatus
     configured_chat_modes: ConfiguredChatModes
     default_chat_mode: ChatMode
+    cloud_processor: str | None = None
     version: str

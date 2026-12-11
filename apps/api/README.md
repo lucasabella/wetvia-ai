@@ -90,10 +90,11 @@ counter for their generator tokenizer.
 
 ## SSE chat API
 
-`GET /api/health` reports whether local and cloud providers are configured and
-always identifies local as the default. This describes configuration only; it
-does not probe whether an inference endpoint is reachable. Cloud is configured
-only with the pinned Scaleway endpoint, a model name, and `LLM_API_KEY`.
+`GET /api/health` reports whether local and cloud providers are configured,
+names the cloud processor (`cloud_processor`), and reports local as the default
+unless only cloud is configured. This describes configuration only; it does not
+probe whether an inference endpoint is reachable. Cloud is configured only with
+a pinned EU endpoint (Scaleway or Mistral AI), a model name, and `LLM_API_KEY`.
 Local mode is configured only for loopback Ollama URLs or the exact Docker
 aliases `host.docker.internal` and `ollama` used by this repository's Compose
 setup. Other HTTP(S) hosts are not advertised or routed as local.
@@ -106,8 +107,8 @@ configured mode. An unconfigured requested mode returns HTTP 503 before SSE
 starts; requests never switch or fall back to another provider. Legacy
 `LLM_PROVIDER=openai_compat` settings move the former `LLM_BASE_URL` and
 `LLM_MODEL` values into cloud settings, then reset local settings to Ollama
-defaults. Remove `LLM_PROVIDER` after upgrading and use `CLOUD_LLM_*` for the
-documented Scaleway endpoint.
+defaults. Remove `LLM_PROVIDER` after upgrading and use `CLOUD_LLM_*` for one of
+the documented EU endpoints.
 
 The response is `text/event-stream`. It sends a `sources` event containing only
 the sources that fit in the prompt, with their actual `[1]`–`[8]` labels, before

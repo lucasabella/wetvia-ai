@@ -22,6 +22,9 @@ async def read_health(
             local=context.local_configured,
             cloud=context.cloud_configured,
         ),
-        default_chat_mode="local",
+        default_chat_mode=(
+            "cloud" if context.cloud_configured and not context.local_configured else "local"
+        ),
+        cloud_processor=context.cloud_processor,
         version=context.version,
     )

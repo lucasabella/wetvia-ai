@@ -87,6 +87,7 @@ export class ChatStore {
   activeMode = $state<ConversationMode>("local");
   localAvailable = $state<boolean | null>(null);
   cloudAvailable = $state<boolean | null>(null);
+  cloudProcessor = $state<string | null>(null);
   modeAvailabilityStatus = $state<"loading" | "loaded" | "error">("loading");
   cloudConsentVersion = $state<number | null>(null);
   cloudConsentAt = $state<string | null>(null);
@@ -133,9 +134,13 @@ export class ChatStore {
     return !this.hasCurrentCloudConsent;
   }
 
-  setConfiguredChatModes(modes: { local: boolean; cloud: boolean }): void {
+  setConfiguredChatModes(
+    modes: { local: boolean; cloud: boolean },
+    cloudProcessor: string | null = null,
+  ): void {
     this.localAvailable = modes.local;
     this.cloudAvailable = modes.cloud;
+    this.cloudProcessor = cloudProcessor;
     this.modeAvailabilityStatus = "loaded";
   }
 

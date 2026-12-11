@@ -221,8 +221,8 @@
           Cloud (EU) gebruiken?
         </h2>
         <p id="cloud-consent-copy" class="text-sm leading-6">
-          Uw vraag en de gevonden bronnen worden verwerkt door Scaleway
-          (Parijs). Geen uploads.
+          Uw vraag en de gevonden bronnen worden verwerkt door {chat.cloudProcessor ??
+            "de ingestelde EU-cloudaanbieder"}. Geen uploads.
         </p>
       </div>
       <div class="flex flex-wrap justify-end gap-2">

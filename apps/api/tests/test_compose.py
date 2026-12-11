@@ -29,7 +29,7 @@ def test_compose_starts_only_db_by_default() -> None:
 def test_db_is_pg16_pgvector_on_localhost() -> None:
     db = _service_blocks((_root() / "docker-compose.yml").read_text(encoding="utf-8"))["db"]
     assert "image: pgvector/pgvector:pg16" in db
-    assert '"127.0.0.1:5432:5432"' in db
+    assert '"127.0.0.1:${POSTGRES_PORT:-5432}:5432"' in db
     assert "0.0.0.0" not in db
     assert "/docker-entrypoint-initdb.d" in db
     assert "pg_isready" in db

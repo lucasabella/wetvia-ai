@@ -15,6 +15,7 @@ def _settings(
     llm_provider: LlmProvider = "ollama",
     llm_api_key: str | None = None,
     llm_base_url: str = "http://127.0.0.1:11434",
+    cloud_llm_base_url: str = "https://api.scaleway.ai/v1",
 ) -> Settings:
     return Settings(
         _env_file=None,
@@ -22,7 +23,7 @@ def _settings(
         llm_provider=llm_provider,
         llm_base_url=llm_base_url,
         llm_model="qwen3.5:9b",
-        cloud_llm_base_url="https://api.scaleway.ai/v1",
+        cloud_llm_base_url=cloud_llm_base_url,
         cloud_llm_model="qwen3.8-27b",
         embedding_model="intfloat/multilingual-e5-large-instruct",
         llm_api_key=llm_api_key,
@@ -268,3 +269,31 @@ def test_open_retriever_exposes_public_runtime_and_closes_engine(
         assert engine.disposed
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("base_url", "pinned"),
+    [
+        ("https://api.scaleway.ai/v1", "https://api.scaleway.ai/v1"),
+        ("https://api.mistral.ai/v1/", "https://api.mistral.ai/v1"),
+    ],
+)
+def test_cloud_accepts_pinned_eu_endpoints(base_url: str, pinned: str) -> None:
+    providers = get_chat_providers(_settings(llm_api_key="test-key", cloud_llm_base_url=base_url))
+
+    assert "cloud" in providers
+    assert repr(providers["cloud"]).startswith(f"OpenAICompatProvider(base_url={pinned!r}")
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "https://api.openai.com/v1",
+        "http://api.mistral.ai/v1",
+        "https://api.mistral.ai.example.test/v1",
+        "https://user:pw@api.mistral.ai/v1",
+    ],
+)
+def test_cloud_rejects_other_endpoints(base_url: str) -> None:
+    settings = _settings(llm_api_key="test-key", cloud_llm_base_url=base_url)
+    assert "cloud" not in get_chat_providers(settings)
