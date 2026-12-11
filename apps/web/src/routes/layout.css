@@ -1,4 +1,4 @@
-@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
 @import "@fontsource-variable/source-serif-4/wght.css";
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -7,89 +7,94 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Kleuren uit docs/03 §Visuele identiteit.
-  Gedempte vlakken zijn een menging van de gedocumenteerde inkt- en achtergrondkleur.
-  Kantlijn: de getinte kolom met bronnen, zoals de marge van een geannoteerde wettekst.
+  Kleuren en vormen uit docs/03 §Visuele identiteit: witte kaarten die op een
+  warmgrijs vlak zweven, grote ronde hoeken en een helder blauw accent.
+  --accent-strong is het accent als tekstkleur: donker genoeg voor AA op het grijze vlak.
 */
 :root {
-  --kantlijn: #eef2f6;
-  --lijn: #d6dde4;
-  --background: #fafaf7;
-  --foreground: #1b1f24;
-  --card: #fafaf7;
-  --card-foreground: #1b1f24;
-  --primary: #1f4e79;
-  --primary-foreground: #fafaf7;
-  --accent: #e8eff6;
-  --accent-foreground: #1f4e79;
-  --secondary: #e8eff6;
-  --secondary-foreground: #1b1f24;
-  --muted: color-mix(in srgb, #1b1f24 6%, #fafaf7);
-  --muted-foreground: color-mix(in srgb, #1b1f24 70%, #fafaf7);
-  --border: var(--lijn);
-  --input: color-mix(in srgb, #1b1f24 28%, #fafaf7);
-  --ring: #1f4e79;
-  --destructive: #b45309;
-  --destructive-foreground: #1b1f24;
+  --lift: 0 1px 2px rgb(23 24 28 / 0.04), 0 8px 24px rgb(23 24 28 / 0.05);
+  --lift-strong: 0 2px 4px rgb(0 0 0 / 0.03), 0 18px 40px rgb(0 0 0 / 0.08);
+  --hair: rgb(23 24 28 / 0.08);
+  --accent-strong: color-mix(in srgb, #3a5bff 72%, #17181c);
+  --background: #ecebe7;
+  --foreground: #17181c;
+  --card: #ffffff;
+  --card-foreground: #17181c;
+  --primary: #3a5bff;
+  --primary-foreground: #ffffff;
+  --accent: color-mix(in srgb, #3a5bff 10%, #ffffff);
+  --accent-foreground: #17181c;
+  --secondary: color-mix(in srgb, #17181c 5%, #ffffff);
+  --secondary-foreground: #17181c;
+  --muted: color-mix(in srgb, #17181c 5%, #ffffff);
+  --muted-foreground: #5f6068;
+  --border: var(--hair);
+  --input: rgb(23 24 28 / 0.16);
+  --ring: #3a5bff;
+  --destructive: #a8201a;
+  --destructive-foreground: #ffffff;
   --wetvia-geldend: #2e7d4f;
   --wetvia-toekomstig: #2563eb;
   --wetvia-vervallen: #6b7280;
   --wetvia-voorstel: #7c3aed;
   --wetvia-warning: #b45309;
   --wetvia-warning-bg: #fef3c7;
-  --radius: 0.375rem;
-  --popover: #fafaf7;
-  --popover-foreground: #1b1f24;
-  --chart-1: #1f4e79;
+  --radius: 0.75rem;
+  --popover: #ffffff;
+  --popover-foreground: #17181c;
+  --chart-1: #3a5bff;
   --chart-2: #2e7d4f;
   --chart-3: #2563eb;
   --chart-4: #7c3aed;
   --chart-5: #6b7280;
-  --sidebar: #fafaf7;
-  --sidebar-foreground: #1b1f24;
-  --sidebar-primary: #1f4e79;
-  --sidebar-primary-foreground: #fafaf7;
-  --sidebar-accent: #e8eff6;
-  --sidebar-accent-foreground: #1f4e79;
-  --sidebar-border: color-mix(in srgb, #1b1f24 16%, #fafaf7);
-  --sidebar-ring: #1f4e79;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17181c;
+  --sidebar-primary: #3a5bff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, #3a5bff 10%, #ffffff);
+  --sidebar-accent-foreground: #17181c;
+  --sidebar-border: var(--hair);
+  --sidebar-ring: #3a5bff;
 }
 
 .dark {
-  --kantlijn: color-mix(in srgb, #7fb0e0 7%, #111418);
-  --lijn: color-mix(in srgb, #e6e8eb 16%, #111418);
-  --background: #111418;
-  --foreground: #e6e8eb;
-  --card: color-mix(in srgb, #e6e8eb 6%, #111418);
-  --card-foreground: #e6e8eb;
-  --primary: #7fb0e0;
-  --primary-foreground: #111418;
-  --accent: color-mix(in srgb, #7fb0e0 16%, #111418);
-  --accent-foreground: #e6e8eb;
-  --secondary: color-mix(in srgb, #e6e8eb 8%, #111418);
-  --secondary-foreground: #e6e8eb;
-  --muted: color-mix(in srgb, #e6e8eb 8%, #111418);
-  --muted-foreground: color-mix(in srgb, #e6e8eb 72%, #111418);
-  --border: var(--lijn);
-  --input: color-mix(in srgb, #e6e8eb 32%, #111418);
-  --ring: #7fb0e0;
-  --destructive: #b45309;
-  --destructive-foreground: #fef3c7;
-  --popover: color-mix(in srgb, #e6e8eb 8%, #111418);
-  --popover-foreground: #e6e8eb;
-  --chart-1: #7fb0e0;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px rgb(0 0 0 / 0.3);
+  --lift-strong: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px rgb(0 0 0 / 0.35);
+  --hair: rgb(255 255 255 / 0.09);
+  --accent-strong: color-mix(in srgb, #7088ff 70%, #ffffff);
+  --background: #111215;
+  --foreground: #f1f1f4;
+  --card: #1b1c21;
+  --card-foreground: #f1f1f4;
+  --primary: #7088ff;
+  --primary-foreground: #111215;
+  --accent: color-mix(in srgb, #7088ff 16%, #1b1c21);
+  --accent-foreground: #f1f1f4;
+  --secondary: color-mix(in srgb, #f1f1f4 6%, #1b1c21);
+  --secondary-foreground: #f1f1f4;
+  --muted: color-mix(in srgb, #f1f1f4 6%, #1b1c21);
+  --muted-foreground: #9a9ba5;
+  --border: var(--hair);
+  --input: rgb(255 255 255 / 0.18);
+  --ring: #7088ff;
+  --destructive: #ff7b7b;
+  --destructive-foreground: #111215;
+  --wetvia-warning-bg: color-mix(in srgb, #b45309 22%, #1b1c21);
+  --popover: #1b1c21;
+  --popover-foreground: #f1f1f4;
+  --chart-1: #7088ff;
   --chart-2: #2e7d4f;
   --chart-3: #2563eb;
   --chart-4: #7c3aed;
   --chart-5: #6b7280;
-  --sidebar: #111418;
-  --sidebar-foreground: #e6e8eb;
-  --sidebar-primary: #7fb0e0;
-  --sidebar-primary-foreground: #111418;
-  --sidebar-accent: color-mix(in srgb, #7fb0e0 16%, #111418);
-  --sidebar-accent-foreground: #e6e8eb;
-  --sidebar-border: color-mix(in srgb, #e6e8eb 16%, #111418);
-  --sidebar-ring: #7fb0e0;
+  --sidebar: #1b1c21;
+  --sidebar-foreground: #f1f1f4;
+  --sidebar-primary: #7088ff;
+  --sidebar-primary-foreground: #111215;
+  --sidebar-accent: color-mix(in srgb, #7088ff 16%, #1b1c21);
+  --sidebar-accent-foreground: #f1f1f4;
+  --sidebar-border: var(--hair);
+  --sidebar-ring: #7088ff;
 }
 
 @theme inline {
@@ -116,9 +121,13 @@
   --color-wetvia-voorstel: var(--wetvia-voorstel);
   --color-wetvia-warning: var(--wetvia-warning);
   --color-wetvia-warning-bg: var(--wetvia-warning-bg);
-  --color-kantlijn: var(--kantlijn);
-  --color-lijn: var(--lijn);
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, sans-serif;
+  --color-hair: var(--hair);
+  --color-accent-strong: var(--accent-strong);
+  --shadow-lift: var(--lift);
+  --shadow-lift-strong: var(--lift-strong);
+  --radius-card: 1.625rem;
+  --radius-panel: 1.125rem;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -154,7 +163,7 @@
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.55;
-    font-feature-settings: "kern", "liga";
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {

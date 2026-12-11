@@ -40,7 +40,7 @@
 </script>
 
 <div
-  class="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"
+  class="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-3"
   role="region"
   aria-labelledby={labelledBy}
 >
@@ -50,7 +50,7 @@
   </p>
 
   {#if sources.items.length === 0}
-    <p class="max-w-[26ch] pt-4 text-sm leading-relaxed text-muted-foreground">
+    <p class="mx-2 max-w-[28ch] text-sm leading-relaxed text-muted-foreground">
       Hier staan straks de wetsartikelen waar het antwoord op steunt.
     </p>
   {:else}
@@ -62,32 +62,34 @@
         tabindex="-1"
         aria-current={selected ? "true" : undefined}
         aria-labelledby={`${idPrefix}bron-kop-${source.chunk_id}`}
-        class={`-mx-3 space-y-3 border-l-2 px-3 py-4 outline-none not-last:border-b not-last:border-b-lijn focus-visible:ring-2 focus-visible:ring-ring ${
-          selected ? "border-l-primary bg-background" : "border-l-transparent"
+        class={`space-y-2.5 rounded-panel p-3.5 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          selected
+            ? "bg-card shadow-[inset_0_0_0_1.5px_var(--ring)]"
+            : "bg-foreground/4"
         }`}
       >
         <div class="flex items-start justify-between gap-3">
           <h3 id={`${idPrefix}bron-kop-${source.chunk_id}`} class="min-w-0">
             <span class="sr-only">Bron {source.label}: </span>
             <span
-              class="block text-xs font-bold break-words text-muted-foreground"
+              class="block text-xs font-semibold break-words text-muted-foreground"
               >{source.metadata.regeling_titel}</span
             >
             <span
-              class="mt-0.5 block font-serif text-[1.375rem] leading-tight font-semibold text-primary"
+              class="mt-0.5 block text-[17px] leading-tight font-extrabold tracking-tight"
             >
               Artikel {source.metadata.artikel}
             </span>
           </h3>
           <span
-            class={`mt-0.5 shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-bold ${badge.className}`}
+            class={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.className}`}
           >
             {badge.label}
           </span>
         </div>
 
         {#if source.metadata.lid || source.metadata.onderdeel}
-          <p class="-mt-2 text-xs text-muted-foreground">
+          <p class="-mt-1.5 text-xs text-muted-foreground">
             {#if source.metadata.lid}lid {source.metadata
                 .lid}{/if}{#if source.metadata.lid && source.metadata.onderdeel},
             {/if}{#if source.metadata.onderdeel}onderdeel {source.metadata
@@ -96,27 +98,25 @@
         {/if}
 
         <blockquote
-          class="max-h-64 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)] pb-6 font-serif text-[0.9375rem] leading-[1.7] whitespace-pre-wrap"
+          class="max-h-56 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.25rem),transparent)] pb-5 font-serif text-[14px] leading-[1.6] whitespace-pre-wrap"
         >
           {source.tekst}
         </blockquote>
 
-        <div class="space-y-1">
-          <p class="text-xs text-muted-foreground">
-            {formatValidity(source.metadata)}
+        <p class="text-xs text-muted-foreground">
+          {formatValidity(source.metadata)}
+        </p>
+        {#if source.metadata.kop_pad}
+          <p class="-mt-1.5 line-clamp-2 text-xs text-muted-foreground">
+            {source.metadata.kop_pad}
           </p>
-          {#if source.metadata.kop_pad}
-            <p class="line-clamp-2 text-xs text-muted-foreground">
-              {source.metadata.kop_pad}
-            </p>
-          {/if}
-        </div>
+        {/if}
         <!-- eslint-disable svelte/no-navigation-without-resolve -->
         <a
           href={source.metadata.bron_url}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex min-h-6 items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4"
+          class="inline-flex min-h-6 items-center gap-1 text-[13px] font-bold text-accent-strong underline decoration-1 underline-offset-[3px]"
         >
           Bekijk op wetten.overheid.nl
           <ExternalLinkIcon class="size-3.5" aria-hidden="true" />

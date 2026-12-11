@@ -13,23 +13,23 @@ describe("house style", () => {
       "utf8",
     ).toLowerCase();
     for (const token of [
-      "#fafaf7",
-      "#1b1f24",
-      "#1f4e79",
-      "#e8eff6",
+      "#ecebe7",
+      "#17181c",
+      "#3a5bff",
       "#2e7d4f",
       "#2563eb",
       "#6b7280",
       "#7c3aed",
       "#b45309",
       "#fef3c7",
-      "#111418",
-      "#e6e8eb",
-      "#7fb0e0",
+      "#111215",
+      "#1b1c21",
+      "#f1f1f4",
+      "#7088ff",
     ]) {
       expect(css).toContain(token);
     }
-    expect(css).toContain("@fontsource-variable/atkinson-hyperlegible-next");
+    expect(css).toContain("@fontsource-variable/hanken-grotesk");
     expect(css).toContain("@fontsource-variable/source-serif-4");
     expect(css).not.toContain("fonts.googleapis.com");
   });

@@ -20,7 +20,7 @@
   }
 </script>
 
-<section aria-labelledby={headingId} class="mt-auto border-t border-lijn pt-3">
+<section aria-labelledby={headingId} class="mt-auto px-1">
   <h2 id={headingId} class="sr-only">Instellingen</h2>
   <p class="sr-only">
     {settings.ready
@@ -29,7 +29,7 @@
   </p>
   <button
     type="button"
-    class="min-h-8 text-left text-xs text-muted-foreground underline underline-offset-2 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    class="min-h-8 rounded-full px-2 text-left text-xs font-bold text-muted-foreground hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     onclick={openClearDialog}
   >
     Wis alle gesprekken
@@ -37,12 +37,15 @@
 
   <dialog
     bind:this={clearDialog}
-    class="m-auto w-[min(90vw,28rem)] rounded-lg border border-lijn bg-background p-0 text-foreground shadow-lg backdrop:bg-[#1b1f24]/45"
+    class="m-auto w-[min(90vw,28rem)] rounded-card bg-card p-0 text-foreground shadow-lift-strong ring-1 ring-hair ring-inset backdrop:bg-[rgb(20_20_24/0.32)] backdrop:backdrop-blur-[2px]"
     aria-labelledby={`${headingId}-wis-kop`}
     aria-describedby={`${headingId}-wis-uitleg`}
   >
-    <div class="space-y-4 p-5">
-      <h3 id={`${headingId}-wis-kop`} class="text-lg font-bold tracking-tight">
+    <div class="space-y-4 p-6">
+      <h3
+        id={`${headingId}-wis-kop`}
+        class="text-xl font-extrabold tracking-tight"
+      >
         Alle gesprekken wissen?
       </h3>
       <p id={`${headingId}-wis-uitleg`} class="text-sm leading-relaxed">
@@ -52,14 +55,14 @@
       <div class="flex justify-end gap-2">
         <button
           type="button"
-          class="min-h-10 rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="min-h-10 rounded-full px-4 text-sm font-bold hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onclick={() => clearDialog?.close()}
         >
           Annuleren
         </button>
         <button
           type="button"
-          class="min-h-10 rounded-md border border-destructive bg-background px-3 text-sm font-semibold text-foreground hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="min-h-10 rounded-full bg-destructive px-4 text-sm font-bold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onclick={() => void confirmClearAll()}
         >
           Wis alles

@@ -12,10 +12,10 @@
 
   const frame = $derived.by(() => {
     if (turn.answer?.status === "onzeker") {
-      return "border-l-2 border-dotted border-wetvia-warning bg-wetvia-warning-bg/60 py-4 pr-4 pl-5 text-foreground dark:bg-wetvia-warning/10";
+      return "rounded-panel border border-dotted border-wetvia-warning/70 bg-wetvia-warning-bg px-4 py-3.5";
     }
     if (turn.answer?.status === "buiten_scope") {
-      return "border-l-2 border-lijn py-1 pl-5";
+      return "rounded-panel bg-foreground/5 px-4 py-3.5";
     }
     return "";
   });
@@ -39,7 +39,7 @@
 
 {#if turn.answer}
   <section
-    class={`space-y-5 ${frame}`}
+    class={`space-y-4 text-[15.5px] leading-[1.6] ${frame}`}
     aria-label={turn.answer.status === "onzeker"
       ? "Onzeker antwoord"
       : turn.answer.status === "buiten_scope"
@@ -48,17 +48,17 @@
   >
     {#if turn.answer.status === "onzeker"}
       <div class="space-y-1">
-        <p class="font-bold">Dit weet ik niet zeker.</p>
+        <p class="font-extrabold">Dit weet ik niet zeker.</p>
         <p class="text-sm leading-relaxed">
           Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik
           heb.
         </p>
       </div>
     {:else if turn.answer.status === "buiten_scope"}
-      <p class="font-bold">Buiten onderwerp</p>
+      <p class="font-extrabold">Buiten onderwerp</p>
     {/if}
 
-    <p class="text-[1.0625rem] leading-relaxed">{turn.answer.samenvatting}</p>
+    <p>{turn.answer.samenvatting}</p>
 
     {#if turn.answer.status === "buiten_scope"}
       <p class="text-sm leading-relaxed">
@@ -68,16 +68,14 @@
     {/if}
 
     {#if turn.answer.punten.length > 0}
-      <ul
-        class="list-disc space-y-2.5 pl-5 leading-relaxed marker:text-muted-foreground"
-      >
+      <ul class="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
         {#each turn.answer.punten as point, pointIndex (`${pointIndex}-${point.tekst}`)}
           <li class="pl-1">
             {point.tekst}
             {#each citedSources(turn.sources, point.bron_ids) as source (source.chunk_id)}
               <button
                 type="button"
-                class="ml-1 inline-flex min-h-6 items-baseline rounded-sm px-1 font-serif text-[0.9375rem] whitespace-nowrap text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 hover:bg-accent hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                class="ml-1 inline-flex min-h-6 items-center rounded-full bg-primary/10 px-2 align-[0.0625rem] text-[13px] leading-none font-bold whitespace-nowrap text-accent-strong transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 onclick={() => onSourceSelect(source.chunk_id)}
               >
                 <span class="sr-only">Toon bron {source.label}:</span>
@@ -91,11 +89,14 @@
 
     {#if turn.answer.voorbehouden.length > 0}
       <section aria-labelledby={`voorbehouden-${turn.id}`}>
-        <h3 id={`voorbehouden-${turn.id}`} class="mb-1.5 text-sm font-bold">
+        <h3
+          id={`voorbehouden-${turn.id}`}
+          class="mb-1 text-[13px] font-bold text-muted-foreground"
+        >
           Voorbehouden
         </h3>
         <ul
-          class="list-disc space-y-1 pl-5 text-sm leading-relaxed marker:text-muted-foreground"
+          class="list-disc space-y-1 pl-5 text-sm marker:text-muted-foreground"
         >
           {#each turn.answer.voorbehouden as caveat, caveatIndex (`${turn.id}-caveat-${caveatIndex}`)}
             <li class="pl-1">{caveat}</li>
@@ -106,7 +107,10 @@
 
     {#if turn.answer.vervolgstappen.length > 0}
       <section aria-labelledby={`vervolgstappen-${turn.id}`}>
-        <h3 id={`vervolgstappen-${turn.id}`} class="mb-1.5 text-sm font-bold">
+        <h3
+          id={`vervolgstappen-${turn.id}`}
+          class="mb-1 text-[13px] font-bold text-muted-foreground"
+        >
           Vervolgstappen
         </h3>
         <ul class="space-y-1 text-sm leading-relaxed">
@@ -117,7 +121,7 @@
                 href={step.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="font-semibold text-primary underline underline-offset-4"
+                class="font-bold text-accent-strong underline decoration-1 underline-offset-[3px]"
               >
                 {leadingWords(step.tekst)}<span class="whitespace-nowrap"
                   >{lastWord(step.tekst)}<ExternalLinkIcon

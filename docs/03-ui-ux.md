@@ -41,12 +41,13 @@
 
 ### 1. Startscherm (leeg gesprek)
 - De kop "Waar staat dat in de wet?" en één zin uitleg: "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat."
-- **Voorbeeldvragen** als inhoudsopgave: de vraag links, met een stippellijn naar het artikel waar het antwoord staat (bijvoorbeeld "art. 7:634 BW"). Elk artikel is gecontroleerd in de geïngeste tekst.
-- Modus-schakelaar **🔒 Lokaal / ☁ Cloud (EU)**. Bij de eerste keuze voor Cloud in een gesprek verschijnt een modal: "Uw vraag en de gevonden bronnen worden verwerkt door Scaleway (Parijs). Geen uploads." Annuleren laat de modus ongewijzigd en verstuurt geen vraag. Na akkoord worden modus, toestemmingsversie en tijdstip per gesprek in IndexedDB opgeslagen vóór een cloudverzoek. Cloudverzoeken bevatten alleen de huidige vraag en de gevonden bronnen; eerdere beurten blijven lokaal.
+- De kop valt letter voor letter op zijn plek (uit bij `prefers-reduced-motion`). Erboven staat de peildatum in een pill.
+- **Voorbeeldvragen** als pill-knoppen: de vraag, met daarachter het artikel waar het antwoord staat (bijvoorbeeld "art. 7:634 BW"). Elk artikel is gecontroleerd in de geïngeste tekst.
+- Modus-schakelaar **🔒 Lokaal / ☁ Cloud (EU)** als segmented pill in het invoerveld, naast de verstuurknop. Bij de eerste keuze voor Cloud in een gesprek verschijnt een modal: "Uw vraag en de gevonden bronnen worden verwerkt door Scaleway (Parijs). Geen uploads." Annuleren laat de modus ongewijzigd en verstuurt geen vraag. Na akkoord worden modus, toestemmingsversie en tijdstip per gesprek in IndexedDB opgeslagen vóór een cloudverzoek. Cloudverzoeken bevatten alleen de huidige vraag en de gevonden bronnen; eerdere beurten blijven lokaal.
 
 ### 2. Antwoord met onzekerheid
-- `status: onzeker` → een amberkleurige kaart: "Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb." Daaronder: wat Wetvia wél vond, plus waar het antwoord wél te vinden is (Omgevingsloket, gemeente, Juridisch Loket).
-- `status: buiten_scope` → een neutrale kaart met een verwijzing. Geen poging om toch te antwoorden.
+- `status: onzeker` → een amberkleurig paneel met een stippelrand: "Ik kan dit niet met zekerheid zeggen op basis van de bronnen die ik heb." Daaronder: wat Wetvia wél vond, plus waar het antwoord wél te vinden is (Omgevingsloket, gemeente, Juridisch Loket).
+- `status: buiten_scope` → een neutraal grijs paneel met een verwijzing. Geen poging om toch te antwoorden.
 
 ### 3. Dossier-wizard (dakkapel)
 Stapsgewijs, niet in de chat, want het gaat om gestructureerde data:
@@ -67,12 +68,13 @@ Stapsgewijs, niet in de chat, want het gaat om gestructureerde data:
 |---|---|
 | **Naam/merk** | **Wetvia**: "via de wet", de weg door de regels |
 | **Logo** | Een **§ (paragraafteken)** waarvan de onderste lus overloopt in een pad of pijl naar rechts: wet → route. Als favicon: § in een afgerond vierkant. Monochroom bruikbaar. |
-| **Kleuren** | Achtergrond `#FAFAF7` (warm off-white) · Tekst `#1B1F24` (inkt) · **Accent "wetblauw" `#1F4E79`** · Accent-licht `#E8EFF6` · Kantlijn (bronnenkolom) `#EEF2F6` · Lijnen `#D6DDE4` · Geldend `#2E7D4F` · Toekomstig `#2563EB` · Vervallen `#6B7280` · Voorstel `#7C3AED` · Waarschuwing `#B45309` op `#FEF3C7` |
-| **Dark mode** | Achtergrond `#111418`, tekst `#E6E8EB`, accent `#7FB0E0` (contrast nog controleren) |
-| **Typografie** | **Atkinson Hyperlegible Next** (UI en uitleg; ontworpen voor leesbaarheid, past bij B1) + **Source Serif 4** voor alles wat de wet zegt: geciteerde wettekst en artikelverwijzingen (onderscheid "wet" vs. "uitleg"). Beide OFL-licentie, self-hosted (geen Google Fonts-CDN, voor privacy) |
+| **Kleuren** | Vlak `#ECEBE7` (warmgrijs) · Kaarten `#FFFFFF` · Tekst `#17181C` (inkt) · Gedempt `#5F6068` · **Accent `#3A5BFF`** (als tekst gemengd met inkt voor AA-contrast) · Lijnen inkt op 8% · Geldend `#2E7D4F` · Toekomstig `#2563EB` · Vervallen `#6B7280` · Voorstel `#7C3AED` · Waarschuwing `#B45309` op `#FEF3C7` |
+| **Dark mode** | Vlak `#111215`, kaarten `#1B1C21`, tekst `#F1F1F4`, gedempt `#9A9BA5`, accent `#7088FF` |
+| **Vorm** | Witte kaarten zweven op het grijze vlak met een zachte schaduw. Grote kaarten 26 px radius, kleine panelen 18 px, knoppen en tabs als pill. Kop en zijbalk zijn losse kaarten; de kop is een pill |
+| **Typografie** | **Hanken Grotesk** (UI en uitleg; koppen zwaar en strak gespatieerd) + **Source Serif 4** voor geciteerde wettekst in het bronnenpaneel (onderscheid "wet" vs. "uitleg"). Beide OFL-licentie, self-hosted (geen Google Fonts-CDN, voor privacy) |
 | **Iconen** | Lucide (ISC-licentie) |
-| **Componenten** | shadcn-svelte (bits-ui) + Tailwind als basis. Geen chatbubbels of kaartjes: vraag en antwoord lezen als een document, bronnen staan in een getinte kantlijn zoals bij een geannoteerde wettekst |
-| **Animaties** | Streaming-tekst, een subtiele highlight bij klik op een citaat (200 ms) en niets dat stuitert; uit bij `prefers-reduced-motion` |
+| **Componenten** | shadcn-svelte (bits-ui) + Tailwind als basis. De vraag staat in een donkere bubbel rechts, het antwoord links naast het §-logo. Artikelverwijzingen zijn pill-chips die de bron in het bronnenpaneel openen |
+| **Animaties** | De vallende titel op het startscherm, een veerkrachtige hover op knoppen en een highlight bij klik op een citaat (200 ms); uit bij `prefers-reduced-motion` |
 
 ## Microcopy (vaste teksten)
 

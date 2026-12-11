@@ -23,22 +23,18 @@
   const historyHeadingId = $derived(`${idPrefix}geschiedenis-kop`);
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-6">
+<div class="flex h-full min-h-0 flex-col gap-4">
   {#if showBrand}
-    <div
-      class="-mx-4 flex h-16 shrink-0 items-center border-b border-lijn px-4"
+    <a
+      href={resolve("/")}
+      class="flex items-center gap-2.5 rounded-xl px-2 text-base font-extrabold tracking-tight text-primary"
     >
-      <a
-        href={resolve("/")}
-        class="flex items-center gap-2.5 rounded-md text-xl font-bold tracking-tight text-primary"
-      >
-        <WetviaLogo size={32} />
-        <span class="text-foreground">Wetvia</span>
-      </a>
-    </div>
+      <WetviaLogo size={28} />
+      <span class="text-foreground">Wetvia</span>
+    </a>
   {/if}
   <section
-    class="flex min-h-0 flex-1 flex-col gap-5"
+    class="flex min-h-0 flex-1 flex-col gap-3"
     aria-labelledby={historyHeadingId}
   >
     <h2 id={historyHeadingId} class="sr-only">Geschiedenis</h2>
