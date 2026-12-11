@@ -285,19 +285,28 @@ test("cloud choice is disclosed, cancel-safe, per-conversation, and omits histor
   await expectAxeClear(page);
 });
 
-test("a known unavailable local mode cannot submit while configured cloud remains selectable", async ({
+test("a known unavailable local mode starts in cloud mode behind consent", async ({
   page,
 }) => {
+  let chatRequests = 0;
+  await page.route("**/api/chat", (route) => {
+    chatRequests += 1;
+    return route.abort();
+  });
   await openApp(page, { local: false, cloud: true });
   const modeGroup = page.getByRole("group", { name: "Verwerkingsmodus" });
   const localButton = modeGroup.getByRole("button", { name: /Lokaal/ });
   const cloudButton = modeGroup.getByRole("button", { name: /Cloud \(EU\)/ });
   await expect(localButton).toBeDisabled();
-  await expect(cloudButton).toBeEnabled();
+  await expect(cloudButton).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("textbox", { name: "Stel een vraag" })
     .fill("Synthetic mode availability check?");
-  await expect(page.getByRole("button", { name: "Verstuur" })).toBeDisabled();
+  await page.getByRole("button", { name: "Verstuur" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Cloud (EU) gebruiken?" }),
+  ).toBeVisible();
+  expect(chatRequests).toBe(0);
   await expectAxeClear(page);
 });
 
