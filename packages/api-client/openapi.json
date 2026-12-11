@@ -308,6 +308,164 @@
         "title": "ConfiguredChatModes",
         "type": "object"
       },
+      "Dossier": {
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "internet_gebruikt": {
+            "default": true,
+            "title": "Internet Gebruikt",
+            "type": "boolean"
+          },
+          "knopen": {
+            "items": {
+              "$ref": "#/components/schemas/DossierNode"
+            },
+            "title": "Knopen",
+            "type": "array"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "nummer": {
+            "title": "Nummer",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "relaties": {
+            "items": {
+              "$ref": "#/components/schemas/DossierEdge"
+            },
+            "title": "Relaties",
+            "type": "array"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nummer",
+          "titel",
+          "basis",
+          "peildatum",
+          "knopen",
+          "relaties",
+          "meldingen"
+        ],
+        "title": "Dossier",
+        "type": "object"
+      },
+      "DossierEdge": {
+        "properties": {
+          "bron": {
+            "title": "Bron",
+            "type": "string"
+          },
+          "naar": {
+            "title": "Naar",
+            "type": "string"
+          },
+          "van": {
+            "title": "Van",
+            "type": "string"
+          },
+          "verband": {
+            "title": "Verband",
+            "type": "string"
+          }
+        },
+        "required": [
+          "van",
+          "naar",
+          "verband",
+          "bron"
+        ],
+        "title": "DossierEdge",
+        "type": "object"
+      },
+      "DossierNode": {
+        "properties": {
+          "datum": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datum"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "soort": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "soort",
+          "titel",
+          "datum",
+          "url",
+          "detail"
+        ],
+        "title": "DossierNode",
+        "type": "object"
+      },
+      "DossierRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "pattern": "^kst-[0-9]{5}-[1-9][0-9]{0,3}$",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "identifier"
+        ],
+        "title": "DossierRequest",
+        "type": "object"
+      },
       "Evidence": {
         "additionalProperties": false,
         "properties": {
@@ -440,6 +598,19 @@
         ],
         "title": "HealthResponse",
         "type": "object"
+      },
+      "Kind": {
+        "enum": [
+          "voorstel",
+          "toelichting",
+          "amendement",
+          "wijziging",
+          "wet",
+          "debat",
+          "stemming",
+          "stuk"
+        ],
+        "type": "string"
       },
       "ModelList": {
         "properties": {
@@ -790,6 +961,7 @@
       },
       "Task": {
         "enum": [
+          "dossier",
           "uitleg",
           "vergelijk",
           "beslisnota",
@@ -1011,6 +1183,48 @@
           }
         },
         "summary": "Analyse Paper",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/kamer/dossier": {
+      "post": {
+        "description": "Load public records only. No chat, model, or cloud credentials required.",
+        "operationId": "read_dossier_api_kamer_dossier_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dossier"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Dossier",
         "tags": [
           "research"
         ]

@@ -26,6 +26,7 @@ class Publication:
     title: str
     kind: str
     published: date
+    category: str = ""
 
     @property
     def is_bill(self) -> bool:
@@ -72,7 +73,10 @@ def _records(root: ET.Element, as_of: date) -> list[Publication]:
         except ValueError:
             continue
         if title and kind and published <= as_of:
-            found[identifier] = Publication(identifier, title[:500], kind[:180], published)
+            category = _text(item, ".//{*}subrubriek")
+            found[identifier] = Publication(
+                identifier, title[:500], kind[:400], published, category
+            )
     return list(found.values())
 
 
@@ -104,7 +108,7 @@ class KamerClient:
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
 
-    async def _read(self, url: str, params: dict[str, str] | None = None) -> ET.Element:
+    async def _bytes(self, url: str, params: dict[str, str] | None = None) -> bytes:
         try:
             async with (
                 asyncio.timeout(12),
@@ -122,11 +126,17 @@ class KamerClient:
                     if len(data) + len(block) > 5_000_000:
                         raise PublicationError
                     data.extend(block)
-            xml = data.decode("utf-8-sig")
+            return bytes(data)
+        except (httpx.HTTPError, TimeoutError) as exc:
+            raise PublicationError from exc
+
+    async def _read(self, url: str, params: dict[str, str] | None = None) -> ET.Element:
+        try:
+            xml = (await self._bytes(url, params)).decode("utf-8-sig")
             if "<!DOCTYPE" in xml or "\x00" in xml:
                 raise PublicationError
             return ET.fromstring(xml)
-        except (httpx.HTTPError, TimeoutError, UnicodeError, ET.ParseError) as exc:
+        except (UnicodeError, ET.ParseError) as exc:
             raise PublicationError from exc
 
     async def _search(self, condition: str, as_of: date) -> list[Publication]:

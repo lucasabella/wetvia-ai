@@ -33,8 +33,11 @@ class SearchPapers(OnlineRequest):
     alleen_voorstellen: bool = True
 
 
-class AnalysePaper(OnlineRequest):
+class DossierRequest(OnlineRequest):
     identifier: str = Field(pattern=r"^kst-[0-9]{5}-[1-9][0-9]{0,3}$")
+
+
+class AnalysePaper(DossierRequest):
     vraag: str = Field(min_length=1, max_length=2000)
     taak: Task
     mode: ChatMode

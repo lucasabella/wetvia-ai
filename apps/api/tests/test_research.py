@@ -9,7 +9,7 @@ import httpx
 import pytest
 import respx
 
-from nl_wetten_ingest import KamerClient, Paper, Publication
+from nl_wetten_ingest import Dossier, DossierEdge, DossierNode, KamerClient, Paper, Publication
 from wetvia.answer import ResearchPipeline
 from wetvia.api import create_app
 from wetvia.api.deps import HealthContext
@@ -191,3 +191,95 @@ def test_unverified_draft_details_do_not_hide_verified_findings(concept):
     result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "beslisnota"))
     assert result.punten and not result.concept
     assert "Concept weggelaten" in result.meldingen[-1]
+
+
+def test_dossier_route_requires_consent_and_excludes_question_and_history():
+    calls = []
+
+    def handler(req):
+        calls.append(req.url)
+        if req.url.path == "/sru":
+            return httpx.Response(
+                200,
+                text="""<root><numberOfRecords>1</numberOfRecords>
+                <originalData><identifier>kst-36571-2</identifier>
+                <creator>Tweede Kamer der Staten-Generaal</creator>
+                <available>2025-01-01</available><dossiertitel>Test</dossiertitel>
+                <dossiernummer>36571</dossiernummer><documenttitel>Voorstel van wet</documenttitel>
+                </originalData></root>""",
+            )
+        return httpx.Response(503)
+
+    async def exercise():
+        app = create_app(
+            HealthContext("test", None), kamer=KamerClient(transport=httpx.MockTransport(handler))
+        )
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as api:
+            path = "/api/kamer/dossier"
+            body = {"peildatum": str(DAY), "identifier": "kst-36571-2", "internet": True}
+            for override in (
+                {"internet": 1},
+                {"internet": False},
+                {"vraag": "Intern"},
+                {"messages": []},
+                {"identifier": "https://example.test"},
+            ):
+                assert (await api.post(path, json=body | override)).status_code == 422
+            assert not calls
+            response = await api.post(path, json=body)
+            assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+            assert response.json()["internet_gebruikt"] and len(response.json()["meldingen"]) == 2
+            assert (
+                await api.post(path, json=body | {"peildatum": "2020-01-01"})
+            ).status_code == 404
+            app.state.kamer = None
+            assert (await api.post(path, json=body)).status_code == 503
+
+    asyncio.run(exercise())
+
+
+def test_dossier_analysis_only_accepts_complete_selected_records_and_renders_votes_directly():
+    pub = PAPER.publication
+    url = pub.url
+    graph = Dossier(
+        "36571",
+        "Test",
+        pub.identifier,
+        DAY,
+        [
+            DossierNode(pub.identifier, "voorstel", pub.kind, DAY, url, ""),
+            DossierNode("kst-36571-10", "amendement", "Amendement", DAY, url, ""),
+            DossierNode("vote", "stemming", "Aangenomen", DAY, url, ""),
+            DossierNode("other", "stemming", "Verworpen", DAY, url, ""),
+        ],
+        [
+            DossierEdge(pub.identifier, "kst-36571-10", "zelfde dossier", url),
+            DossierEdge(pub.identifier, "vote", "uitslag Tweede Kamer", url),
+            DossierEdge("kst-36571-10", "other", "uitslag Tweede Kamer", url),
+        ],
+        [],
+    )
+    line = "kst-36571-2 · zelfde dossier · kst-36571-10 · Amendement · 2026-12-01"
+    text = "kst-36571-2 hoort bij hetzelfde dossier als kst-36571-10."
+    provider = FakeProvider(
+        [
+            reply(("D2", line), text=text),
+            reply(("D2", line[:-2]), text=text),
+            reply(("D2", line), text="kst-36571-2 is verworpen."),
+            reply(("D2", line), text="kst-36571-2 vervangt kst-36571-57."),
+            reply(("K1", TEXT), text=text),
+        ]
+    )
+    pipeline = ResearchPipeline(FakeRetriever(), provider, 0.01)
+    for count in (2, 1, 1, 1, 1):
+        result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "dossier", graph=graph))
+        assert not result.concept and len(result.punten) == count
+        assert result.punten[0].tekst == "Tweede Kamer · kst-36571-2 · 2026-12-01 · Aangenomen"
+        if count == 2:
+            assert result.punten[1].tekst == text
+        assert "Verworpen" not in provider.calls[-1][0][-1]["content"]
+        assert "Aangenomen" not in provider.calls[-1][0][-1]["content"]
+    with pytest.raises(ValueError):
+        asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "dossier"))

@@ -4,9 +4,16 @@ from typing import Protocol
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from nl_wetten_ingest import KamerClient, PublicationError
+from nl_wetten_ingest import Dossier, KamerClient, PublicationError, dossier
 from wetvia.answer import ResearchPipeline, ResearchResult
-from wetvia.api.schemas import AnalysePaper, ChatMode, ModelList, PaperLink, SearchPapers
+from wetvia.api.schemas import (
+    AnalysePaper,
+    ChatMode,
+    DossierRequest,
+    ModelList,
+    PaperLink,
+    SearchPapers,
+)
 
 router = APIRouter(prefix="/api", tags=["research"])
 
@@ -57,6 +64,18 @@ async def search_papers(body: SearchPapers, request: Request) -> list[PaperLink]
     ]
 
 
+@router.post("/kamer/dossier")
+async def read_dossier(body: DossierRequest, request: Request, response: Response) -> Dossier:
+    """Load public records only. No chat, model, or cloud credentials required."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await dossier(_client(request), body.identifier, body.peildatum)
+    except PublicationError as exc:
+        raise HTTPException(502, "De online publicaties zijn niet bereikbaar.") from exc
+    except LookupError as exc:
+        raise HTTPException(404, "Dit stuk ontbreekt op deze peildatum.") from exc
+
+
 @router.post("/kamer/analyse")
 async def analyse_paper(body: AnalysePaper, request: Request, response: Response) -> ResearchResult:
     response.headers["Cache-Control"] = "no-store"
@@ -69,7 +88,11 @@ async def analyse_paper(body: AnalysePaper, request: Request, response: Response
         papers = await _client(request).papers(body.identifier, body.peildatum)
     except PublicationError as exc:
         raise HTTPException(502, "Online ophalen van de publicatietekst is mislukt.") from exc
+    if body.taak == "dossier":
+        graph = await read_dossier(body, request, response)
+    else:
+        graph = None
     try:
-        return await pipeline.analyse(papers, body.vraag, body.peildatum, body.taak)
+        return await pipeline.analyse(papers, body.vraag, body.peildatum, body.taak, graph=graph)
     except Exception as exc:
         raise HTTPException(502, "Online gezocht, maar de analyse is mislukt.") from exc

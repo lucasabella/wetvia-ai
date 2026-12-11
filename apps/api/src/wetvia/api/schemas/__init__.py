@@ -15,6 +15,7 @@ from wetvia.api.schemas.chat import (
 from wetvia.api.schemas.health import ConfiguredChatModes, HealthResponse
 from wetvia.api.schemas.research import (
     AnalysePaper,
+    DossierRequest,
     ModelList,
     OnlineRequest,
     PaperLink,
@@ -40,6 +41,7 @@ __all__ = [
     "ChatSourceCard",
     "ChatSourcesEvent",
     "ConfiguredChatModes",
+    "DossierRequest",
     "HealthResponse",
     "ModelList",
     "OnlineRequest",

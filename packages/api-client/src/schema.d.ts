@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kamer/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Dossier
+         * @description Load public records only. No chat, model, or cloud credentials required.
+         */
+        post: operations["read_dossier_api_kamer_dossier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kamer/zoeken": {
         parameters: {
             query?: never;
@@ -254,6 +274,71 @@ export interface components {
             /** Local */
             local: boolean;
         };
+        /** Dossier */
+        Dossier: {
+            /** Basis */
+            basis: string;
+            /**
+             * Internet Gebruikt
+             * @default true
+             */
+            internet_gebruikt: boolean;
+            /** Knopen */
+            knopen: components["schemas"]["DossierNode"][];
+            /** Meldingen */
+            meldingen: string[];
+            /** Nummer */
+            nummer: string;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Relaties */
+            relaties: components["schemas"]["DossierEdge"][];
+            /** Titel */
+            titel: string;
+        };
+        /** DossierEdge */
+        DossierEdge: {
+            /** Bron */
+            bron: string;
+            /** Naar */
+            naar: string;
+            /** Van */
+            van: string;
+            /** Verband */
+            verband: string;
+        };
+        /** DossierNode */
+        DossierNode: {
+            /** Datum */
+            datum: string | null;
+            /** Detail */
+            detail: string;
+            /** Id */
+            id: string;
+            soort: components["schemas"]["Kind"];
+            /** Titel */
+            titel: string;
+            /** Url */
+            url: string;
+        };
+        /** DossierRequest */
+        DossierRequest: {
+            /** Identifier */
+            identifier: string;
+            /**
+             * Internet
+             * @constant
+             */
+            internet: true;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+        };
         /** Evidence */
         Evidence: {
             /** Citaat */
@@ -305,6 +390,8 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** @enum {string} */
+        Kind: "voorstel" | "toelichting" | "amendement" | "wijziging" | "wet" | "debat" | "stemming" | "stuk";
         /** ModelList */
         ModelList: {
             /** Configured */
@@ -445,7 +532,7 @@ export interface components {
             toestand_url: string;
         };
         /** @enum {string} */
-        Task: "uitleg" | "vergelijk" | "beslisnota" | "wetsvoorstel" | "toelichting";
+        Task: "dossier" | "uitleg" | "vergelijk" | "beslisnota" | "wetsvoorstel" | "toelichting";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -567,6 +654,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResearchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_dossier_api_kamer_dossier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DossierRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dossier"];
                 };
             };
             /** @description Validation Error */

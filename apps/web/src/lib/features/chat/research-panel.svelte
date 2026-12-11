@@ -5,6 +5,18 @@
   import { onDestroy, tick } from "svelte";
   import { formatAnswerDate, type ChatStore } from "./chat.svelte";
 
+  import DossierPanel from "./dossier-panel.svelte";
+  import {
+    saveWatch,
+    watchList,
+    type Graph,
+    type Watch,
+    type Item,
+  } from "./dossier";
+
+  let graph = $state<Graph | null>(null);
+  let initial = $state("");
+  let watches = $state<Watch[]>([]);
   let { chat }: { chat: ChatStore } = $props();
   const api = createWetviaClient({
     baseUrl: env.PUBLIC_API_BASE_URL?.trim() || "",
@@ -41,8 +53,10 @@
       "",
       ...report.punten.flatMap((point) => [
         point.tekst,
-        ...point.bewijs.map(
-          (ref) => "[" + ref.label + "] “" + ref.citaat + "”",
+        ...point.bewijs.map((ref) =>
+          ref.label.startsWith("D")
+            ? "[" + ref.label + "] Dossiergegevens · " + ref.citaat
+            : "[" + ref.label + "] “" + ref.citaat + "”",
         ),
         "",
       ]),
@@ -82,8 +96,75 @@
   }
   onDestroy(cancel);
 
+  function save(basis: string, next?: Watch) {
+    try {
+      watches = saveWatch(basis, next);
+      error = "";
+    } catch {
+      error = "Opslaan in deze browser is niet gelukt.";
+    }
+  }
+
+  function choose(node: Item) {
+    if (!node.datum || !graph) return;
+    selected = {
+      identifier: node.id,
+      titel: graph.titel,
+      soort: node.titel,
+      datum: node.datum,
+      url: node.url,
+    };
+    graph = null;
+    result = null;
+    cloud = false;
+    task = "dossier";
+    if (question === "Wat zou dit voorstel veranderen en voor wie?")
+      question = "Welke stukken en gebeurtenissen hangen samen met dit stuk?";
+    error = "";
+    dialog.scrollTop = 0;
+  }
+
+  async function loadGraph(identifier: string) {
+    if (pending) return;
+    const controller = new AbortController();
+    pending = controller;
+    initial = identifier;
+    busy = "Dossier online ophalen bij Overheid.nl en de Tweede Kamer…";
+    error = "";
+    cloud = false;
+    try {
+      const { data, response } = await api.POST("/api/kamer/dossier", {
+        body: { identifier, peildatum: chat.peildatum, internet: true },
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (!data) {
+        error =
+          response.status === 503
+            ? "Online onderzoek is uitgeschakeld."
+            : response.status === 404
+              ? "Dit stuk ontbreekt op de peildatum."
+              : "Online ophalen van het dossier is mislukt.";
+        return;
+      }
+      graph = data;
+      await tick();
+      dialog.scrollTop = 0;
+    } catch {
+      if (!controller.signal.aborted)
+        error = "Online ophalen van het dossier is mislukt.";
+    } finally {
+      if (pending === controller) {
+        pending = null;
+        busy = "";
+      }
+    }
+  }
+
   function open(models: boolean) {
     showModels = models;
+    graph = null;
+    watches = watchList();
     error = "";
     catalog = null;
     if (!models) {
@@ -243,7 +324,59 @@
       <button class={secondary} disabled={!!busy} onclick={() => run("models")}>
         Opnieuw ophalen
       </button>
+    {:else if graph}
+      {@const view = graph}
+      <button
+        class={secondary}
+        disabled={!!busy}
+        onclick={() => {
+          graph = null;
+          error = "";
+        }}
+      >
+        ← Terug naar {selected ? "Kamerstuk" : "zoeken"}
+      </button>
+      {#if busy}<p role="status">{busy}</p>{/if}
+      <fieldset disabled={!!busy} class="min-w-0">
+        {#key view}
+          <DossierPanel
+            graph={view}
+            {initial}
+            watch={watches.find((w) => w.basis === view.basis)}
+            {save}
+            select={choose}
+            refresh={() => loadGraph(initial)}
+          />
+        {/key}
+      </fieldset>
     {:else if !selected}
+      {#if watches.length}
+        <h3 class="font-semibold">Gevolgde dossiers</h3>
+        <p>
+          Vernieuwen deelt alleen openbare nummers met Overheid.nl en de Tweede
+          Kamer.
+        </p>
+        {#each watches as watch (watch.basis)}
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <button
+              type="button"
+              class={secondary}
+              disabled={!!busy}
+              onclick={() => loadGraph(watch.basis)}
+            >
+              Dossier {watch.basis.split("-")[1]} online vernieuwen
+            </button>
+            <button
+              type="button"
+              class={secondary}
+              disabled={!!busy}
+              onclick={() => save(watch.basis)}
+            >
+              Verwijder uit lijst
+            </button>
+          </div>
+        {/each}
+      {/if}
       <p>
         Zoek online naar een voorstel, toelichting of ander Kamerstuk tot en met {formatAnswerDate(
           chat.peildatum,
@@ -336,6 +469,20 @@
         gekozen stuk en waar beschikbaar de bijbehorende stukken 2 en 3 online
         op.
       </p>
+      <div class="space-y-2 border-y border-border py-3">
+        <button
+          type="button"
+          class="min-h-10 rounded-lg border border-border px-3 font-semibold hover:bg-accent"
+          disabled={!!busy}
+          onclick={() => selected && loadGraph(selected.identifier)}
+        >
+          Bekijk verbanden en tijdlijn
+        </button>
+        <p class="text-xs text-muted-foreground">
+          Haalt openbare dossiergegevens op bij Overheid.nl en de Tweede Kamer.
+          Hiervoor is geen taalmodel nodig.
+        </p>
+      </div>
       <form
         class="space-y-3"
         onsubmit={(event) => {
@@ -351,6 +498,7 @@
             disabled={!!busy}
             onchange={() => (result = null)}
           >
+            <option value="dossier">Onderzoek verbanden en stemmingen</option>
             <option value="uitleg">Leg het Kamerstuk uit</option>
             <option value="vergelijk">Vergelijk met geldend recht</option>
             <option value="beslisnota">Schrijf een conceptbeslisnota</option>
@@ -371,6 +519,13 @@
             rows="3"
             required></textarea>
         </label>
+        {#if task === "dossier"}
+          <p>
+            De analyse haalt ook openbare dossiergegevens bij de Tweede Kamer
+            op. Het model ontvangt de geselecteerde dossiergegevens en
+            bronfragmenten.
+          </p>
+        {/if}
         {#if chat.activeMode === "cloud"}
           <label class="flex items-start gap-2">
             <input
@@ -383,8 +538,8 @@
           </label>
         {:else}
           <p>
-            Het lokale model verwerkt de vraag. Alleen de openbare stuknummers
-            gaan naar Overheid.nl.
+            Het lokale model verwerkt de vraag. De bronhouders ontvangen alleen
+            openbare nummers.
           </p>
         {/if}
         <button
@@ -475,7 +630,7 @@
         </section>
       {/if}
     {/if}
-    {#if busy}<p role="status">{busy}</p>{/if}
+    {#if busy && !graph}<p role="status">{busy}</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
   </div>
 </dialog>
