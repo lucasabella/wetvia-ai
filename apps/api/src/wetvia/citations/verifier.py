@@ -88,6 +88,58 @@ _BARE_QUANTITY_RE = re.compile(
     rf"(?P<unit>{_BARE_QUANTITY_PATTERN})(?!\w)",
     re.IGNORECASE,
 )
+_CARDINAL_WORDS = {
+    "één": 1,
+    "eén": 1,
+    "twee": 2,
+    "drie": 3,
+    "vier": 4,
+    "vijf": 5,
+    "zes": 6,
+    "zeven": 7,
+    "acht": 8,
+    "negen": 9,
+    "tien": 10,
+    "elf": 11,
+    "twaalf": 12,
+    "dertien": 13,
+    "veertien": 14,
+    "vijftien": 15,
+    "zestien": 16,
+    "zeventien": 17,
+    "achttien": 18,
+    "negentien": 19,
+    "twintig": 20,
+    "dertig": 30,
+    "veertig": 40,
+    "vijftig": 50,
+    "zestig": 60,
+    "zeventig": 70,
+    "tachtig": 80,
+    "negentig": 90,
+    "honderd": 100,
+}
+_CARDINAL_COMPOUND_RE = re.compile(
+    r"(?P<ones>een|twee|drie|vier|vijf|zes|zeven|acht|negen)(?:en|ën)"
+    r"(?P<tens>twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig)",
+    re.IGNORECASE,
+)
+# Plain "een" is left out: in "een maand" it is usually the article, not a count.
+_CARDINAL_PATTERN = "|".join(
+    [_CARDINAL_COMPOUND_RE.pattern, *sorted(_CARDINAL_WORDS, key=len, reverse=True)]
+)
+_CARDINAL_QUANTITY_RE = re.compile(
+    rf"(?<![\w.-])(?P<number>{_CARDINAL_PATTERN})\s+"
+    rf"(?P<unit>{_UNIT_PATTERN}|{_BARE_QUANTITY_PATTERN})(?!\w)",
+    re.IGNORECASE,
+)
+_EURO_NUMBER = r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?"
+_EURO_RE = re.compile(
+    rf"€\s*(?P<before>{_EURO_NUMBER})"
+    rf"|(?<![\w.,])(?P<after>{_EURO_NUMBER})\s*(?:euro|eur)(?!\w)",
+    re.IGNORECASE,
+)
+_THOUSANDS_ONLY = re.compile(r"\d{1,3}(?:\.\d{3})+")
 _IDENTIFIER_PREFIX = re.compile(
     r"(?:artikel(?:nummer)?|art\.?|hoofdstuk|paragraaf|lid|onderdeel|bijlage|"
     r"ecli|bwb(?:[- ]?id)?|id|nr\.?|nummer)\s*(?:[:#]\s*)?\Z",
@@ -250,14 +302,29 @@ def extract_quantities(text: str) -> frozenset[tuple[Decimal, str]]:
     pairs are excluded so article references and identifiers do not become claims.
     """
     quantities: set[tuple[Decimal, str]] = set()
-    for pattern in (_MEASUREMENT_PATTERN, _BARE_QUANTITY_RE):
+    for pattern in (_MEASUREMENT_PATTERN, _BARE_QUANTITY_RE, _CARDINAL_QUANTITY_RE):
         for match in pattern.finditer(text):
             if _identifier_precedes(text, match.start()):
                 continue
             quantity = _normalized_quantity(match.group("number"), match.group("unit"))
             if quantity is not None:
                 quantities.add(quantity)
+    for match in _EURO_RE.finditer(text):
+        amount = _euro_amount(match.group("before") or match.group("after"))
+        if amount is not None:
+            quantities.add((amount, "€"))
     return frozenset(quantities)
+
+
+def _euro_amount(number_text: str) -> Decimal | None:
+    """Read Dutch money notation: ``2.337,00`` and ``2.337`` are 2337, ``14,99`` is 14.99."""
+    if "," in number_text or _THOUSANDS_ONLY.fullmatch(number_text):
+        number_text = number_text.replace(".", "").replace(",", ".")
+    try:
+        amount = Decimal(number_text)
+    except InvalidOperation:
+        return None
+    return amount.normalize() if amount.is_finite() else None
 
 
 def extract_measurements(text: str) -> frozenset[tuple[Decimal, str]]:
@@ -266,13 +333,25 @@ def extract_measurements(text: str) -> frozenset[tuple[Decimal, str]]:
 
 
 def _normalized_quantity(number_text: str, unit_text: str) -> tuple[Decimal, str] | None:
+    cardinal = _cardinal_value(number_text)
     try:
-        number = Decimal(number_text.replace(",", "."))
+        number = Decimal(cardinal if cardinal is not None else number_text.replace(",", "."))
     except InvalidOperation:
         return None
     if not number.is_finite():
         return None
     return number.normalize(), _UNIT_ALIASES.get(unit_text.casefold(), unit_text.casefold())
+
+
+def _cardinal_value(word: str) -> int | None:
+    folded = word.casefold()
+    if folded in _CARDINAL_WORDS:
+        return _CARDINAL_WORDS[folded]
+    compound = _CARDINAL_COMPOUND_RE.fullmatch(folded)
+    if compound is None:
+        return None
+    ones = 1 if compound["ones"] == "een" else _CARDINAL_WORDS[compound["ones"]]
+    return ones + _CARDINAL_WORDS[compound["tens"]]
 
 
 def _identifier_precedes(text: str, number_start: int) -> bool:
@@ -308,10 +387,21 @@ def _unsupported_article_references(
     A source covers a reference when its ``artikel`` matches and either the claim
     names no lid or the source's ``lid`` matches. A source without an article
     label cannot confirm any reference, and a source without a lid covers every
-    lid of that article, because the chunk may hold the whole article.
+    lid of that article, because the chunk may hold the whole article. A source
+    text that itself refers to the article (and lid, if the claim names one) also
+    covers it: the claim then repeats a cross-reference instead of inventing one.
     """
+    mentioned = {
+        reference
+        for source in retained_sources
+        for reference in extract_article_references(source.text)
+    }
     unsupported: set[tuple[str, str | None]] = set()
     for artikel, lid in extract_article_references(claim_text):
+        if (artikel, lid) in mentioned or (
+            lid is None and any(artikel == mentioned_artikel for mentioned_artikel, _ in mentioned)
+        ):
+            continue
         covered = False
         for source in retained_sources:
             if not source.artikel.strip():

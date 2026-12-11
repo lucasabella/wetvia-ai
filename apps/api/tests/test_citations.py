@@ -68,6 +68,89 @@ def test_extract_quantities_handles_dutch_counts_and_time_without_reading_ids() 
     )
 
 
+def test_extract_quantities_reads_dutch_cardinal_words() -> None:
+    quantities = extract_quantities(
+        "korter dan vijf jaar: één maand; Twee maanden; zeven jaren; "
+        "eenentwintig jaar; tweeëntwintig dagen; zeventien uur; honderd meter."
+    )
+
+    assert quantities == frozenset(
+        {
+            (Decimal("5"), "jaar"),
+            (Decimal("1"), "maand"),
+            (Decimal("2"), "maand"),
+            (Decimal("7"), "jaar"),
+            (Decimal("21"), "jaar"),
+            (Decimal("22"), "dag"),
+            (Decimal("17"), "uur"),
+            (Decimal("100").normalize(), "m"),
+        }
+    )
+
+
+def test_extract_quantities_ignores_article_een_and_non_count_words() -> None:
+    assert extract_quantities("binnen een maand; de in acht te nemen termijn") == frozenset()
+
+
+def test_extract_quantities_reads_dutch_euro_amounts() -> None:
+    quantities = extract_quantities(
+        "per uur € 10,60per 1 juli 2026: € 14,99; maand € 2.337,00; 1.653,60 euro; €14.99; € 250"
+    )
+
+    assert quantities == frozenset(
+        {
+            (Decimal("10.6"), "€"),
+            (Decimal("14.99"), "€"),
+            (Decimal("2337"), "€"),
+            (Decimal("1653.6"), "€"),
+            (Decimal("250"), "€"),
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("claim_text", "kept"),
+    [
+        ("Het minimumloon is € 14,99 per uur.", True),
+        ("Per maand is dat € 2.337.", True),
+        ("Het minimumloon is € 15,50 per uur.", False),
+        ("Het minimumloon is 14 euro per uur.", False),
+    ],
+)
+def test_verifier_checks_euro_amounts(claim_text: str, kept: bool) -> None:
+    source = _source(text="per 1 juli 2026: € 14,99; per maand € 2.337,00")
+
+    result = verify_citations(
+        [CitationClaim(claim_text, (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 10, 31),
+    )
+
+    assert (result.removed_count == 0) is kept
+
+
+def test_verifier_matches_digits_in_claim_to_number_words_in_source() -> None:
+    source = _source(
+        text="korter dan vijf jaar heeft geduurd: één maand; "
+        "vijf jaar of langer, maar korter dan tien jaar heeft geduurd: twee maanden."
+    )
+
+    result = verify_citations(
+        [
+            CitationClaim(
+                "Na 5 jaar dienst geldt 2 maanden in plaats van 1 maand.", (source.chunk_id,)
+            ),
+            CitationClaim("Na tien jaar geldt drie maanden.", (source.chunk_id,)),
+        ],
+        {source.chunk_id: source},
+        date(2026, 10, 31),
+    )
+
+    assert [claim.point_index for claim in result.verified_claims] == [0]
+    assert result.removed_count == 1
+    assert "unsupported measurements 3 maand" in result.notes[0]
+
+
 @pytest.mark.parametrize(
     ("claim_text", "unsupported_pair"),
     [
@@ -247,6 +330,34 @@ def test_verify_removes_claim_when_lid_does_not_match() -> None:
     )
     assert result.verified_claims == ()
     assert any("artikel 2.29 lid 5" in note for note in result.notes)
+
+
+@pytest.mark.parametrize(
+    ("claim_text", "kept"),
+    [
+        ("Men verzekert zich tegen het risico van artikel 10.", True),
+        ("Uitgezonderd is de militair uit artikel 1, eerste lid.", True),
+        ("Uitgezonderd is de militair uit artikel 1.", True),
+        ("Uitgezonderd is de militair uit artikel 1 lid 2.", False),
+        ("Artikel 64 regelt de uitzondering.", False),
+    ],
+)
+def test_verify_accepts_article_reference_quoted_from_source_text(
+    claim_text: str,
+    kept: bool,
+) -> None:
+    source = _source(
+        1,
+        text="Verplicht is te verzekeren tegen het in artikel 10 bedoelde risico, "
+        "behalve de militair als bedoeld in artikel 1, eerste lid.",
+        artikel="2",
+    )
+    result = verify_citations(
+        [CitationClaim(claim_text, (source.chunk_id,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert (result.removed_count == 0) is kept
 
 
 def test_verify_removes_article_reference_when_source_has_no_article_label() -> None:
