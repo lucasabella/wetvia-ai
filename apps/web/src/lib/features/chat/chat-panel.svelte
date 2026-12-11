@@ -253,8 +253,8 @@
           Vraag het aan Wetvia
         </p>
         <p class="text-muted-foreground">
-          Vraag naar regels voor verbouwen. Wetvia zoekt in officiële bronnen en
-          laat zien waar het staat.
+          Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële
+          bronnen en laat zien waar het staat.
         </p>
       </div>
       <div class="grid w-full max-w-2xl gap-3 sm:grid-cols-3">

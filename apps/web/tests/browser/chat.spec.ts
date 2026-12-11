@@ -32,7 +32,7 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
 
   await expect(
     page.getByText(
-      "Vraag naar regels voor verbouwen. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
+      "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
     ),
   ).toBeVisible();
   await expectAxeClear(page);
@@ -167,7 +167,7 @@ test("buiten_scope is neutral and does not turn into an answer", async ({
   ).toBeVisible();
   await expect(
     page.getByText(
-      "Voor meer informatie kunt u het Omgevingsloket, uw gemeente of het Juridisch Loket raadplegen.",
+      "Voor meer informatie kunt u het Juridisch Loket of uw gemeente raadplegen.",
     ),
   ).toBeVisible();
   await expectAxeClear(page);
@@ -392,7 +392,7 @@ test("history restores citations and supports rename, delete and confirmed clear
     .click();
   await expect(
     page.getByText(
-      "Vraag naar regels voor verbouwen. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
+      "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
     ),
   ).toBeVisible();
   await openHistory(page);
@@ -477,7 +477,7 @@ test("history restores citations and supports rename, delete and confirmed clear
   await page.keyboard.press("Escape");
   await expect(
     page.getByText(
-      "Vraag naar regels voor verbouwen. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
+      "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
     ),
   ).toBeVisible();
 
@@ -485,7 +485,7 @@ test("history restores citations and supports rename, delete and confirmed clear
   await openApp(page);
   await expect(
     page.getByText(
-      "Vraag naar regels voor verbouwen. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
+      "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat.",
     ),
   ).toBeVisible();
   await openHistory(page);
