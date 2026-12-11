@@ -123,6 +123,12 @@ export class ChatStore {
       : this.cloudAvailable;
   }
 
+  get defaultMode(): ConversationMode {
+    return this.localAvailable === false && this.cloudAvailable === true
+      ? "cloud"
+      : "local";
+  }
+
   get hasCurrentCloudConsent(): boolean {
     return (
       this.cloudConsentVersion === CLOUD_CONSENT_VERSION &&
@@ -141,6 +147,14 @@ export class ChatStore {
     this.localAvailable = modes.local;
     this.cloudAvailable = modes.cloud;
     this.cloudProcessor = cloudProcessor;
+    if (
+      this.activeMode === "local" &&
+      this.defaultMode === "cloud" &&
+      this.history.activeId === null &&
+      this.turns.length === 0
+    ) {
+      this.activeMode = "cloud";
+    }
     this.modeAvailabilityStatus = "loaded";
   }
 
@@ -293,7 +307,7 @@ export class ChatStore {
     this.loadId += 1;
     this.advanceConversationGeneration();
     this.history.setActive(null);
-    this.activeMode = "local";
+    this.activeMode = this.defaultMode;
     this.cloudConsentVersion = null;
     this.cloudConsentAt = null;
     this.turns = [];

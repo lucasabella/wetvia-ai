@@ -245,7 +245,22 @@ describe("ChatStore", () => {
     chat.setConfiguredChatModes({ local: false, cloud: true });
 
     expect(await chat.selectMode("local")).toBe("unavailable");
-    expect(chat.activeMode).toBe("local");
+    expect(chat.activeMode).toBe("cloud");
+  });
+
+  it("starts new conversations in cloud mode when only cloud is configured", async () => {
+    const chat = await createChat(emptyStream, new SourcesStore());
+    chat.setConfiguredChatModes(
+      { local: false, cloud: true },
+      "Mistral AI (Parijs)",
+    );
+
+    expect(chat.activeMode).toBe("cloud");
+    expect(chat.cloudProcessor).toBe("Mistral AI (Parijs)");
+    expect(chat.requiresCloudConsent).toBe(true);
+
+    chat.newConversation();
+    expect(chat.activeMode).toBe("cloud");
   });
 
   it("does not apply a delayed mode write after switching conversations", async () => {
