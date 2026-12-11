@@ -4,6 +4,7 @@
 server rejects the schema (HTTP 400 or 422). Auth and rate-limit errors propagate.
 """
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Sequence
 from typing import Any, cast, get_args, get_origin
@@ -14,6 +15,8 @@ from pydantic import AliasChoices, AliasPath, BaseModel
 from wetvia.llm.parsing import parse_with_one_retry
 from wetvia.llm.ports import ChatMessage, ModelT, StreamMetrics
 
+# The SDK default waits 600 s between bytes; a stuck request must fail with an error instead.
+_TIMEOUT_SECONDS = 45.0
 _SCHEMA_UNSUPPORTED = frozenset({400, 422})
 _MISSING = object()
 
@@ -264,24 +267,30 @@ class OpenAICompatProvider:
         temperature: float,
         response_format: dict[str, object] | None,
     ) -> str:
-        client = AsyncOpenAI(base_url=self._base_url, api_key=self._api_key, max_retries=0)
+        client = AsyncOpenAI(
+            base_url=self._base_url,
+            api_key=self._api_key,
+            max_retries=0,
+            timeout=_TIMEOUT_SECONDS,
+        )
         payload = cast(Any, [dict(message) for message in messages])
         try:
-            if response_format is None:
-                completion = await client.chat.completions.create(
-                    model=self._model,
-                    messages=payload,
-                    temperature=temperature,
-                    stream=False,
-                )
-            else:
-                completion = await client.chat.completions.create(
-                    model=self._model,
-                    messages=payload,
-                    temperature=temperature,
-                    response_format=cast(Any, response_format),
-                    stream=False,
-                )
+            async with asyncio.timeout(_TIMEOUT_SECONDS):
+                if response_format is None:
+                    completion = await client.chat.completions.create(
+                        model=self._model,
+                        messages=payload,
+                        temperature=temperature,
+                        stream=False,
+                    )
+                else:
+                    completion = await client.chat.completions.create(
+                        model=self._model,
+                        messages=payload,
+                        temperature=temperature,
+                        response_format=cast(Any, response_format),
+                        stream=False,
+                    )
         finally:
             await client.close()
         content = completion.choices[0].message.content
@@ -293,7 +302,12 @@ class OpenAICompatProvider:
         temperature: float,
         response_format: dict[str, object] | None,
     ) -> AsyncIterator[str]:
-        client = AsyncOpenAI(base_url=self._base_url, api_key=self._api_key, max_retries=0)
+        client = AsyncOpenAI(
+            base_url=self._base_url,
+            api_key=self._api_key,
+            max_retries=0,
+            timeout=_TIMEOUT_SECONDS,
+        )
         payload = cast(Any, [dict(message) for message in messages])
         try:
             if response_format is None:
