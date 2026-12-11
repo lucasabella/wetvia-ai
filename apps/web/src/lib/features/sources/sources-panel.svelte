@@ -1,5 +1,6 @@
 <script lang="ts">
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+  import { SvelteSet } from "svelte/reactivity";
   import { SourcesStore, formatValidity, sourceBadge } from "./sources.svelte";
 
   let {
@@ -11,6 +12,9 @@
     labelledBy: string;
     idPrefix?: string;
   } = $props();
+
+  const LONG_TEXT = 420;
+  const expanded = new SvelteSet<string>();
 
   $effect(() => {
     void sources.selectionRevision;
@@ -57,6 +61,8 @@
     {#each sources.items as source (source.chunk_id)}
       {@const badge = sourceBadge(source.metadata)}
       {@const selected = sources.selectedChunkId === source.chunk_id}
+      {@const long = source.tekst.length > LONG_TEXT}
+      {@const open = expanded.has(source.chunk_id)}
       <article
         id={sourceElementId(idPrefix, source.chunk_id)}
         tabindex="-1"
@@ -98,10 +104,29 @@
         {/if}
 
         <blockquote
-          class="max-h-48 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.25rem),transparent)] pb-5 font-serif text-[13.5px] leading-[1.55] whitespace-pre-wrap"
+          id={`${idPrefix}wettekst-${source.chunk_id}`}
+          class={`font-serif text-[13.5px] leading-[1.55] whitespace-pre-wrap ${
+            long && !open
+              ? "max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_60%,transparent)]"
+              : ""
+          }`}
         >
           {source.tekst}
         </blockquote>
+        {#if long}
+          <button
+            type="button"
+            class="-mt-1 min-h-6 rounded-full text-[13px] font-bold text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            aria-expanded={open}
+            aria-controls={`${idPrefix}wettekst-${source.chunk_id}`}
+            onclick={() =>
+              open
+                ? expanded.delete(source.chunk_id)
+                : expanded.add(source.chunk_id)}
+          >
+            {open ? "Toon minder" : "Toon hele artikel"}
+          </button>
+        {/if}
 
         <p class="text-xs text-muted-foreground">
           {formatValidity(source.metadata)}
