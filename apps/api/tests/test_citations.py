@@ -68,6 +68,52 @@ def test_extract_quantities_handles_dutch_counts_and_time_without_reading_ids() 
     )
 
 
+def test_extract_quantities_reads_dutch_cardinal_words() -> None:
+    quantities = extract_quantities(
+        "korter dan vijf jaar: één maand; Twee maanden; zeven jaren; "
+        "eenentwintig jaar; tweeëntwintig dagen; zeventien uur; honderd meter."
+    )
+
+    assert quantities == frozenset(
+        {
+            (Decimal("5"), "jaar"),
+            (Decimal("1"), "maand"),
+            (Decimal("2"), "maand"),
+            (Decimal("7"), "jaar"),
+            (Decimal("21"), "jaar"),
+            (Decimal("22"), "dag"),
+            (Decimal("17"), "uur"),
+            (Decimal("100").normalize(), "m"),
+        }
+    )
+
+
+def test_extract_quantities_ignores_article_een_and_non_count_words() -> None:
+    assert extract_quantities("binnen een maand; de in acht te nemen termijn") == frozenset()
+
+
+def test_verifier_matches_digits_in_claim_to_number_words_in_source() -> None:
+    source = _source(
+        text="korter dan vijf jaar heeft geduurd: één maand; "
+        "vijf jaar of langer, maar korter dan tien jaar heeft geduurd: twee maanden."
+    )
+
+    result = verify_citations(
+        [
+            CitationClaim(
+                "Na 5 jaar dienst geldt 2 maanden in plaats van 1 maand.", (source.chunk_id,)
+            ),
+            CitationClaim("Na tien jaar geldt drie maanden.", (source.chunk_id,)),
+        ],
+        {source.chunk_id: source},
+        date(2026, 10, 31),
+    )
+
+    assert [claim.point_index for claim in result.verified_claims] == [0]
+    assert result.removed_count == 1
+    assert "unsupported measurements 3 maand" in result.notes[0]
+
+
 @pytest.mark.parametrize(
     ("claim_text", "unsupported_pair"),
     [

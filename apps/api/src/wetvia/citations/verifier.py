@@ -88,6 +88,51 @@ _BARE_QUANTITY_RE = re.compile(
     rf"(?P<unit>{_BARE_QUANTITY_PATTERN})(?!\w)",
     re.IGNORECASE,
 )
+_CARDINAL_WORDS = {
+    "één": 1,
+    "eén": 1,
+    "twee": 2,
+    "drie": 3,
+    "vier": 4,
+    "vijf": 5,
+    "zes": 6,
+    "zeven": 7,
+    "acht": 8,
+    "negen": 9,
+    "tien": 10,
+    "elf": 11,
+    "twaalf": 12,
+    "dertien": 13,
+    "veertien": 14,
+    "vijftien": 15,
+    "zestien": 16,
+    "zeventien": 17,
+    "achttien": 18,
+    "negentien": 19,
+    "twintig": 20,
+    "dertig": 30,
+    "veertig": 40,
+    "vijftig": 50,
+    "zestig": 60,
+    "zeventig": 70,
+    "tachtig": 80,
+    "negentig": 90,
+    "honderd": 100,
+}
+_CARDINAL_COMPOUND_RE = re.compile(
+    r"(?P<ones>een|twee|drie|vier|vijf|zes|zeven|acht|negen)(?:en|ën)"
+    r"(?P<tens>twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig)",
+    re.IGNORECASE,
+)
+# Plain "een" is left out: in "een maand" it is usually the article, not a count.
+_CARDINAL_PATTERN = "|".join(
+    [_CARDINAL_COMPOUND_RE.pattern, *sorted(_CARDINAL_WORDS, key=len, reverse=True)]
+)
+_CARDINAL_QUANTITY_RE = re.compile(
+    rf"(?<![\w.-])(?P<number>{_CARDINAL_PATTERN})\s+"
+    rf"(?P<unit>{_UNIT_PATTERN}|{_BARE_QUANTITY_PATTERN})(?!\w)",
+    re.IGNORECASE,
+)
 _IDENTIFIER_PREFIX = re.compile(
     r"(?:artikel(?:nummer)?|art\.?|hoofdstuk|paragraaf|lid|onderdeel|bijlage|"
     r"ecli|bwb(?:[- ]?id)?|id|nr\.?|nummer)\s*(?:[:#]\s*)?\Z",
@@ -250,7 +295,7 @@ def extract_quantities(text: str) -> frozenset[tuple[Decimal, str]]:
     pairs are excluded so article references and identifiers do not become claims.
     """
     quantities: set[tuple[Decimal, str]] = set()
-    for pattern in (_MEASUREMENT_PATTERN, _BARE_QUANTITY_RE):
+    for pattern in (_MEASUREMENT_PATTERN, _BARE_QUANTITY_RE, _CARDINAL_QUANTITY_RE):
         for match in pattern.finditer(text):
             if _identifier_precedes(text, match.start()):
                 continue
@@ -266,13 +311,25 @@ def extract_measurements(text: str) -> frozenset[tuple[Decimal, str]]:
 
 
 def _normalized_quantity(number_text: str, unit_text: str) -> tuple[Decimal, str] | None:
+    cardinal = _cardinal_value(number_text)
     try:
-        number = Decimal(number_text.replace(",", "."))
+        number = Decimal(cardinal if cardinal is not None else number_text.replace(",", "."))
     except InvalidOperation:
         return None
     if not number.is_finite():
         return None
     return number.normalize(), _UNIT_ALIASES.get(unit_text.casefold(), unit_text.casefold())
+
+
+def _cardinal_value(word: str) -> int | None:
+    folded = word.casefold()
+    if folded in _CARDINAL_WORDS:
+        return _CARDINAL_WORDS[folded]
+    compound = _CARDINAL_COMPOUND_RE.fullmatch(folded)
+    if compound is None:
+        return None
+    ones = 1 if compound["ones"] == "een" else _CARDINAL_WORDS[compound["ones"]]
+    return ones + _CARDINAL_WORDS[compound["tens"]]
 
 
 def _identifier_precedes(text: str, number_start: int) -> bool:
