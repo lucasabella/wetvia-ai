@@ -74,6 +74,58 @@ embedding and embedding-space validation, so lexical behavior can be measured
 without loading the embedding model. FTS and vector modes rank only their own
 candidate stream; the exact-article score boost applies only in hybrid mode.
 
+## Answer pipeline
+
+`wetvia.answer.AnswerPipeline` combines the public retriever and LLM provider
+ports. It searches hybrid mode for up to eight chunks, sends schema-constrained
+JSON at temperature `0.2`, validates the requested date, and converts only
+returned labels such as `[1]` into the corresponding retrieved chunk UUIDs.
+Empty retrieval returns a deterministic `onzeker` answer without calling the
+provider. The packaged Dutch prompt is `wetvia.answer.prompts/answer_nl.md`.
+
+Source context is limited to 8,000 budget units. Bootstrap currently injects a
+UTF-8 byte-length upper bound, which may truncate earlier than the model's real
+tokenizer; it is not reported as an exact token count. Deployments can inject a
+counter for their generator tokenizer.
+
+## SSE chat API
+
+`GET /api/health` reports whether local and cloud providers are configured and
+always identifies local as the default. This describes configuration only; it
+does not probe whether an inference endpoint is reachable. Cloud is configured
+only with the pinned Scaleway endpoint, a model name, and `LLM_API_KEY`.
+Local mode is configured only for loopback Ollama URLs or the exact Docker
+aliases `host.docker.internal` and `ollama` used by this repository's Compose
+setup. Other HTTP(S) hosts are not advertised or routed as local.
+
+`POST /api/chat` accepts `messages`, an optional `peildatum`, and an optional
+`mode` (`local` or `cloud`). Messages may have only `user` and `assistant`
+roles; the final message must be a user turn. A caller cannot provide a system
+message. Bootstrap composes a separate immutable answer pipeline for each
+configured mode. An unconfigured requested mode returns HTTP 503 before SSE
+starts; requests never switch or fall back to another provider. Legacy
+`LLM_PROVIDER=openai_compat` settings move the former `LLM_BASE_URL` and
+`LLM_MODEL` values into cloud settings, then reset local settings to Ollama
+defaults. Remove `LLM_PROVIDER` after upgrading and use `CLOUD_LLM_*` for the
+documented Scaleway endpoint.
+
+The response is `text/event-stream`. It sends a `sources` event containing only
+the sources that fit in the prompt, with their actual `[1]`–`[8]` labels, before
+generation starts. The next event is `answer` with the verified answer
+contract, including server-only `verifier_notes`; those notes are not part of
+the model's output schema. A post-start failure sends a generic `error` event
+followed by exactly one `done` event. Empty retrieval sends an empty `sources`
+event and a deterministic uncertain answer without calling the model. The
+route does not stream unverified text or log question content.
+
+Prior turns are bounded to the latest 12 messages and 8,000 characters in
+total. If the newest turn is truncated, its tail is retained. Prior assistant
+messages are conversation context only; retrieved source chunks remain the
+only evidence for legal claims. Retrieval uses the current question plus recent
+prior user turns, bounded to 4,000 characters total; prior assistant messages
+are excluded from the retrieval query. The browser sends no prior turns in
+cloud mode. The endpoint currently emits no `delta` events.
+
 Lagen, van hoog naar laag: `bootstrap`, `api` | `cli`, `answer` | `dossier` | `documents`, `retrieval` | `ingest` | `citations` | `rules` | `llm`, `embeddings` | `db`, `core`. Elke module heeft een `AGENTS.md`.
 
 ```bash

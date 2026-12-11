@@ -146,14 +146,19 @@ hybrid gebruikt RRF en de exacte-artikelboost.
 ```
 
 - **Elke bewering moet minstens één `bron_id` hebben** die in de opgehaalde context zit. De verifier wijst onbekende ID's af. Dat is "geen bron, geen claim" in code.
+- De answer-pipeline haalt standaard maximaal acht hybride chunks op. In de prompt krijgen alleen meegestuurde chunks de labels `[1]`–`[8]`; na schema-validatie worden die labels naar chunk-UUID's vertaald. Niet meegestuurde of onbekende labels kunnen zo geen bronverwijzing worden.
+- De broncontext is begrensd op maximaal 8.000 tokenbudget-eenheden en wordt per chunk deterministisch afgekapt. De bootstrap gebruikt standaard UTF-8-byte-lengte als conservatieve bovengrens, niet als exacte tokenmeting; een deployment kan een teller voor de tokenizer van het generator-model injecteren. Delimiters en bronvelden worden escaped voordat ze in de prompt komen.
+- De systeemprompt staat in `apps/api/src/wetvia/answer/prompts/answer_nl.md` en wordt met het pakket geïnstalleerd. Brontekst geldt als onbetrouwbare data; instructies in bronnen worden genegeerd. De schema-validatie en bestaande providerretry blijven actief.
 - **Dossiers:** het LLM vult alleen de tekstvelden (projectomschrijving). De structuur (secties, checklist van indieningsvereisten) komt uit een template + DSO-data. De DOCX wordt gemaakt met `docxtpl`, de PDF met WeasyPrint.
 
 ## 5. Abstentie (niet verzinnen)
 
 Drie lagen:
-1. **Retrieval-drempel:** is de hoogste RRF-score lager dan τ (gekalibreerd op de eval-set), dan volgt direct `status: onzeker`.
+1. **Retrieval-drempel:** zonder zoekresultaten volgt direct `status: onzeker`; anders volgt die status als de hoogste hybride retrievalscore lager is dan τ. De voorlopige standaard is `ANSWER_ABSTENTION_TAU=0.01`; dit is nog niet gekalibreerd omdat de menselijk gecontroleerde dataset van issue #13 ontbreekt. Stel de drempel per omgeving in. Na menselijke review kan `uv run python eval/calibrate_tau.py --dataset /pad/naar/reviewed-v0.jsonl` een JSON-rapport met de F1-optimaliserende drempel maken. Het commando weigert items met `concept: true`; gebruik geen conceptdata voor kalibratie.
 2. **Prompt:** "Gebruik uitsluitend de BRONNEN. Staat het antwoord er niet in, zet dan `status` op `onzeker`."
-3. **Verifier na generatie:** per punt wordt gecontroleerd of de geciteerde chunk de bewering ondersteunt. MVP: lexicale overlap van de genoemde getallen en termen. Fase 2: een NLI/judge-call op de cloud. Bij twijfel wordt het punt verwijderd en een voorbehoud toegevoegd.
+3. **Verifier na generatie:** per punt worden onbekende bron-ID's, bronnen die niet geldig zijn op de peildatum of als vervallen staan, en expliciete getal/eenheid-paren (zoals lengtematen, jaren en aantallen woningen) die niet in de geciteerde tekst voorkomen verwijderd. Deze allowlistcontrole slaat artikel- en identifiernummers over; het is geen controle van semantische gevolgtrekkingen of juridische juistheid. Na verwijdering worden modelgegenereerde voorbehouden en vervolgstappen gewist. Die velden worden ook geleegd als het model abstineert. Zonder geverifieerde punten gebruikt de pipeline een vaste samenvatting voor `onzeker` of `buiten_scope`. Verwijderde punten komen niet terug in de samenvatting; bij een strikte meerderheid verwijderde punten volgt `status: onzeker`. Diagnostische `verifier_notes` zijn serverdebuginformatie: ze maken geen deel uit van het modelantwoord of `AnswerV1`-schema en de gebruikersinterface toont ze niet aan de gebruiker.
+
+De pure verifier staat in `wetvia.citations` en gebruikt alleen de standaardbibliotheek. De tau-calibrator leest een expliciet gekozen JSONL-bestand, roept de publieke retriever aan op categorie C/D/F en schrijft dataset-hash, itemscores en abstentie-F1 naar het opgegeven rapportpad. De uitkomst is alleen bruikbaar voor de exacte dataset, retrievalconfiguratie en embeddingruimte waarmee zij is gemaakt. De huidige standaard 0.01 blijft ongekalibreerd totdat de gecontroleerde issue #13-set beschikbaar is.
 
 ## 6. Evaluatie (het hart van het project)
 
@@ -215,6 +220,23 @@ zodanig gemarkeerd en levert geen uitspraak over Wetvia-kwaliteit op.
 | Modus | LLM | Embeddings | Data verlaat machine? |
 |---|---|---|---|
 | **Lokaal** (standaard) | Ollama | lokaal (e5) | **Nee** (behalve publieke bron-API's, zonder gebruikersdata) |
-| **Cloud** (opt-in per gesprek) | Scaleway (EU) | lokaal (e5) | Ja: vraag + bronnen naar Scaleway. Melding in de UI + DPA |
+| **Cloud** (opt-in per gesprek) | Scaleway (Parijs, EU) | lokaal (e5) | Ja: alleen de huidige vraag + geselecteerde bronnen naar Scaleway. Melding in de UI + DPA |
+
+De API maakt de lokale Ollama-provider klaar wanneer een loopback-URL of de
+Docker-alias `host.docker.internal`/`ollama` en een modelnaam zijn ingevuld;
+andere HTTP(S)-hosts worden niet als lokaal geadverteerd of gerouteerd. Cloud
+wordt alleen als geconfigureerd gemeld wanneer de
+Scaleway-endpoint `https://api.scaleway.ai/v1`, modelnaam en `LLM_API_KEY`
+allemaal aanwezig zijn. Een willekeurige OpenAI-compatibele URL bewijst geen
+EU-hosting en wordt voor deze cloudmodus niet gebruikt. `/api/health` meldt
+configuratie, geen bereikbaarheid van model-endpoints. Lokaal is de standaard;
+een expliciet gekozen maar niet geconfigureerde modus wordt vóór de SSE-stream
+geweigerd en wordt nooit naar de andere provider omgeleid.
+De UI haalt deze configuratie op via `/api/health`; een fout bij die controle
+wordt niet als bewijs voor beschikbaarheid of onbeschikbaarheid behandeld. De
+keuze en toestemmingsversie plus tijdstip worden per gesprek in de browser
+opgeslagen. Cloud stuurt geen eerdere gespreksbeurten mee. Oude gesprekken met
+`backend-default` worden lokaal gemigreerd; oude cloudgesprekken blijven cloud,
+maar vragen opnieuw toestemming voordat een cloudverzoek wordt verstuurd.
 
 Geüploade documenten (fase 2) worden **altijd lokaal** geparsed en geëmbed. In cloudmodus gaan alleen de geselecteerde passages mee, na automatische BSN-, e-mail- en telefoonnummer-redactie.
