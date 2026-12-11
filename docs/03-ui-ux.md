@@ -70,7 +70,7 @@ Stapsgewijs, niet in de chat, want het gaat om gestructureerde data:
 | **Logo** | Een **§ (paragraafteken)** waarvan de onderste lus overloopt in een pad of pijl naar rechts: wet → route. Als favicon: § in een afgerond vierkant. Monochroom bruikbaar. |
 | **Kleuren** | Vlak `#ECEBE7` (warmgrijs) · Kaarten `#FFFFFF` · Tekst `#17181C` (inkt) · Gedempt `#5F6068` · **Accent `#3A5BFF`** (als tekst gemengd met inkt voor AA-contrast) · Lijnen inkt op 8% · Geldend `#2E7D4F` · Toekomstig `#2563EB` · Vervallen `#6B7280` · Voorstel `#7C3AED` · Waarschuwing `#B45309` op `#FEF3C7` |
 | **Dark mode** | Vlak `#111215`, kaarten `#1B1C21`, tekst `#F1F1F4`, gedempt `#9A9BA5`, accent `#7088FF` |
-| **Vorm** | Witte kaarten zweven op het grijze vlak met een zachte schaduw. Grote kaarten 26 px radius, kleine panelen 18 px, knoppen en tabs als pill. Kop en zijbalk zijn losse kaarten; de kop is een pill |
+| **Vorm** | Witte kaarten zweven op het grijze vlak met een zachte schaduw. Grote kaarten 22 px radius, kleine panelen 16 px, knoppen en tabs als pill. Kop en zijbalk zijn losse kaarten; de kop is een pill |
 | **Typografie** | **Hanken Grotesk** (UI en uitleg; koppen zwaar en strak gespatieerd) + **Source Serif 4** voor geciteerde wettekst in het bronnenpaneel (onderscheid "wet" vs. "uitleg"). Beide OFL-licentie, self-hosted (geen Google Fonts-CDN, voor privacy) |
 | **Iconen** | Lucide (ISC-licentie) |
 | **Componenten** | shadcn-svelte (bits-ui) + Tailwind als basis. De vraag staat in een donkere bubbel rechts, het antwoord links naast het §-logo. Artikelverwijzingen zijn pill-chips die de bron in het bronnenpaneel openen |

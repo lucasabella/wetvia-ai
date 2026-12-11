@@ -84,7 +84,7 @@
 </script>
 
 <div
-  class="flex h-dvh flex-col overflow-hidden bg-background p-2.5 text-foreground md:grid md:grid-cols-[18rem_minmax(0,1fr)_21rem] md:gap-3.5 md:p-3.5 xl:grid-cols-[18.5rem_minmax(0,1fr)_25rem]"
+  class="flex h-dvh flex-col overflow-hidden bg-background p-2.5 text-foreground md:grid md:grid-cols-[15rem_minmax(0,1fr)_19rem] md:gap-2.5 md:p-2.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_23rem] 2xl:gap-3.5 2xl:p-3.5"
 >
   <a
     href="#inhoud"
@@ -94,7 +94,7 @@
   </a>
 
   <aside
-    class="hidden min-h-0 flex-col rounded-card bg-card px-3 py-4 shadow-lift ring-1 ring-hair ring-inset md:flex"
+    class="hidden min-h-0 flex-col rounded-card bg-card px-2.5 py-3 shadow-lift ring-1 ring-hair ring-inset md:flex"
     aria-label="Zijbalk"
   >
     <LeftColumn {chat} {history} />
@@ -116,7 +116,7 @@
   >
     <h2
       id="bronnen-kop"
-      class="shrink-0 px-5 pt-5 pb-3 text-base font-extrabold tracking-tight"
+      class="shrink-0 px-4 pt-4 pb-2.5 text-[15px] font-extrabold tracking-tight"
     >
       Bronnen
     </h2>

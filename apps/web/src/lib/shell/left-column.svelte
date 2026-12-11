@@ -23,13 +23,13 @@
   const historyHeadingId = $derived(`${idPrefix}geschiedenis-kop`);
 </script>
 
-<div class="flex h-full min-h-0 flex-col gap-4">
+<div class="flex h-full min-h-0 flex-col gap-3">
   {#if showBrand}
     <a
       href={resolve("/")}
-      class="flex items-center gap-2.5 rounded-xl px-2 text-base font-extrabold tracking-tight text-primary"
+      class="flex items-center gap-2 rounded-xl px-2 text-[15px] font-extrabold tracking-tight text-primary"
     >
-      <WetviaLogo size={28} />
+      <WetviaLogo size={26} />
       <span class="text-foreground">Wetvia</span>
     </a>
   {/if}

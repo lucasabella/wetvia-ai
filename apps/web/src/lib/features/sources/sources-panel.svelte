@@ -40,7 +40,7 @@
 </script>
 
 <div
-  class="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 pb-3"
+  class="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 pb-2.5"
   role="region"
   aria-labelledby={labelledBy}
 >
@@ -62,7 +62,7 @@
         tabindex="-1"
         aria-current={selected ? "true" : undefined}
         aria-labelledby={`${idPrefix}bron-kop-${source.chunk_id}`}
-        class={`space-y-2.5 rounded-panel p-3.5 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        class={`space-y-2 rounded-panel p-3 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           selected
             ? "bg-card shadow-[inset_0_0_0_1.5px_var(--ring)]"
             : "bg-foreground/4"
@@ -76,7 +76,7 @@
               >{source.metadata.regeling_titel}</span
             >
             <span
-              class="mt-0.5 block text-[17px] leading-tight font-extrabold tracking-tight"
+              class="mt-0.5 block text-base leading-tight font-extrabold tracking-tight"
             >
               Artikel {source.metadata.artikel}
             </span>
@@ -98,7 +98,7 @@
         {/if}
 
         <blockquote
-          class="max-h-56 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.25rem),transparent)] pb-5 font-serif text-[14px] leading-[1.6] whitespace-pre-wrap"
+          class="max-h-48 overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.25rem),transparent)] pb-5 font-serif text-[13.5px] leading-[1.55] whitespace-pre-wrap"
         >
           {source.tekst}
         </blockquote>

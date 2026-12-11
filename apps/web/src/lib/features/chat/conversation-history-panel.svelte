@@ -76,11 +76,11 @@
   <button
     type="button"
     bind:this={newConversationButton}
-    class="flex min-h-11 items-center gap-3 rounded-2xl bg-accent px-3 text-left text-sm font-bold text-accent-strong transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:bg-primary/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:opacity-50"
+    class="flex min-h-10 items-center gap-2.5 rounded-[14px] bg-accent px-3 text-left text-sm font-bold text-accent-strong transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:bg-primary/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:opacity-50"
     onclick={startNewConversation}
     disabled={!history.ready}
   >
-    <PlusIcon class="size-[18px]" aria-hidden="true" />
+    <PlusIcon class="size-4" aria-hidden="true" />
     Nieuw gesprek
   </button>
 
@@ -166,7 +166,7 @@
                   <button
                     type="button"
                     id={`${idFor(conversation.id)}-select`}
-                    class="block w-full truncate rounded-xl px-3 py-2 text-left text-[13.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                    class="block w-full truncate rounded-xl px-3 py-1.5 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                     aria-current={active ? "page" : undefined}
                     onclick={() => void selectConversation(conversation.id)}
                   >

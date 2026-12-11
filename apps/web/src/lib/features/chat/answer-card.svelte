@@ -39,7 +39,7 @@
 
 {#if turn.answer}
   <section
-    class={`space-y-4 text-[15.5px] leading-[1.6] ${frame}`}
+    class={`space-y-3.5 text-[15px] leading-[1.55] ${frame}`}
     aria-label={turn.answer.status === "onzeker"
       ? "Onzeker antwoord"
       : turn.answer.status === "buiten_scope"

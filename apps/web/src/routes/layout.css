@@ -125,8 +125,8 @@
   --color-accent-strong: var(--accent-strong);
   --shadow-lift: var(--lift);
   --shadow-lift-strong: var(--lift-strong);
-  --radius-card: 1.625rem;
-  --radius-panel: 1.125rem;
+  --radius-card: 1.375rem;
+  --radius-panel: 1rem;
   --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
