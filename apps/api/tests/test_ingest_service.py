@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy.dialects.postgresql import dialect
 
 from nl_wetten_ingest import BwbSRUClient, Toestand, classify, parse_bwb_xml
-from wetvia.ingest import MVP_BWB_IDS, IngestReport, IngestService
+from wetvia.ingest import KERN_BWB_IDS, MVP_BWB_IDS, IngestReport, IngestService
 
 _ROOT = Path(__file__).resolve().parents[3]
 _SRU_FIXTURES = _ROOT / "packages/nl-wetten-ingest/tests/fixtures"
@@ -116,6 +116,12 @@ class _FakeSessionFactory:
 
     def __call__(self) -> _SessionContext:
         return _SessionContext(self.session)
+
+
+def test_kern_preset_extends_mvp_without_duplicates() -> None:
+    assert KERN_BWB_IDS[: len(MVP_BWB_IDS)] == MVP_BWB_IDS
+    assert len(KERN_BWB_IDS) == len(set(KERN_BWB_IDS)) == 61
+    assert all(re.fullmatch(r"BWBR\d{7}", bwb_id) for bwb_id in KERN_BWB_IDS)
 
 
 def test_mvp_preset_matches_the_verified_seven_regulations() -> None:
