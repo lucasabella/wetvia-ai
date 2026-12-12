@@ -19,6 +19,7 @@ _INSTRUCTIONS: dict[Task, str] = {
         "Beschrijf de behandeling van het gekozen stuk op basis van de dossiergegevens D. "
         "Verwijs per punt naar de volledige D-regel en waar relevant ook naar de K-tekst. "
         "Benoem in elk punt de volledige kst-identificatie van het gekozen stuk. "
+        "Neem datums en wetsidentificaties letterlijk over uit de aangehaalde D-regels. "
         "Laat stemmingen en uitslagen weg. Wetvia toont die apart uit de besluitregistratie. "
         "Een debatregistratie bevat geen uitspraken."
     ),
@@ -97,6 +98,13 @@ def _passages(body: str, question: str, count: int) -> list[str]:
     return [windows[i] for i in [0, *sorted(best)]]
 
 
+_DOSSIER_REFERENCE = re.compile(
+    r"\b(?:kst-\d+-\d+|bwbr\d+|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}"
+    r"|\d{1,2}\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|september|"
+    r"oktober|november|december)\s+\d{4})\b"
+)
+
+
 def _valid(point: Finding, sources: dict[str, ResearchSource], task: Task) -> bool:
     evidence = []
     kinds = set()
@@ -113,11 +121,10 @@ def _valid(point: Finding, sources: dict[str, ResearchSource], task: Task) -> bo
             evidence.append(source.titel)
     if task == "dossier":
         records = [ref.citaat for ref in point.bewijs if ref.label.startswith("D")]
-        identifiers = set(re.findall(r"\bkst-\d+-\d+\b", point.tekst.casefold()))
+        references = set(_DOSSIER_REFERENCE.findall(point.tekst.casefold()))
         selected = sources["K1"].titel.split(" · ")[0]
-        if selected not in identifiers or not identifiers <= set(
-            re.findall(r"\bkst-\d+-\d+\b", " ".join(records))
-        ):
+        cited = set(_DOSSIER_REFERENCE.findall(" ".join(records).casefold()))
+        if selected not in references or not references <= cited:
             return False
         # Decisions are rendered from the case record, never assigned by the model.
         if any(" · uitslag Tweede Kamer · " in line for line in records) or re.search(

@@ -283,3 +283,34 @@ def test_dossier_analysis_only_accepts_complete_selected_records_and_renders_vot
         assert "Aangenomen" not in provider.calls[-1][0][-1]["content"]
     with pytest.raises(ValueError):
         asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "dossier"))
+
+
+@pytest.mark.parametrize(
+    ("text", "accepted"),
+    [
+        ("kst-36571-2 verwijst naar BWBR0004627 op 2026-12-01.", True),
+        ("kst-36571-2 verwijst naar BWBR0004627 op 2035-01-01.", False),
+        ("kst-36571-2 verwijst naar BWBR0004627 op 01-01-2035.", False),
+        ("kst-36571-2 verwijst naar BWBR0004627 op 1 januari 2035.", False),
+        ("kst-36571-2 verwijst naar BWBR0041297.", False),
+    ],
+)
+def test_dossier_checks_dates_and_law_ids_against_the_cited_record(text, accepted):
+    pub = PAPER.publication
+    graph = Dossier(
+        "36571",
+        "Test",
+        pub.identifier,
+        DAY,
+        [
+            DossierNode(pub.identifier, "voorstel", pub.kind, DAY, pub.url, ""),
+            DossierNode("BWBR0004627", "wet", "BWBR0004627", None, pub.url, ""),
+        ],
+        [DossierEdge(pub.identifier, "BWBR0004627", "verwijst naar", pub.url)],
+        [],
+    )
+    line = "kst-36571-2 · verwijst naar · wet · BWBR0004627 · 2026-12-01"
+    provider = FakeProvider([reply(("D1", line), text=text)])
+    pipeline = ResearchPipeline(FakeRetriever(), provider, 0.01)
+    result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "dossier", graph=graph))
+    assert bool(result.punten) is accepted
