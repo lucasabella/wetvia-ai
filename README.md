@@ -20,9 +20,9 @@ Open de lokale URL die Vite toont. Voor de demo heb je geen account, database of
 
 ### Stel een vraag
 
-Klik op **Stel een vraag**. Probeer *Wat zei Beckerman over de huurverhoging?* en klik op [1] bij het antwoord. Je ziet de spreker, fractie, datum, tijd en een link naar het officiële verslag. Kies daarna een andere fractie om te zien wat het filter uitsluit.
+Klik op **Stel een vraag**. Probeer *Wat zei Beckerman over de huurverhoging?* en klik op [1] bij het antwoord. Je ziet de spreker, fractie, datum, tijd en een link naar het officiële verslag. Sluit de bron en kies via **Filters** een andere fractie. Stel de vraag opnieuw om te zien wat het filter uitsluit. Met Ctrl+K of ⌘K zoek je een eerder gesprek op titel.
 
-![Kamerchat met een citaat van Beckerman en het bijbehorende verslag](docs/media/kamerchat.webp)
+![Kamerchat met het vraagveld en drie voorbeeldvragen](docs/media/kamerchat-start.webp)
 
 De demo zoekt per vraag op woorden in 18 fragmenten uit [twee vergaderverslagen](kamerchat/apps/api/tests/fixtures/README.md). Gesprekken en beoordelingen blijven in je browser. Met `python scripts/kamerchat_sample.py` maak je de selectie opnieuw uit de XML-bestanden.
 
@@ -30,7 +30,7 @@ De [Kamerchat-interface](kamerchat/apps/web/src/lib/Kamerchat.svelte) is dezelfd
 
 ### Huurdossier 36 195
 
-Klik op **Wetvia** om terug te gaan en open **Huurdossier**.
+Kies in de zijbalk **Terug naar Wetvia** en open **Huurdossier**.
 
 1. Kies **Mag ik nog een tijdelijk huurcontract krijgen?** Klik op een nummer om de bijbehorende passage en de officiële publicatie te bekijken.
 2. Open **Tijdlijn** en kies **Overgangsrecht**. De datum waarop het contract is gesloten maakt verschil.

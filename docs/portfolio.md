@@ -6,7 +6,7 @@ When a tenant asks whether a temporary lease can expire, the signing date matter
 
 ## From a question to a speaker
 
-The illustrated front page explains the pipeline. Choose **Stel een vraag** and try *Wat zei Beckerman over de huurverhoging?* Open the citation to see the speaker, party, timestamp and official transcript. Follow **Wetvia** back to **Huurdossier** for the separate question of what the law requires.
+The illustrated front page explains the pipeline. Choose **Stel een vraag** and try *Wat zei Beckerman over de huurverhoging?* Open the citation to see the speaker, party, timestamp and official transcript. Select **Terug naar Wetvia** in the sidebar and open **Huurdossier** for the separate question of what the law requires.
 
 ![A question in Kamerchat with its source open](media/kamerchat.webp)
 

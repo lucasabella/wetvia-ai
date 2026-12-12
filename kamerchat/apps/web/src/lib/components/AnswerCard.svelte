@@ -8,6 +8,7 @@
 	 * suggestie. Duim omhoog/omlaag hoort bij elk antwoord.
 	 */
 	import { demo } from '../api/client';
+	import Icon from './Icon.svelte';
 	import CitationChip from './CitationChip.svelte';
 	import { formatteerAantal, formatteerDatum, sprekerLabel } from '../format';
 	import { bronNummers, uniekeBronnen } from '../sources';
@@ -72,31 +73,37 @@
 	</svg>
 {/snippet}
 
-<article aria-labelledby={kopId} class="rounded-lg border border-line bg-surface">
-	<header class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-		<div class="flex flex-wrap items-center gap-2">
-			<span
-				class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2 py-0.5 text-[0.7rem] font-medium uppercase tracking-wide text-muted"
-				>{statusTekst}</span
-			>
-			<h3 id={kopId} tabindex="-1" class="text-sm font-semibold">
-				{beantwoord ? 'Antwoord' : 'Geen onderbouwd antwoord'}
-			</h3>
-		</div>
-		{#if bronnen.length > 0}
-			<p class="text-xs text-muted">bronnen: {formatteerAantal(bronnen.length)}</p>
-		{/if}
+<article aria-labelledby={kopId}>
+	<header>
+		<span class="mark"><Icon name="chamber" size={17} /></span>
+		<h3 id={kopId} tabindex="-1">Kamerchat</h3>
+		<span class="status">{statusTekst}</span>
 	</header>
-
-	<div class="p-3">
-		<p class="text-[0.95rem] leading-relaxed text-ink">{answer.samenvatting}</p>
-
+	<div>
+		{#if !demo || !beantwoord}
+			<p class="text-[16px] leading-relaxed text-ink">{answer.samenvatting}</p>
+		{/if}
 		{#if beantwoord}
 			{#if answer.punten.length > 0}
-				<ul class="mt-3 space-y-2">
+				<ul class="mt-3 space-y-5">
 					{#each answer.punten as punt, puntIndex (puntIndex)}
-						<li class="text-[0.95rem] leading-relaxed">
-							{punt.tekst}
+						{@const source = demo
+							? bronnen.find((b) => b.chunk_id === punt.bron_ids[0])
+							: undefined}
+						<li class="text-[16px] leading-relaxed">
+							{#if source}
+								<p class="byline">
+									<strong
+										>{sprekerLabel(
+											source.metadata.spreker_naam,
+											source.metadata.spreker_fractie
+										)}</strong
+									><span>{formatteerDatum(source.metadata.datum)}</span>
+								</p>
+								“{source.tekst}”
+							{:else}
+								{punt.tekst}
+							{/if}
 							{#if punt.bron_ids.length > 0}
 								<span class="ml-1 inline-flex flex-wrap items-baseline gap-1">
 									{#each punt.bron_ids as bronId (bronId)}
@@ -117,14 +124,14 @@
 				</ul>
 			{/if}
 		{:else}
-			<p class="mt-2 text-sm text-muted">
-				{answer.status === 'onzeker'
-					? 'De zoekopdracht leverde geen onderbouwd antwoord op.'
-					: 'Deze vraag valt buiten de geïndexeerde verslagen van de Tweede Kamer.'}
-				{#if bronnen.length > 0}
-					Bedoelde je een van de fragmenten hieronder?
-				{/if}
-			</p>
+			{#if !demo}<p class="mt-2 text-sm text-muted">
+					{answer.status === 'onzeker'
+						? 'De zoekopdracht leverde geen onderbouwd antwoord op.'
+						: 'Deze vraag valt buiten de geïndexeerde verslagen van de Tweede Kamer.'}
+					{#if bronnen.length > 0}
+						Bedoelde je een van de fragmenten hieronder?
+					{/if}
+				</p>{/if}
 			{#if bronnen.length > 0}
 				<h4 class="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
 					Gevonden fragmenten
@@ -189,45 +196,102 @@
 				</ul>
 			</details>
 		{/if}
-
+	</div>
+	<div class="response-tools">
 		{#if bronnen.length > 0}
-			<button
-				type="button"
-				class="mt-3 rounded-md border border-line-strong px-2 py-1 text-xs font-medium hover:bg-surface-3"
-				onclick={() => ontoonbronnen(turn.id)}
-			>
-				Bekijk {bronnen.length === 1 ? 'de bron' : formatteerAantal(bronnen.length) + ' bronnen'}
-				<span aria-hidden="true">↓</span>
+			<button class="view" onclick={() => ontoonbronnen(turn.id)}>
+				<Icon name="book" size={16} />Bekijk {bronnen.length === 1
+					? 'de bron'
+					: formatteerAantal(bronnen.length) + ' bronnen'}
 			</button>
 		{/if}
-	</div>
-
-	<div class="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2">
-		<span class="text-xs text-muted">Was dit antwoord nuttig?</span>
-		<button
-			type="button"
-			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score === 1
-				? 'border-ink bg-ink text-white'
-				: 'border-line-strong hover:bg-surface-3'}"
-			aria-pressed={turn.score === 1}
-			onclick={() => onfeedback(turn.id, 1)}
+		{#each [1, -1] as score (score)}
+			{@const label = score === 1 ? 'Nuttig' : 'Niet nuttig'}
+			<button
+				title={label}
+				aria-label={label}
+				aria-pressed={turn.score === score}
+				onclick={() => onfeedback(turn.id, score === 1 ? 1 : -1)}
+				>{@render duim(score === -1)}</button
+			>
+		{/each}
+		<span role="status"
+			>{#if turn.score !== null}Bedankt voor je feedback.{/if}</span
 		>
-			{@render duim(false)}
-			Nuttig
-		</button>
-		<button
-			type="button"
-			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score === -1
-				? 'border-ink bg-ink text-white'
-				: 'border-line-strong hover:bg-surface-3'}"
-			aria-pressed={turn.score === -1}
-			onclick={() => onfeedback(turn.id, -1)}
-		>
-			{@render duim(true)}
-			Niet nuttig
-		</button>
-		<span class="text-xs text-muted" role="status">
-			{#if turn.score !== null}Bedankt voor je feedback.{/if}
-		</span>
 	</div>
 </article>
+
+<style>
+	header,
+	.mark,
+	.byline,
+	.response-tools,
+	button {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+	}
+	header {
+		margin-bottom: 15px;
+	}
+	.mark {
+		border-radius: 8px;
+		background: var(--pine);
+		color: white;
+		width: 28px;
+		height: 28px;
+		justify-content: center;
+	}
+	h3 {
+		font-size: 15px;
+		font-weight: 600;
+		letter-spacing: -0.03em;
+	}
+	.status,
+	.byline span,
+	.response-tools span {
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.status {
+		border-left: 1px solid var(--rule-chat);
+		padding-left: 10px;
+	}
+	.byline {
+		font-size: 14px;
+		flex-wrap: wrap;
+		margin-bottom: 6px;
+		color: var(--pine);
+		gap: 4px 12px;
+	}
+	.byline strong {
+		font-weight: 600;
+	}
+	.response-tools {
+		flex-wrap: wrap;
+		margin-top: 16px;
+		gap: 4px;
+	}
+	button {
+		justify-content: center;
+		min-height: 34px;
+		min-width: 34px;
+		border-radius: 9px;
+		color: #62726a;
+	}
+	button:hover,
+	button[aria-pressed='true'] {
+		color: var(--pine);
+		background: #e5efea;
+	}
+	.view {
+		font-size: 13px;
+		font-weight: 500;
+		gap: 8px;
+		padding: 0 12px;
+		border: 1px solid #d8e3dc;
+		color: var(--pine);
+		margin-right: 5px;
+		border-radius: 25px;
+	}
+</style>

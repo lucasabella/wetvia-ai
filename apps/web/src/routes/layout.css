@@ -178,15 +178,3 @@
   --color-danger: #9b1c1c;
   --color-warning: #7a4b00;
 }
-.kamer {
-  color-scheme: light;
-  --muted: #55524e;
-  color: var(--color-ink);
-  background: var(--color-surface-2);
-}
-.kamer button {
-  cursor: pointer;
-}
-.kamer button:disabled {
-  cursor: default;
-}

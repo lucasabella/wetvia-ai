@@ -40,27 +40,13 @@
 
 	const domId = $derived(`bron-${antwoordId}-${bron.chunk_id}`);
 	const titelId = $derived(`${domId}-titel`);
-
-	let kaart = $state<HTMLElement | null>(null);
-
-	$effect(() => {
-		if (!actief) return;
-		const element = kaart;
-		if (element === null) return;
-		const rustig =
-			typeof globalThis.matchMedia === 'function' &&
-			globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		element.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' });
-		element.focus({ preventScroll: true });
-	});
 </script>
 
 <article
 	id={domId}
-	bind:this={kaart}
 	tabindex="-1"
 	aria-labelledby={titelId}
-	class="scroll-mt-4 rounded-lg border bg-surface p-3 transition-colors {actief
+	class="scroll-mt-20 rounded-xl border bg-surface p-4 transition-colors {actief
 		? 'border-ink ring-2 ring-ink/15'
 		: 'border-line'}"
 >
@@ -108,7 +94,7 @@
 		<figcaption class="text-[0.7rem] uppercase tracking-wide text-muted">
 			{citaat === undefined ? 'Passage uit het verslag' : 'Letterlijk citaat'}
 		</figcaption>
-		<blockquote class="mt-1 font-serif text-sm leading-relaxed text-ink">{zichtbaar}</blockquote>
+		<blockquote class="mt-2 font-serif text-base leading-relaxed text-ink">{zichtbaar}</blockquote>
 		{#if isLang}
 			<button
 				type="button"
@@ -144,9 +130,7 @@
 				target="_blank"
 				rel="external noopener noreferrer"
 				class="text-xs font-medium text-ink underline underline-offset-2 hover:no-underline"
-				>Open officieel verslag <span aria-hidden="true">↗</span><span class="sr-only">
-					(opent in een nieuw tabblad)</span
-				></a
+				>Open officieel verslag<span class="sr-only"> (opent in een nieuw tabblad)</span></a
 			>
 		{:else}
 			<p class="text-xs text-muted">Geen link naar het officiële verslag beschikbaar.</p>

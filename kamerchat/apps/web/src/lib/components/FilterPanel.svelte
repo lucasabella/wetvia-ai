@@ -140,9 +140,9 @@
 	}
 </script>
 
-<section aria-labelledby="filters-kop" class="rounded-lg border border-line bg-surface">
+<section aria-labelledby="filters-kop" class="bg-surface">
 	<div class="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-		<h2 id="filters-kop" class="text-sm font-semibold">Filters</h2>
+		<h2 id="filters-kop" class="text-lg font-semibold">Filters</h2>
 		<button
 			type="button"
 			class="text-xs text-ink underline underline-offset-2 hover:no-underline disabled:text-muted disabled:no-underline"
@@ -154,9 +154,7 @@
 	</div>
 
 	<div class="space-y-3 p-3">
-		<p class="text-xs text-muted">
-			Beperk de zoekruimte. Zonder filters doorzoekt Kamerchat alle geïndexeerde verslagen.
-		</p>
+		<p class="text-xs text-muted">Kies de periode, fractie of spreker voor je vragen.</p>
 
 		<fieldset>
 			<legend class="text-xs font-semibold uppercase tracking-wide text-muted">Periode</legend>
@@ -166,7 +164,7 @@
 					<input
 						id="filter-van"
 						type="date"
-						class="mt-0.5 w-full rounded-md border border-line-strong bg-surface px-2 py-1 text-sm"
+						class="mt-0.5 w-full rounded-md border border-line-strong bg-surface px-2 py-2 text-sm"
 						value={filters.van ?? ''}
 						max={filters.tot}
 						oninput={(event) => onzet('van', event.currentTarget.value)}
@@ -177,7 +175,7 @@
 					<input
 						id="filter-tot"
 						type="date"
-						class="mt-0.5 w-full rounded-md border border-line-strong bg-surface px-2 py-1 text-sm"
+						class="mt-0.5 w-full rounded-md border border-line-strong bg-surface px-2 py-2 text-sm"
 						value={filters.tot ?? ''}
 						min={filters.van}
 						oninput={(event) => onzet('tot', event.currentTarget.value)}
@@ -198,7 +196,7 @@
 				type="text"
 				list="fractie-opties"
 				autocomplete="off"
-				class="mt-1 w-full rounded-md border border-line-strong bg-surface px-2 py-1 text-sm placeholder:text-muted"
+				class="mt-1 min-w-0 w-full rounded-md border border-line-strong bg-surface px-2 py-2 text-sm placeholder:text-muted"
 				placeholder="Bijv. PVV of D66"
 				value={filters.fractie ?? ''}
 				aria-describedby="filter-fractie-hint"
@@ -226,7 +224,7 @@
 				aria-controls="spreker-suggesties"
 				aria-activedescendant={actieveIndex >= 0 ? `spreker-suggestie-${actieveIndex}` : undefined}
 				aria-describedby="filter-spreker-hint"
-				class="mt-1 w-full rounded-md border border-line-strong bg-surface px-2 py-1 text-sm placeholder:text-muted"
+				class="mt-1 min-w-0 w-full rounded-md border border-line-strong bg-surface px-2 py-2 text-sm placeholder:text-muted"
 				placeholder="Naam van een spreker"
 				value={filters.spreker ?? ''}
 				onfocus={() => (suggestiesOpen = true)}
@@ -241,9 +239,7 @@
 			</p>
 
 			{#if toonLijst}
-				<div
-					class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-surface shadow-lg"
-				>
+				<div class="mt-1 max-h-40 w-full overflow-y-auto rounded-md border border-line bg-surface">
 					{#if suggestiesBezig}
 						<p class="px-2 py-1 text-xs text-muted" role="status">Bezig met zoeken…</p>
 					{/if}

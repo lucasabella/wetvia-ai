@@ -1,9 +1,6 @@
 <script lang="ts">
-	/**
-	 * Bronnenpaneel. Op desktop de rechterkolom; op mobiel een uitschuifbare
-	 * sheet onder het antwoord. De kaarten zijn dezelfde objecten als de
-	 * citaatchips: klik op `[2]` en de juiste passage staat open.
-	 */
+	import Icon from './Icon.svelte';
+	import { tick } from 'svelte';
 	import SourceCard from './SourceCard.svelte';
 	import { formatteerAantal } from '../format';
 	import { citatenPerBron, uniekeBronnen } from '../sources';
@@ -22,73 +19,86 @@
 	const citaten = $derived.by(() =>
 		antwoord === null ? new Map<string, string>() : citatenPerBron(antwoord.answer)
 	);
+
+	let panel: HTMLDialogElement;
+	$effect(() => {
+		if (open) {
+			panel.showModal();
+			const id = actieveBronId;
+			panel.scrollTop = 0;
+			if (id)
+				void tick().then(() => {
+					const card = document.getElementById('bron-' + antwoord?.id + '-' + id);
+					card?.focus({ preventScroll: true });
+					card?.scrollIntoView({ block: 'start' });
+				});
+		} else panel.close();
+	});
 </script>
 
-{#if open}
-	<button
-		type="button"
-		aria-label="Bronnen sluiten"
-		class="fixed inset-0 z-30 bg-ink/25 lg:hidden"
-		onclick={() => onklap(false)}
-	></button>
-{/if}
-
-<section
+<dialog
+	bind:this={panel}
+	closedby="any"
 	aria-labelledby="bronnen-kop"
-	class="scroll-mt-4 rounded-lg border border-line bg-surface {open
-		? 'fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col shadow-2xl'
-		: ''} lg:static lg:z-auto lg:flex lg:h-full lg:max-h-none lg:min-h-0 lg:flex-col lg:shadow-none"
+	onclose={() => onklap(false)}
 >
-	<div class="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-		<h2 id="bronnen-kop" class="text-sm font-semibold">
-			Bronnen
-			{#if bronnen.length > 0}
-				<span class="font-normal text-muted">({formatteerAantal(bronnen.length)})</span>
-			{/if}
-		</h2>
-		<button
-			type="button"
-			class="rounded-md border border-line-strong px-2 py-1 text-xs font-medium text-ink hover:bg-surface-3 lg:hidden"
-			aria-expanded={open}
-			aria-controls="bronnen-inhoud"
-			onclick={() => onklap(!open)}
+	<header>
+		<h2 id="bronnen-kop">Bronnen ({formatteerAantal(bronnen.length)})</h2>
+		<button aria-label="Bronnen sluiten" onclick={() => panel.close()}
+			><Icon name="close" size={21} /></button
 		>
-			{open ? 'Sluiten' : 'Tonen'}
-		</button>
-	</div>
+	</header>
+	{#if open && antwoord}
+		<ul class="space-y-4 p-5">
+			{#each bronnen as bron, index (bron.chunk_id)}
+				<li>
+					<SourceCard
+						{bron}
+						nummer={index + 1}
+						antwoordId={antwoord.id}
+						citaat={citaten.get(bron.chunk_id)}
+						actief={bron.chunk_id === actieveBronId}
+					/>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</dialog>
 
-	<div
-		id="bronnen-inhoud"
-		class="min-h-0 flex-1 overflow-y-auto p-3 {open ? 'block' : 'hidden'} lg:block"
-	>
-		{#if antwoord === null}
-			<p class="text-sm text-muted">
-				Stel een vraag. De bronnen van het antwoord verschijnen hier: spreker, fractie, datum, tijd,
-				vergadering en de letterlijke passage.
-			</p>
-		{:else if bronnen.length === 0}
-			<p class="text-sm text-muted">
-				Dit antwoord heeft geen bronfragmenten. Dat betekent dat de vraag waarschijnlijk buiten de
-				geïndexeerde verslagen valt.
-			</p>
-		{:else}
-			<p class="mb-3 text-xs text-muted">
-				De nummers horen bij de citaatchips in het antwoord. Elke passage komt letterlijk uit het
-				verslag van de vergadering.
-			</p>
-			<ul class="space-y-3">
-				{#each bronnen as bron, index (bron.chunk_id)}
-					<li>
-						<SourceCard
-							{bron}
-							nummer={index + 1}
-							antwoordId={antwoord.id}
-							citaat={citaten.get(bron.chunk_id)}
-							actief={bron.chunk_id === actieveBronId}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
-</section>
+<style>
+	dialog {
+		margin: 0 0 0 auto;
+		width: min(460px, 100%);
+		height: 100dvh;
+		max-height: none;
+		max-width: none;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 18px;
+		font-weight: 600;
+		position: sticky;
+		top: 0;
+		background: #fff;
+		border-bottom: 1px solid var(--rule-chat);
+		padding: 16px 21px;
+	}
+	button {
+		padding: 6px;
+		border-radius: 8px;
+	}
+	button:hover {
+		background: var(--soft);
+	}
+	@media (max-width: 650px) {
+		dialog {
+			height: 83dvh;
+			margin-top: auto;
+			border-radius: 20px 20px 0 0;
+		}
+	}
+</style>

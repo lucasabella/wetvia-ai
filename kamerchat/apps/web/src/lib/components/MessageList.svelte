@@ -6,7 +6,7 @@
 	 * voorgelezen zonder de focus uit het invoerveld te trekken. De laadindicator
 	 * is een tekstregel met `role="status"`, geen typewriter-effect.
 	 */
-	import { demo } from '../api/client';
+
 	import AnswerCard from './AnswerCard.svelte';
 	import type { Turn } from '../stores/chat.svelte';
 	import type { FeedbackScore } from '../types';
@@ -16,7 +16,7 @@
 		actieveBronId: string | null;
 		lopend: boolean;
 		fout: string | null;
-		voorbeelden: string[];
+
 		onbron: (antwoordId: string, bronId: string) => void;
 		ontoonbronnen: (antwoordId: string) => void;
 		onvervolgvraag: (vraag: string) => void;
@@ -29,7 +29,7 @@
 		actieveBronId,
 		lopend,
 		fout,
-		voorbeelden,
+
 		onbron,
 		ontoonbronnen,
 		onvervolgvraag,
@@ -39,45 +39,18 @@
 </script>
 
 <div class="space-y-3">
-	{#if turns.length === 0}
-		<div class="rounded-lg border border-dashed border-line-strong bg-surface p-4">
-			<h2 class="text-base font-semibold">Wat is er in de Tweede Kamer gezegd?</h2>
-			<p class="mt-1 max-w-prose text-sm leading-relaxed text-muted">
-				Stel een vraag over een debat, een spreker of een standpunt. Elk antwoord noemt de spreker,
-				de fractie, de datum en het tijdstip, met een link naar het officiële verslag. Is er geen
-				betrouwbaar antwoord, dan zegt Kamerchat dat.
-			</p>
-			<h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Voorbeeldvragen</h3>
-			<ul class="mt-2 space-y-1">
-				{#each voorbeelden as vraag (vraag)}
-					<li>
-						<button
-							type="button"
-							class="w-full rounded-md border border-line px-2 py-1 text-left text-sm hover:bg-surface-3"
-							onclick={() => onvervolgvraag(vraag)}
-						>
-							{vraag}
-						</button>
-					</li>
-				{/each}
-			</ul>
-			<p class="mt-2 text-xs text-muted">
-				{#if demo}
-					Klik op een vraag of typ zelf een onderwerp, zoals Oekraïne.
-				{:else}
-					Of een voorbeeldvraag antwoord oplevert, hangt af van wat er op dit moment geïndexeerd is.
-				{/if}
-			</p>
-		</div>
-	{/if}
-
-	<ol class="space-y-4" aria-live="polite" aria-relevant="additions text" aria-label="Gesprek">
+	<ol
+		class="relative space-y-7"
+		aria-live="polite"
+		aria-relevant="additions text"
+		aria-label="Gesprek"
+	>
 		{#each turns as turn (turn.id)}
 			<li>
 				{#if turn.role === 'user'}
-					<div class="ml-auto max-w-[85%] rounded-lg rounded-br-sm bg-ink px-3 py-2 text-white">
+					<div class="ml-auto w-fit max-w-[90%] rounded-3xl bg-surface-3 px-5 py-3 text-ink">
 						<p class="sr-only">Jij vroeg:</p>
-						<p class="whitespace-pre-line text-sm leading-relaxed">{turn.content}</p>
+						<p class="whitespace-pre-line text-[15px] leading-relaxed">{turn.content}</p>
 					</div>
 				{:else}
 					<AnswerCard
