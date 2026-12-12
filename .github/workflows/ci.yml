@@ -134,6 +134,9 @@ jobs:
       - name: Vitest
         run: pnpm test
 
+      - name: Build dossier
+        run: pnpm --filter @wetvia/web build
+
   eval:
     name: eval
     runs-on: ubuntu-latest
