@@ -5,8 +5,8 @@
 	 * een fout tonen we alleen dat de status onbekend is.
 	 */
 	import { onMount } from 'svelte';
-	import { beschrijfFout, haalHealth } from '$lib/api/client';
-	import type { HealthResponse } from '$lib/types';
+	import { beschrijfFout, haalHealth } from '../api/client';
+	import type { HealthResponse } from '../types';
 
 	let health = $state<HealthResponse | null>(null);
 	let healthFout = $state<string | null>(null);
@@ -37,9 +37,9 @@
 
 <div class="space-y-1">
 	<p class="text-xs leading-relaxed text-muted">
-		Je praat met een AI-systeem. Antwoorden kunnen onvolledig of onjuist zijn. Citaten komen uit
-		het verslag van de vergadering, niet uit de Handelingen; raadpleeg bij twijfel het officiële
-		verslag via de link bij de bron.
+		Je praat met een AI-systeem. Antwoorden kunnen onvolledig of onjuist zijn. Citaten komen uit het
+		verslag van de vergadering, niet uit de Handelingen; raadpleeg bij twijfel het officiële verslag
+		via de link bij de bron.
 	</p>
 
 	{#if health?.status === 'degraded'}

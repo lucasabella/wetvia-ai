@@ -5,9 +5,9 @@
 	 * citaatchips: klik op `[2]` en de juiste passage staat open.
 	 */
 	import SourceCard from './SourceCard.svelte';
-	import { formatteerAantal } from '$lib/format';
-	import { citatenPerBron, uniekeBronnen } from '$lib/sources';
-	import type { AnswerTurn } from '$lib/stores/chat.svelte';
+	import { formatteerAantal } from '../format';
+	import { citatenPerBron, uniekeBronnen } from '../sources';
+	import type { AnswerTurn } from '../stores/chat.svelte';
 
 	interface Props {
 		antwoord: AnswerTurn | null;
@@ -63,18 +63,18 @@
 	>
 		{#if antwoord === null}
 			<p class="text-sm text-muted">
-				Stel een vraag. De bronnen van het antwoord verschijnen hier: spreker, fractie, datum,
-				tijd, vergadering en de letterlijke passage.
+				Stel een vraag. De bronnen van het antwoord verschijnen hier: spreker, fractie, datum, tijd,
+				vergadering en de letterlijke passage.
 			</p>
 		{:else if bronnen.length === 0}
 			<p class="text-sm text-muted">
-				Dit antwoord heeft geen bronfragmenten. Dat betekent dat de vraag waarschijnlijk buiten
-				de geïndexeerde verslagen valt.
+				Dit antwoord heeft geen bronfragmenten. Dat betekent dat de vraag waarschijnlijk buiten de
+				geïndexeerde verslagen valt.
 			</p>
 		{:else}
 			<p class="mb-3 text-xs text-muted">
-				De nummers horen bij de citaatchips in het antwoord. Elke passage komt letterlijk uit
-				het verslag van de vergadering.
+				De nummers horen bij de citaatchips in het antwoord. Elke passage komt letterlijk uit het
+				verslag van de vergadering.
 			</p>
 			<ul class="space-y-3">
 				{#each bronnen as bron, index (bron.chunk_id)}

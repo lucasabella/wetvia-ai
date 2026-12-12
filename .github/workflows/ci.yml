@@ -120,7 +120,9 @@ jobs:
           cache: pnpm
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir kamerchat/apps/web install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm check

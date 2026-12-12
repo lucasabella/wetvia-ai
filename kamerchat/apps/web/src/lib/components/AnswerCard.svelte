@@ -7,11 +7,12 @@
 	 * eerlijke kaart met de tekst uit `samenvatting` en de gevonden bronnen als
 	 * suggestie. Duim omhoog/omlaag hoort bij elk antwoord.
 	 */
+	import { demo } from '../api/client';
 	import CitationChip from './CitationChip.svelte';
-	import { formatteerAantal, formatteerDatum, sprekerLabel } from '$lib/format';
-	import { bronNummers, uniekeBronnen } from '$lib/sources';
-	import type { AnswerTurn } from '$lib/stores/chat.svelte';
-	import type { AnswerStatus, FeedbackScore } from '$lib/types';
+	import { formatteerAantal, formatteerDatum, sprekerLabel } from '../format';
+	import { bronNummers, uniekeBronnen } from '../sources';
+	import type { AnswerTurn } from '../stores/chat.svelte';
+	import type { AnswerStatus, FeedbackScore } from '../types';
 
 	interface Props {
 		turn: AnswerTurn;
@@ -23,15 +24,8 @@
 		onfeedback: (turnId: string, score: FeedbackScore) => void;
 	}
 
-	let {
-		turn,
-		actieveBronId,
-		lopend,
-		onbron,
-		ontoonbronnen,
-		onvervolgvraag,
-		onfeedback
-	}: Props = $props();
+	let { turn, actieveBronId, lopend, onbron, ontoonbronnen, onvervolgvraag, onfeedback }: Props =
+		$props();
 
 	const answer = $derived(turn.answer);
 	const bronnen = $derived.by(() => uniekeBronnen(answer));
@@ -44,7 +38,7 @@
 	function statusLabel(status: AnswerStatus): string {
 		switch (status) {
 			case 'beantwoord':
-				return 'Geverifieerd';
+				return demo ? 'Letterlijk citaat' : 'Geverifieerd';
 			case 'onzeker':
 				return 'Onzeker';
 			case 'buiten_scope':
@@ -79,9 +73,7 @@
 {/snippet}
 
 <article aria-labelledby={kopId} class="rounded-lg border border-line bg-surface">
-	<header
-		class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2"
-	>
+	<header class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
 		<div class="flex flex-wrap items-center gap-2">
 			<span
 				class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2 py-0.5 text-[0.7rem] font-medium uppercase tracking-wide text-muted"
@@ -127,7 +119,7 @@
 		{:else}
 			<p class="mt-2 text-sm text-muted">
 				{answer.status === 'onzeker'
-					? 'De verslagen geven geen betrouwbaar antwoord op deze vraag.'
+					? 'De zoekopdracht leverde geen onderbouwd antwoord op.'
 					: 'Deze vraag valt buiten de geïndexeerde verslagen van de Tweede Kamer.'}
 				{#if bronnen.length > 0}
 					Bedoelde je een van de fragmenten hieronder?
@@ -204,7 +196,7 @@
 				class="mt-3 rounded-md border border-line-strong px-2 py-1 text-xs font-medium hover:bg-surface-3"
 				onclick={() => ontoonbronnen(turn.id)}
 			>
-				Bekijk {formatteerAantal(bronnen.length)} bronnen
+				Bekijk {bronnen.length === 1 ? 'de bron' : formatteerAantal(bronnen.length) + ' bronnen'}
 				<span aria-hidden="true">↓</span>
 			</button>
 		{/if}
@@ -214,8 +206,7 @@
 		<span class="text-xs text-muted">Was dit antwoord nuttig?</span>
 		<button
 			type="button"
-			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score ===
-			1
+			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score === 1
 				? 'border-ink bg-ink text-white'
 				: 'border-line-strong hover:bg-surface-3'}"
 			aria-pressed={turn.score === 1}
@@ -226,8 +217,7 @@
 		</button>
 		<button
 			type="button"
-			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score ===
-			-1
+			class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs {turn.score === -1
 				? 'border-ink bg-ink text-white'
 				: 'border-line-strong hover:bg-surface-3'}"
 			aria-pressed={turn.score === -1}

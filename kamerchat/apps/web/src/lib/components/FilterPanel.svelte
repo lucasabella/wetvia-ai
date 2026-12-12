@@ -6,9 +6,9 @@
 	 * kiezen, Enter bevestigt, Escape sluit. De fractielijst komt uit dezelfde
 	 * endpoint en dient alleen als `datalist`-aanvulling; vrije invoer mag ook.
 	 */
-	import { beschrijfFout, zoekSprekers } from '$lib/api/client';
-	import { formatteerAantal, fractieLabel } from '$lib/format';
-	import type { Filters, SpeakerSuggestion } from '$lib/types';
+	import { beschrijfFout, zoekSprekers } from '../api/client';
+	import { formatteerAantal, fractieLabel } from '../format';
+	import type { Filters, SpeakerSuggestion } from '../types';
 
 	interface Props {
 		filters: Filters;

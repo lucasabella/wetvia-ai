@@ -1,21 +1,36 @@
 # Wetvia
 
-**Hoe controleer je een antwoord over de wet?** Open de passage, kijk welke versie van de wet gold en lees wat de indieners in de Kamer zeiden.
+**Wat zei de Tweede Kamer?** Vraag Kamerchat naar een uitspraak en lees het citaat in het officiële verslag. In het huurdossier zie je hoe je een Kamerdebat naast de uiteindelijke wettekst legt.
 
-[Demo van 51 seconden](docs/media/walkthrough.mp4) · [Engineering case study in English](docs/portfolio.md) · [Officiële bronnen](apps/web/src/lib/dossier/publications.json)
+[Bekijk de rondleiding](docs/media/walkthrough.mp4) · [Engineering case study in English](docs/portfolio.md) · [Officiële bronnen](apps/web/src/lib/dossier/publications.json)
 
-![Wetvia • verken de Wet vaste huurcontracten](docs/media/home.webp)
+![Wetvia met de Amsterdamse grachten en een uitleg over Kamerchat](docs/media/home.webp)
 
-## Probeer dossier 36 195
+## Probeer Wetvia
 
 Met Node 22.12+ en pnpm 10, vanuit de projectmap
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm --dir kamerchat/apps/web install --frozen-lockfile
 pnpm --filter @wetvia/web dev
 ```
 
-Open de lokale URL die Vite toont. Je hebt voor dit dossier geen account, database of modelsleutel nodig.
+Open de lokale URL die Vite toont. Voor de demo heb je geen account, database of modelsleutel nodig.
+
+### Stel een vraag
+
+Klik op **Stel een vraag**. Probeer *Wat zei Beckerman over de huurverhoging?* en klik op [1] bij het antwoord. Je ziet de spreker, fractie, datum, tijd en een link naar het officiële verslag. Kies daarna een andere fractie om te zien wat het filter uitsluit.
+
+![Kamerchat met een citaat van Beckerman en het bijbehorende verslag](docs/media/kamerchat.webp)
+
+De demo zoekt per vraag op woorden in 18 fragmenten uit [twee vergaderverslagen](kamerchat/apps/api/tests/fixtures/README.md). Gesprekken en beoordelingen blijven in je browser. Met `python scripts/kamerchat_sample.py` maak je de selectie opnieuw uit de XML-bestanden.
+
+De [Kamerchat-interface](kamerchat/apps/web/src/lib/Kamerchat.svelte) is dezelfde als in de zelfstandige app. Voor antwoorden van de Kamerchat-server stel je bij het bouwen de publieke basis-URL in, bijvoorbeeld `VITE_KAMERCHAT_API_BASE=http://127.0.0.1:8000 pnpm --filter @wetvia/web dev`. De server moet de webapp via CORS toelaten. De zelfstandige app gebruikt nog steeds `PUBLIC_API_BASE`.
+
+### Huurdossier 36 195
+
+Klik op **Wetvia** om terug te gaan en open **Huurdossier**.
 
 1. Kies **Mag ik nog een tijdelijk huurcontract krijgen?** Klik op een nummer om de bijbehorende passage en de officiële publicatie te bekijken.
 2. Open **Tijdlijn** en kies **Overgangsrecht**. De datum waarop het contract is gesloten maakt verschil.
@@ -65,9 +80,9 @@ uv run --no-sync wetvia embed
 uv run --no-sync uvicorn wetvia.bootstrap:app --port 8008
 ```
 
-Open in een tweede terminal de webapp met `VITE_LOCAL_CHAT=true pnpm --filter @wetvia/web dev`. Kies op de startpagina **Zoek met AI in de wettenbank**. De Vite-proxy werkt alleen tijdens ontwikkeling. De ingest haalt de huidige en eventueel eerstvolgende versie op. Een historische peildatum werkt alleen als die versie in de database staat. Zie [API-documentatie](apps/api/README.md) voor de overige zoekroutes en het hervatten van embeddings.
+Open in een tweede terminal de webapp met `VITE_LOCAL_CHAT=true pnpm --filter @wetvia/web dev`. Kies in het **Huurdossier** voor **Zoek met AI in de wettenbank**. De Vite-proxy werkt alleen tijdens ontwikkeling. De ingest haalt de huidige en eventueel eerstvolgende versie op. Een historische peildatum werkt alleen als die versie in de database staat. Zie [API-documentatie](apps/api/README.md) voor de overige zoekroutes en het hervatten van embeddings.
 
-[Kamerchat](kamerchat/PLAN.md) is de afzonderlijke toepassing voor Tweede Kamer-debatten, met een eigen uv-workspace en lockfile in `kamerchat/`. De samenvoeging van de implementaties staat in [#100](https://github.com/lucasabella/wetvia-ai/issues/100). De Eerste Kamer-passage in het huurcontractendossier is afkomstig uit het [officiële verslag van 7 november 2023](https://www.eerstekamer.nl/verslagdeel/20231107/wet_vaste_huurcontracten_2).
+[Kamerchat](kamerchat/PLAN.md) heeft een eigen API voor Tweede Kamer-debatten, met een eigen uv-workspace en lockfile in `kamerchat/`. De samenvoeging van de implementaties staat in [#100](https://github.com/lucasabella/wetvia-ai/issues/100). De Eerste Kamer-passage in het huurcontractendossier is afkomstig uit het [officiële verslag van 7 november 2023](https://www.eerstekamer.nl/verslagdeel/20231107/wet_vaste_huurcontracten_2).
 
 ## Documentatie
 
@@ -83,7 +98,7 @@ Open in een tweede terminal de webapp met `VITE_LOCAL_CHAT=true pnpm --filter @w
 
 ## Disclaimer
 
-Geen juridisch advies en geen vervanging van een advocaat, jurist of de gemeente. Antwoorden kunnen fouten bevatten. Gegenereerde documenten zijn **concepten** die je zelf moet controleren. Aan de uitkomst van een vergunningcheck kun je geen rechten ontlenen — dat geldt zelfs voor de officiële Vergunningcheck ([ABRvS 22 februari 2023, ECLI:NL:RVS:2023:736](https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RVS:2023:736)). Het bevoegd gezag beslist. Je praat met een AI-systeem (AI-verordening, art. 50).
+Geen juridisch advies en geen vervanging van een advocaat, jurist of de gemeente. Antwoorden kunnen fouten bevatten. Gegenereerde documenten zijn **concepten** die je zelf moet controleren. Aan de uitkomst van een vergunningcheck kun je geen rechten ontlenen — dat geldt zelfs voor de officiële Vergunningcheck ([ABRvS 22 februari 2023, ECLI:NL:RVS:2023:736](https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RVS:2023:736)). Het bevoegd gezag beslist. Bij gebruik van de gekoppelde taalmodellen praat je met een AI-systeem (AI-verordening, art. 50).
 
 ## Licentie
 

@@ -6,7 +6,7 @@
  * dezelfde functies, inclusief het weglaten van dubbele chunks.
  */
 
-import type { Citation, Source, VerifiedAnswer } from '$lib/types';
+import type { Citation, Source, VerifiedAnswer } from './types';
 
 /** Bronnen zonder dubbele `chunk_id`, in de volgorde van het antwoord. */
 export function uniekeBronnen(antwoord: VerifiedAnswer): Source[] {

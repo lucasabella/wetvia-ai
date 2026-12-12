@@ -3,8 +3,8 @@
 	 * Lijst met bewaarde gesprekken. De titel is de eerste vraag; de nieuwste
 	 * staat bovenaan. Gesprekken leven in localStorage, niet op de server.
 	 */
-	import { formatteerDatumKort } from '$lib/format';
-	import type { Gesprek } from '$lib/stores/chat.svelte';
+	import { formatteerDatumKort } from '../format';
+	import type { Gesprek } from '../stores/chat.svelte';
 
 	interface Props {
 		gesprekken: Gesprek[];

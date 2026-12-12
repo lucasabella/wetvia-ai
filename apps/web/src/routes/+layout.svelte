@@ -9,7 +9,8 @@
 
   let { children }: { children: Snippet } = $props();
   const links = [
-    ["/", "Verkennen"],
+    ["/dossier", "Dossier"],
+    ["/kamerchat", "Kamerchat"],
     ["/tijdlijn", "Tijdlijn"],
     ["/bronnen", "Bronnen"],
     ["/benchmark", "Benchmark"],
@@ -21,34 +22,36 @@
   <title>Wetvia · Nederlandse wetgeving verkennen</title>
   <meta
     name="description"
-    content="Onderzoek de Wet vaste huurcontracten aan de hand van officiële publicaties, het Kamerdebat en de wijzigingen per 1 juli 2024."
+    content="Onderzoek de Wet vaste huurcontracten en doorzoek Kamerdebatten met verwijzingen naar officiële publicaties."
   />
 </svelte:head>
-<div class="site">
-  <a href="#inhoud" class="skip">Naar inhoud</a>
-  <header>
-    <div class="wrap bar">
-      <a class="brand" href={resolve("/")}
-        ><img src="/logo.svg" alt="" width="26" height="30" />Wetvia</a
-      >
-      <nav aria-label="Hoofdnavigatie">
-        {#each links as [path, label] (path)}<a
-            href={resolve(path)}
-            aria-current={page.route.id === path ||
-            (page.route.id === "/onderzoek" && path === "/")
-              ? "page"
-              : undefined}>{label}</a
-          >{/each}
-      </nav>
-    </div>
-  </header>
-  <main id="inhoud" class="wrap">{@render children()}</main>
-  <footer>
-    <div class="wrap bar">
-      <span>Dossier 36 195 · Geen juridisch advies</span>
-      <a href={repo} target="_blank" rel="noreferrer"
-        >GitHub <ArrowUpRight size={14} /></a
-      >
-    </div>
-  </footer>
-</div>
+{#if page.route.id === "/" || page.route.id === "/kamerchat"}{@render children()}{:else}
+  <div class="site">
+    <a href="#inhoud" class="skip">Naar inhoud</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href={resolve("/")}
+          ><img src="/logo.svg" alt="" width="26" height="30" />Wetvia</a
+        >
+        <nav aria-label="Hoofdnavigatie">
+          {#each links as [path, label] (path)}<a
+              href={resolve(path)}
+              aria-current={page.route.id === path ||
+              (page.route.id === "/onderzoek" && path === "/dossier")
+                ? "page"
+                : undefined}>{label}</a
+            >{/each}
+        </nav>
+      </div>
+    </header>
+    <main id="inhoud" class="wrap">{@render children()}</main>
+    <footer>
+      <div class="wrap bar">
+        <span>Dossier 36 195 · Geen juridisch advies</span>
+        <a href={repo} target="_blank" rel="noreferrer"
+          >GitHub <ArrowUpRight size={14} /></a
+        >
+      </div>
+    </footer>
+  </div>
+{/if}

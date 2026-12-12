@@ -6,13 +6,13 @@
 	 * voorgelezen zonder de focus uit het invoerveld te trekken. De laadindicator
 	 * is een tekstregel met `role="status"`, geen typewriter-effect.
 	 */
+	import { demo } from '../api/client';
 	import AnswerCard from './AnswerCard.svelte';
-	import type { Turn } from '$lib/stores/chat.svelte';
-	import type { FeedbackScore } from '$lib/types';
+	import type { Turn } from '../stores/chat.svelte';
+	import type { FeedbackScore } from '../types';
 
 	interface Props {
 		turns: Turn[];
-		actiefAntwoordId: string | null;
 		actieveBronId: string | null;
 		lopend: boolean;
 		fout: string | null;
@@ -26,7 +26,6 @@
 
 	let {
 		turns,
-		actiefAntwoordId,
 		actieveBronId,
 		lopend,
 		fout,
@@ -44,13 +43,11 @@
 		<div class="rounded-lg border border-dashed border-line-strong bg-surface p-4">
 			<h2 class="text-base font-semibold">Wat is er in de Tweede Kamer gezegd?</h2>
 			<p class="mt-1 max-w-prose text-sm leading-relaxed text-muted">
-				Stel een vraag over een debat, een spreker of een standpunt. Elk antwoord noemt de
-				spreker, de fractie, de datum en het tijdstip, met een link naar het officiële verslag.
-				Is er geen betrouwbaar antwoord, dan zegt Kamerchat dat.
+				Stel een vraag over een debat, een spreker of een standpunt. Elk antwoord noemt de spreker,
+				de fractie, de datum en het tijdstip, met een link naar het officiële verslag. Is er geen
+				betrouwbaar antwoord, dan zegt Kamerchat dat.
 			</p>
-			<h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">
-				Voorbeeldvragen
-			</h3>
+			<h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Voorbeeldvragen</h3>
 			<ul class="mt-2 space-y-1">
 				{#each voorbeelden as vraag (vraag)}
 					<li>
@@ -65,8 +62,11 @@
 				{/each}
 			</ul>
 			<p class="mt-2 text-xs text-muted">
-				Of een voorbeeldvraag antwoord oplevert, hangt af van wat er op dit moment geïndexeerd
-				is.
+				{#if demo}
+					Klik op een vraag of typ zelf een onderwerp, zoals Oekraïne.
+				{:else}
+					Of een voorbeeldvraag antwoord oplevert, hangt af van wat er op dit moment geïndexeerd is.
+				{/if}
 			</p>
 		</div>
 	{/if}
@@ -99,10 +99,7 @@
 			class="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted"
 			role="status"
 		>
-			<span
-				class="h-2 w-2 rounded-full bg-ink motion-safe:animate-pulse"
-				aria-hidden="true"
-			></span>
+			<span class="h-2 w-2 rounded-full bg-ink motion-safe:animate-pulse" aria-hidden="true"></span>
 			Bezig met zoeken in de verslagen en controleren van de citaten…
 		</p>
 	{/if}

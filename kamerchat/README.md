@@ -2,7 +2,7 @@
 
 Chatassistent over wat er in de Tweede Kamer is gezegd, met een citaat en een link naar het officiële verslag bij elk antwoord.
 
-**Status:** plan. Er is nog geen code. Zie [PLAN.md](PLAN.md) voor het volledige implementatieplan.
+De [webapp](apps/web) en [API](apps/api) kunnen zelfstandig draaien. Via **Stel een vraag** op de [Wetvia-startpagina](../README.md) open je dezelfde chatinterface met een lokale selectie van twee vergaderverslagen. Zie [PLAN.md](PLAN.md) voor het oorspronkelijke ontwerp.
 
 ## In één alinea
 

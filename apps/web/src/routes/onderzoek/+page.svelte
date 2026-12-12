@@ -45,7 +45,9 @@
 
 <div class="sub">
   <div class="headrow">
-    <a class="link" href={resolve("/")}><ArrowLeft size={16} /> Verkennen</a>
+    <a class="link" href={resolve("/dossier")}
+      ><ArrowLeft size={16} /> Dossier</a
+    >
     {#if guide}<button class="link" onclick={share}
         ><Link size={16} /> {copied || "Deel vraag"}</button
       >{/if}

@@ -6,6 +6,7 @@ const config = {
   preprocess: vitePreprocess(),
   kit: {
     adapter: adapter(),
+    alias: { $kamer: "../../kamerchat/apps/web/src/lib" },
   },
 };
 

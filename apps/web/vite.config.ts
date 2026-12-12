@@ -4,6 +4,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [tailwindcss(), sveltekit()],
+  resolve: { dedupe: ["svelte"] },
+  define: {
+    "import.meta.env.VITE_KAMERCHAT_API_BASE": JSON.stringify(
+      process.env.VITE_KAMERCHAT_API_BASE || "demo",
+    ),
+  },
   server: {
     proxy:
       process.env.VITE_LOCAL_CHAT === "true"

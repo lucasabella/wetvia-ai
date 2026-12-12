@@ -10,8 +10,8 @@
 		publicatieLabel,
 		sprekerLabel,
 		veiligeUrl
-	} from '$lib/format';
-	import type { Source } from '$lib/types';
+	} from '../format';
+	import type { Source } from '../types';
 
 	interface Props {
 		bron: Source;
@@ -89,16 +89,16 @@
 				{#if metadata.vergadering_soort.trim() !== ''}
 					<span class="font-medium text-ink">{metadata.vergadering_soort}:</span>
 				{/if}
-				{metadata.vergadering_titel.trim() !== ''
-					? metadata.vergadering_titel
-					: 'zonder titel'}
+				{metadata.vergadering_titel.trim() !== '' ? metadata.vergadering_titel : 'zonder titel'}
 			</dd>
 		</div>
 		{#if metadata.agendapunt_titel.trim() !== '' || metadata.agendapunt_onderwerp.trim() !== ''}
 			<div class="flex flex-wrap gap-x-2">
 				<dt class="sr-only">Agendapunt</dt>
 				<dd>
-					{metadata.agendapunt_titel.trim() !== '' ? metadata.agendapunt_titel : metadata.agendapunt_onderwerp}
+					{metadata.agendapunt_titel.trim() !== ''
+						? metadata.agendapunt_titel
+						: metadata.agendapunt_onderwerp}
 				</dd>
 			</div>
 		{/if}
@@ -129,10 +129,12 @@
 				class="h-1.5 w-1.5 rounded-full {publicatie === 'gecorrigeerd'
 					? 'bg-ink'
 					: 'border border-muted'}"
-				aria-hidden="true"></span>
+				aria-hidden="true"
+			></span>
 			{publicatie === 'onbekend' ? 'status onbekend' : publicatie}
 			<span class="sr-only">
-				{#if publicatie === 'gecorrigeerd'}verslag, gecontroleerd{:else if publicatie === 'ongecontroleerd'}verslag, nog niet gecontroleerd{/if}
+				{#if publicatie === 'gecorrigeerd'}verslag, gecontroleerd{:else if publicatie === 'ongecontroleerd'}verslag,
+					nog niet gecontroleerd{/if}
 			</span>
 		</span>
 
@@ -142,8 +144,8 @@
 				target="_blank"
 				rel="external noopener noreferrer"
 				class="text-xs font-medium text-ink underline underline-offset-2 hover:no-underline"
-				>Open officieel verslag <span aria-hidden="true">↗</span><span class="sr-only"
-					> (opent in een nieuw tabblad)</span
+				>Open officieel verslag <span aria-hidden="true">↗</span><span class="sr-only">
+					(opent in een nieuw tabblad)</span
 				></a
 			>
 		{:else}

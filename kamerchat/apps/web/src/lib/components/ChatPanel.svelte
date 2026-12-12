@@ -4,9 +4,10 @@
 	 * Enter verstuurt; Shift+Enter maakt een nieuwe regel. Geen typewriter-effect:
 	 * een antwoord verschijnt in één keer, met een tekstregel zolang het loopt.
 	 */
+	import { demo } from '../api/client';
 	import MessageList from './MessageList.svelte';
-	import { formatteerDatumKort } from '$lib/format';
-	import type { ChatStore } from '$lib/stores/chat.svelte';
+	import { formatteerDatumKort } from '../format';
+	import type { ChatStore } from '../stores/chat.svelte';
 
 	interface Props {
 		store: ChatStore;
@@ -14,18 +15,35 @@
 
 	let { store }: Props = $props();
 
-	const voorbeelden = [
-		'Wat zei Wilders over asiel in het debat van 12 juni 2024?',
-		'Wat was het standpunt van D66 over de Spreidingswet?',
-		'Wat gebeurde er in de regeling van werkzaamheden van 3 oktober 2018?'
-	];
+	const voorbeelden = demo
+		? [
+				'Wat zei Beckerman over de huurverhoging?',
+				'Wie sprak over dakloosheid?',
+				'Wat zei Ergin over onlinedata?'
+			]
+		: [
+				'Wat zei Wilders over asiel in het debat van 12 juni 2024?',
+				'Wat was het standpunt van D66 over de Spreidingswet?',
+				'Wat gebeurde er in de regeling van werkzaamheden van 3 oktober 2018?'
+			];
+
+	let lijst = $state<HTMLDivElement>();
+	const laatsteId = $derived(store.turns.at(-1)?.id);
+	$effect(() => {
+		if (!laatsteId || !lijst || lijst.scrollHeight <= lijst.clientHeight) return;
+		const laatste = lijst.querySelector<HTMLElement>('ol > li:last-child');
+		if (laatste)
+			lijst.scrollTop =
+				laatste.getBoundingClientRect().top -
+				lijst.getBoundingClientRect().top +
+				lijst.scrollTop -
+				12;
+	});
 
 	let invoer = $state('');
 	let veld = $state<HTMLTextAreaElement | null>(null);
 
-	const kanVersturen = $derived(
-		invoer.trim() !== '' && !store.lopend && store.filtersGeldig
-	);
+	const kanVersturen = $derived(invoer.trim() !== '' && !store.lopend && store.filtersGeldig);
 
 	async function verstuur(): Promise<void> {
 		if (!kanVersturen) return;
@@ -81,10 +99,9 @@
 		{/if}
 	</div>
 
-	<div class="px-3 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+	<div bind:this={lijst} class="px-3 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
 		<MessageList
 			turns={store.turns}
-			actiefAntwoordId={store.actiefAntwoordId}
 			actieveBronId={store.actieveBronId}
 			lopend={store.lopend}
 			fout={store.fout}
@@ -112,7 +129,7 @@
 				bind:value={invoer}
 				rows="2"
 				class="w-full resize-y rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted"
-				placeholder="Bijvoorbeeld: Wat zei Wilders over asiel in het debat van 12 juni 2024?"
+				placeholder={voorbeelden[0]}
 				aria-describedby="chat-hint"
 				onkeydown={bijToets}
 			></textarea>
@@ -125,8 +142,9 @@
 			</button>
 		</div>
 		<p id="chat-hint" class="mt-1 text-xs text-muted">
-			Enter verstuurt, Shift+Enter maakt een nieuwe regel. Antwoorden worden tegen de bron
-			gecontroleerd; een citaat is letterlijk uit het verslag overgenomen.
+			Enter verstuurt, Shift+Enter maakt een nieuwe regel. {demo
+				? 'De demo zoekt per vraag in 18 fragmenten.'
+				: 'Citaten worden gecontroleerd aan de hand van het verslag.'}
 		</p>
 		{#if !store.filtersGeldig}
 			<p class="mt-1 text-xs font-medium text-danger" role="alert">

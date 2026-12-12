@@ -3,8 +3,7 @@
 /* Neutraal palet: geen partijkleuren, wel genoeg contrast (> 4.5:1 op wit). */
 @theme {
 	--font-sans:
-		ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-		sans-serif;
+		ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 	--font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
 
 	--color-ink: #1b1b1a;

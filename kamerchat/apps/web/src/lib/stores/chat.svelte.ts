@@ -11,18 +11,19 @@
 
 import { browser } from '$app/environment';
 import {
+	demo,
 	beschrijfFout,
 	chat,
 	isAfgebroken,
 	normaliseerAntwoord,
 	stuurFeedback
-} from '$lib/api/client';
-import { titelVanVraag } from '$lib/format';
-import { leesOpslag, schrijfOpslag } from '$lib/storage';
-import type { ChatTurn, FeedbackScore, Filters, VerifiedAnswer } from '$lib/types';
+} from '../api/client';
+import { titelVanVraag } from '../format';
+import { leesOpslag, schrijfOpslag } from '../storage';
+import type { ChatTurn, FeedbackScore, Filters, VerifiedAnswer } from '../types';
 
 /** Opslagsleutel; het versienummer maakt een toekomstige migratie mogelijk. */
-const OPSLAG_SLEUTEL = 'kamerchat.gesprekken.v1';
+const OPSLAG_SLEUTEL = demo ? 'kamerchat.demo.v1' : 'kamerchat.gesprekken.v1';
 const OPSLAG_VERSIE = 1;
 
 /** Bewaar hooguit dit aantal gesprekken. */
@@ -189,8 +190,7 @@ export class ChatStore {
 	get actiefAntwoord(): AnswerTurn | null {
 		if (this.actiefAntwoordId !== null) {
 			const gekozen = this.turns.find(
-				(turn): turn is AnswerTurn =>
-					turn.role === 'assistant' && turn.id === this.actiefAntwoordId
+				(turn): turn is AnswerTurn => turn.role === 'assistant' && turn.id === this.actiefAntwoordId
 			);
 			if (gekozen !== undefined) return gekozen;
 		}

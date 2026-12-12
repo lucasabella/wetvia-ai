@@ -12,10 +12,7 @@
 	/>
 </svelte:head>
 
-<a
-	href="#inhoud"
-	class="sr-only-focusable rounded bg-ink px-3 py-2 text-sm font-medium text-white"
->
+<a href="#inhoud" class="sr-only-focusable rounded bg-ink px-3 py-2 text-sm font-medium text-white">
 	Naar de inhoud
 </a>
 

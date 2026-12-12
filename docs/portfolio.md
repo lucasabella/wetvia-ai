@@ -2,7 +2,15 @@
 
 When a tenant asks whether a temporary lease can expire, the signing date matters. A speech defending the bill can explain the intent. The enacted text gives the rule. A separate decree supplies the effective date. Retrieving the most similar paragraph can miss two of those distinctions.
 
-[Watch the 51-second walkthrough](media/walkthrough.mp4) · [Run locally](../README.md) · [Explore the evidence](../apps/web/src/lib/dossier/publications.json)
+[Watch the walkthrough](media/walkthrough.mp4) · [Run locally](../README.md) · [Explore the evidence](../apps/web/src/lib/dossier/publications.json)
+
+## From a question to a speaker
+
+The illustrated front page explains the pipeline. Choose **Stel een vraag** and try *Wat zei Beckerman over de huurverhoging?* Open the citation to see the speaker, party, timestamp and official transcript. Follow **Wetvia** back to **Huurdossier** for the separate question of what the law requires.
+
+![A question in Kamerchat with its source open](media/kamerchat.webp)
+
+Both entry points use [the same Kamerchat component](../kamerchat/apps/web/src/lib/Kamerchat.svelte). The static preview matches each question against 18 excerpts from two meetings. The [extraction script](../scripts/kamerchat_sample.py) selects speech turns from official XML and stops at sentence boundaries. The browser searches these excerpts and returns verbatim passages. When configured with the Kamerchat API, the client sends conversation history and filters to the server for retrieval and model-assisted answers. The benchmark below concerns the rental dossier alone.
 
 ![A numbered claim opens its original Dutch source](media/answer.webp)
 

@@ -84,6 +84,7 @@
   color: var(--ink);
 }
 .site nav {
+  flex-wrap: wrap;
   gap: 30px;
 }
 .site nav a {

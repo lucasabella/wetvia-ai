@@ -24,7 +24,7 @@ import type {
 	SpeakersResponse,
 	StatsResponse,
 	VerifiedAnswer
-} from '$lib/types';
+} from '../types';
 
 /** Adres van de lokale API; overschrijfbaar met de omgevingsvariabele PUBLIC_API_BASE. */
 const DEFAULT_API_BASE = 'http://127.0.0.1:8000';
@@ -39,8 +39,10 @@ const CHAT_TIMEOUT_MS = 90_000;
 const HEALTH_TIMEOUT_MS = 5_000;
 
 /** Basis-URL zonder afsluitende slash. */
+const portfolioBase = import.meta.env.VITE_KAMERCHAT_API_BASE;
+export const demo = portfolioBase === 'demo';
 export const API_BASE: string = zonderAfsluitendeSlash(
-	(env.PUBLIC_API_BASE ?? '').trim() || DEFAULT_API_BASE
+	portfolioBase || (env.PUBLIC_API_BASE ?? '').trim() || DEFAULT_API_BASE
 );
 
 /** Soort fout, zodat de UI kan beslissen of opnieuw proberen zin heeft. */
@@ -329,6 +331,11 @@ function normaliseerHealth(waarde: unknown): HealthResponse | null {
  * filters worden weggelaten zodat de server ze als "geen filter" leest.
  */
 export async function chat(request: ChatRequest, signal?: AbortSignal): Promise<VerifiedAnswer> {
+	if (demo) {
+		const { extracts } = await import('./demo');
+		signal?.throwIfAborted();
+		return extracts(request);
+	}
 	const data = await requestJson('/api/chat', {
 		method: 'POST',
 		body: { messages: request.messages, filters: normaliseerFilters(request.filters) },
@@ -343,10 +350,7 @@ export async function chat(request: ChatRequest, signal?: AbortSignal): Promise<
 }
 
 /** Zoek rechtstreeks in de chunks (voor het bronnenpaneel en voor debuggen). */
-export async function zoek(
-	params: SearchParams,
-	signal?: AbortSignal
-): Promise<SearchResponse> {
+export async function zoek(params: SearchParams, signal?: AbortSignal): Promise<SearchResponse> {
 	const query = new URLSearchParams();
 	query.set('q', params.q);
 	if (params.van !== undefined && params.van !== '') query.set('van', params.van);
@@ -363,10 +367,12 @@ export async function zoek(
 }
 
 /** Naamautocomplete voor het sprekerfilter. */
-export async function zoekSprekers(
-	q: string,
-	signal?: AbortSignal
-): Promise<SpeakersResponse> {
+export async function zoekSprekers(q: string, signal?: AbortSignal): Promise<SpeakersResponse> {
+	if (demo) {
+		const { speakers } = await import('./demo');
+		signal?.throwIfAborted();
+		return speakers(q);
+	}
 	const query = new URLSearchParams();
 	if (q.trim() !== '') query.set('q', q.trim());
 	const data = await requestJson(`/api/sprekers?${query.toString()}`, { signal });
@@ -408,6 +414,7 @@ export async function haalHealth(signal?: AbortSignal): Promise<HealthResponse> 
  * De server antwoordt met 204; er is dus geen body om te controleren.
  */
 export async function stuurFeedback(request: FeedbackRequest): Promise<void> {
+	if (demo) return; // Local conversation rating only.
 	await requestJson('/api/feedback', {
 		method: 'POST',
 		body: {

@@ -166,3 +166,27 @@
     @apply font-sans;
   }
 }
+
+@source "../../../../kamerchat/apps/web/src/lib";
+@theme {
+  --color-ink: #1b1b1a;
+  --color-surface: #fff;
+  --color-surface-2: #f8f7f5;
+  --color-surface-3: #f0efeb;
+  --color-line: #dedcd6;
+  --color-line-strong: #b9b5ad;
+  --color-danger: #9b1c1c;
+  --color-warning: #7a4b00;
+}
+.kamer {
+  color-scheme: light;
+  --muted: #55524e;
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+.kamer button {
+  cursor: pointer;
+}
+.kamer button:disabled {
+  cursor: default;
+}
