@@ -1,78 +1,73 @@
 # Wetvia
 
-> Bronvaste antwoorden op Nederlandse publieke data. Elk antwoord verwijst naar een officiële bron, en het systeem zegt het eerlijk als het iets niet weet.
+**Hoe controleer je een antwoord over de wet?** Open de passage, kijk welke versie van de wet gold en lees wat de indieners in de Kamer zeiden.
 
-Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
+[Demo van 51 seconden](docs/media/walkthrough.mp4) · [Engineering case study in English](docs/portfolio.md) · [Officiële bronnen](apps/web/src/lib/dossier/publications.json)
 
-| Toepassing | Map | Corpus | Voorbeeldvraag |
-|---|---|---|---|
-| **Wetvia** | `apps/` | BWB: wetten, AMvB's, ministeriële regelingen | "Mag ik een dakkapel plaatsen, en wat moet ik indienen?" |
-| **Kamerchat** | `kamerchat/` | Tweede Kamer: plenaire debatten en commissievergaderingen sinds 2013 | "Wat zei Wilders over asiel in het debat van 12 juni 2024?" |
+![Wetvia • verken de Wet vaste huurcontracten](docs/media/home.webp)
 
-## Wat ze delen, en wat niet
+## Probeer dossier 36 195
 
-**Gedeeld:** hybride retrieval (full-text + pgvector, gecombineerd met RRF en een exacte boost), citatieverificatie tegen de bronnen die daadwerkelijk zijn meegestuurd, en een abstentiedrempel (`ANSWER_ABSTENTION_TAU`) die per corpus wordt gekalibreerd.
-
-**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Kamerstukken hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
-
-## Status
-
-Eerlijk: de code werkt, de meting ontbreekt nog. Dat is het enige dat tussen dit en "af" staat.
-
-| | Wetvia (wetten) | Kamerchat |
-|---|---|---|
-| API | `/health`, `/search`, `/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
-| CLI | `ingest bwb`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
-| Web-UI | SvelteKit-shell, chatfeature nog leeg | volledig: chat, bronnenpaneel, citatiechips, filters |
-| Tests | 104 testbestanden | 91 testbestanden |
-| Eval-harness | `eval/run.py retrieval`, tau-kalibratie, modelbenchmark | nog leeg |
-
-De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wetten-kant heeft de rijkere citatieverificatie (493 vs. 200 regels) en de eval-harness. **Geen van beide is de trunk:** de vereniging is dat.
-
-### Wat nog ontbreekt
-
-- **Geen gecontroleerde evaluatieset.** `eval/data/` bevat één conceptbestand van 162 agent-gegenereerde items. De tau-kalibratie weigert dat bestand met opzet, want het is geen kwaliteitsmeting. `eval/reports/` is leeg. Zonder set is er geen recall@k en geen gekalibreerde tau — dus ook geen onderbouwd antwoord op "hoe goed is dit?".
-- **De gedeelde kern is nog niet uitgetrokken.** De twee apps delen nu code door te kopiëren. Dat staat als checklist in [#100](https://github.com/lucasabella/wetvia-ai/issues/100); per module één PR. Zodra dat klaar is, verhuist de motor naar `packages/core` en blijven er twee dunne corpus-adapters over.
-
-## Architectuur
-
-```
-   SvelteKit              FastAPI                    Postgres 16
-  ┌──────────┐        ┌────────────────┐          ┌──────────────┐
-  │ chat-UI  │───────►│ answer/        │─────────►│ pgvector     │
-  │ bronnen  │        │ citations/     │          │ full-text NL │
-  │ filters  │        │ retrieval/     │          │ regeling     │
-  └──────────┘        └───────┬────────┘          └──────▲───────┘
-                              │                          │
-                     LLM (OpenAI-compatibel)          ingest/
-                     • lokaal: Ollama                 • BWB (SRU)
-                     • EU-cloud: Scaleway             • TK Open Data (OData v4)
-```
-
-Een antwoord komt alleen tot stand uit opgehaalde stukken. De verificatiestap controleert elk citaat tegen de bronnen die in diezelfde call zijn meegestuurd, zodat een verzonnen artikel of een verkeerd toegeschreven citaat niet door de pijplijn komt. Zakt de beste score onder de drempel, dan volgt een abstentie in plaats van een antwoord.
-
-## Snelstart
+Met Node 22.12+ en pnpm 10, vanuit de projectmap
 
 ```bash
-# wetten-app
-cp .env.example .env
-docker compose up -d db
-uv sync --all-packages --all-groups
-uv run wetvia ingest bwb
-uv run wetvia embed
-uv run pytest
-
-# Kamerchat (eigen uv-workspace en lockfile)
-cd kamerchat
-cp .env.example .env
-docker compose up -d db
-uv sync
-uv run kamerchat ingest-sync
-uv run kamerchat embed
-uv run pytest
+pnpm install --frozen-lockfile
+pnpm --filter @wetvia/web dev
 ```
 
-`kamerchat/` is bewust nog een eigen workspace met eigen `uv.lock`: het is geen lid van de root-workspace tot de gedeelde kern is uitgetrokken (zie [#100](https://github.com/lucasabella/wetvia-ai/issues/100)). Daarom staat het in `tool.uv.workspace.exclude` en in de ruff-exclude van de root.
+Open de lokale URL die Vite toont. Je hebt voor dit dossier geen account, database of modelsleutel nodig.
+
+1. Kies **Mag ik nog een tijdelijk huurcontract krijgen?** Klik op een nummer om de bijbehorende passage en de officiële publicatie te bekijken.
+2. Open **Tijdlijn** en kies **Overgangsrecht**. De datum waarop het contract is gesloten maakt verschil.
+3. Zoek op **studenten**. Vergelijk letterlijk zoeken met zoeken op woordvarianten. Probeer daarna **dakkapel**.
+4. Open **Benchmark** en verhoog de drempel voor MiniLM. Klik op een vraag om de gevonden passages en eventuele missers te zien.
+
+Het dossier bevat vijf vooraf geschreven antwoorden en achttien controleerbare passages uit vijf publicaties. De tijdlijn beschrijft de wetswijziging per 1 juli 2024. Het is een historische selectie. Vrij zoeken rangschikt passages in de browser. De optionele AI-functie hieronder werkt op een afzonderlijke wettenbank.
+
+## Wat leverde vectorzoeken op?
+
+In deze kleine ontwikkelset vond BM25 met woordvarianten alle veertien doelpassages in de top drie. MiniLM toevoegen leverde bij de gekozen drempel twee onterechte resultaten op. Daarom gebruikt de vrije zoekfunctie in het dossier standaard BM25 met woordvarianten.
+
+| Methode | Doel in top 3 | MRR | Terecht geen resultaat |
+|---|---:|---:|---:|
+| BM25 | 10/14 | 0,68 | 4/4 |
+| BM25 met woordvarianten | 14/14 | 0,96 | 4/4 |
+| MiniLM | 6/14 | 0,36 | 2/4 |
+| BM25 met woordvarianten + MiniLM via RRF | 14/14 | 0,96 | 2/4 |
+
+De cosinusdrempel is 0,40. Deze [ontwikkelvragen](apps/web/src/lib/dossier/cases.json) hielpen bij het ontwerpen van de zoekfunctie. De resultaten meten geen juridische juistheid en gelden niet voor de volledige BWB-index. De [casestudy](docs/portfolio.md) beschrijft de methode, een misser en de stappen om de scores te reproduceren.
+
+## API voor de wettenbank
+
+`POST /api/chat` haalt op de gevraagde peildatum maximaal acht passages op. Een taalmodel selecteert citaten. De server controleert of elk citaat letterlijk uit de opgegeven passage in de prompt komt. Bij één ongeldig citaat houdt de server de hele selectie achter. De controle kan niet vaststellen of de selectie volledig of juridisch relevant is. Voor de zoekdrempel `ANSWER_ABSTENTION_TAU` ontbreekt nog een onafhankelijke kalibratieset. Standaard staat de drempel op nul.
+
+```mermaid
+flowchart LR
+  B[BWB / SRU] --> I[Ingest en embeddings]
+  I --> P[(PostgreSQL + pgvector)]
+  W[SvelteKit · lokale AI-modus] --> A[FastAPI]
+  A --> R[Peildatum en hybride zoekactie]
+  R --> P
+  R --> M[Ollama of OpenAI-compatibel model]
+  M --> V[Controle van bronnummer en citaat]
+  V --> O[Passages of onzeker]
+```
+
+Voor lokaal gebruik met een draaiende Ollama-server en het in `.env` ingestelde model
+
+```bash
+cp -n .env.example .env
+docker compose up -d --wait db
+uv sync --all-packages --all-groups --extra embeddings
+(cd apps/api && uv run --env-file ../../.env --no-sync alembic upgrade head)
+uv run --no-sync wetvia ingest bwb --ids BWBR0005290
+uv run --no-sync wetvia embed
+uv run --no-sync uvicorn wetvia.bootstrap:app --port 8008
+```
+
+Open in een tweede terminal de webapp met `VITE_LOCAL_CHAT=true pnpm --filter @wetvia/web dev`. Kies op de startpagina **Zoek met AI in de wettenbank**. De Vite-proxy werkt alleen tijdens ontwikkeling. De ingest haalt de huidige en eventueel eerstvolgende versie op. Een historische peildatum werkt alleen als die versie in de database staat. Zie [API-documentatie](apps/api/README.md) voor de overige zoekroutes en het hervatten van embeddings.
+
+[Kamerchat](kamerchat/PLAN.md) is de afzonderlijke toepassing voor Tweede Kamer-debatten, met een eigen uv-workspace en lockfile in `kamerchat/`. De samenvoeging van de implementaties staat in [#100](https://github.com/lucasabella/wetvia-ai/issues/100). De Eerste Kamer-passage in het huurcontractendossier is afkomstig uit het [officiële verslag van 7 november 2023](https://www.eerstekamer.nl/verslagdeel/20231107/wet_vaste_huurcontracten_2).
 
 ## Documentatie
 
@@ -113,6 +108,7 @@ Issues met het label `agent-ready` zijn compleet gespecificeerd met acceptatiecr
 Python 3.12 met uv (`apps/api`, `packages/nl-wetten-ingest`, `eval`) en pnpm (`apps/web`). Lint en types: ruff, mypy, import-linter, eslint, svelte-check.
 
 ```bash
+cd apps/api
 uv run ruff check && uv run ruff format --check
 uv run mypy src
 uv run pytest
