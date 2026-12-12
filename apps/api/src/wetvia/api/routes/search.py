@@ -40,7 +40,7 @@ async def search_chunks(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Search is unavailable because the embedding space is misconfigured.",
         ) from exc
-    return SearchResponse(results=[_scored_response(result) for result in results])
+    return SearchResponse(results=[scored_response(result) for result in results])
 
 
 @router.get("/sources/{chunk_id}", response_model=SourceDocumentResponse)
@@ -54,7 +54,7 @@ async def read_source(
     return _source_response(source)
 
 
-def _scored_response(result: ScoredChunk) -> ScoredChunkResponse:
+def scored_response(result: ScoredChunk) -> ScoredChunkResponse:
     return ScoredChunkResponse(source=_source_response(result.source), score=result.score)
 
 

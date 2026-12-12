@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-large-instruct"
     embedding_dimension: int = Field(default=1024, gt=0)
     embedding_batch_size: int = Field(default=32, gt=0)
+    answer_abstention_tau: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
     @field_validator("llm_api_key", mode="before")
     @classmethod

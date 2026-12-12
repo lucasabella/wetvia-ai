@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from wetvia.api.deps import HealthContext
-from wetvia.api.routes import health_router, search_router
+from wetvia.api.routes import chat_router, health_router, search_router
 from wetvia.retrieval import Retriever
 
 
@@ -34,4 +34,7 @@ def create_app(
     app.state.retriever = retriever
     app.include_router(health_router)
     app.include_router(search_router)
+    app.include_router(chat_router)
+    app.state.threshold = 0.0
+    app.state.model = "unknown"
     return app

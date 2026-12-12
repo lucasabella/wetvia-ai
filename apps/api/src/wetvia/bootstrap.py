@@ -143,6 +143,8 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app = create_app(context, retriever=retriever, shutdown=shutdown)
     app.state.session_factory = sessions
     app.state.llm = get_provider(loaded)
+    app.state.threshold = loaded.answer_abstention_tau
+    app.state.model = loaded.llm_model
     return app
 
 
