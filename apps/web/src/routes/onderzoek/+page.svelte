@@ -153,6 +153,6 @@
   {/if}
   <div class="again">
     <h2>Andere vragen</h2>
-    <Questions all />
+    <Questions exclude={guide?.id} />
   </div>
 </div>

@@ -32,18 +32,16 @@
   action={resolve("/onderzoek")}
   method="get"
 >
-  <Search size={23} strokeWidth={1.7} />
+  <Search size={20} strokeWidth={1.7} />
   <input
     bind:this={input}
     name="q"
     value={initial}
-    placeholder="Zoek in het dossier…"
+    placeholder="Zoek in dit dossier"
     aria-label="Zoek in het dossier"
     required
     maxlength="200"
     pattern=".*\S.*"
   />
-  <button class="primary" aria-label="Zoeken"
-    >Zoeken<ArrowRight size={19} /></button
-  >
+  <button class="primary" aria-label="Zoeken"><ArrowRight size={21} /></button>
 </form>

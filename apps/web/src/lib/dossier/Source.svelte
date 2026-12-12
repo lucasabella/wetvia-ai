@@ -1,12 +1,11 @@
 <script lang="ts">
   import type { Passage } from "./research";
   import ExternalLink from "@lucide/svelte/icons/external-link";
-  import BookMarked from "@lucide/svelte/icons/book-marked";
   let { item }: { item: Passage } = $props();
 </script>
 
 <article class="panel source">
-  <span class="label"><BookMarked size={16} /> {item.doc.label}</span>
+  <span class="label">{item.doc.label}</span>
   <h3>{item.doc.title}</h3>
   <p class="meta">{item.ref} · {item.doc.date}</p>
   <blockquote>{item.text}</blockquote>

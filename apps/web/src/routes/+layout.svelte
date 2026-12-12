@@ -4,9 +4,9 @@
   import type { Snippet } from "svelte";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import CodeXml from "@lucide/svelte/icons/code-xml";
+
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
-  import Scale from "@lucide/svelte/icons/scale";
+
   let { children }: { children: Snippet } = $props();
   const links = [
     ["/", "Verkennen"],
@@ -29,7 +29,7 @@
   <header>
     <div class="wrap bar">
       <a class="brand" href={resolve("/")}
-        ><img src="/logo.svg" alt="" width="39" height="39" />Wetvia</a
+        ><img src="/logo.svg" alt="" width="26" height="30" />Wetvia</a
       >
       <nav aria-label="Hoofdnavigatie">
         {#each links as [path, label] (path)}<a
@@ -40,16 +40,15 @@
               : undefined}>{label}</a
           >{/each}
       </nav>
-      <a class="repo" href={repo} target="_blank" rel="noreferrer"
-        ><CodeXml size={17} />GitHub <ArrowUpRight size={14} /></a
-      >
     </div>
   </header>
   <main id="inhoud" class="wrap">{@render children()}</main>
   <footer>
     <div class="wrap bar">
-      <span><Scale size={17} /> Historisch dossier · Geen juridisch advies</span
-      ><a href={repo}>Luca Sabella <ArrowUpRight size={14} /></a>
+      <span>Dossier 36 195 · Geen juridisch advies</span>
+      <a href={repo} target="_blank" rel="noreferrer"
+        >GitHub <ArrowUpRight size={14} /></a
+      >
     </div>
   </footer>
 </div>

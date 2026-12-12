@@ -19,7 +19,6 @@
 </script>
 
 <section class="sub">
-  <span class="label">Zoekkwaliteit · Experiment</span>
   <h1>Hoe goed zoekt Wetvia?</h1>
   <p>
     Vergelijk vier zoekmethoden op {cases.length} vaste vragen. Verhoog de drempel
@@ -60,23 +59,20 @@
     </div>
   </div>
   <h2>{report.label}</h2>
-  <div class="cards" aria-live="polite">
-    <div class="panel">
-      <span class="label">Recall @ 3</span>
-      <h2>{percent(report.recall)}</h2>
-      Juiste passage in de top drie
+  <dl class="metrics" aria-live="polite">
+    <div>
+      <dt>Recall@3</dt>
+      <dd>{percent(report.recall)}</dd>
     </div>
-    <div class="panel">
-      <span class="label">MRR</span>
-      <h2>{report.mrr.toFixed(2)}</h2>
-      Gemiddelde omgekeerde rang
+    <div>
+      <dt>MRR</dt>
+      <dd>{report.mrr.toFixed(2)}</dd>
     </div>
-    <div class="panel">
-      <span class="label">Geen resultaat</span>
-      <h2>{report.abstained} / {report.total}</h2>
-      Terecht geen passage getoond
+    <div>
+      <dt>Terecht geen resultaat</dt>
+      <dd>{report.abstained} / {report.total}</dd>
     </div>
-  </div>
+  </dl>
   <details>
     <summary>Wat meten we precies?</summary>
     <p>
