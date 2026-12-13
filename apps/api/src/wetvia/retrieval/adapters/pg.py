@@ -5,25 +5,33 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, datetime
 from math import isfinite, sqrt
 from typing import Any, cast
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from wetvia.core import named_provision
 from wetvia.embeddings import Embedder, format_query_input
-from wetvia.retrieval.hybrid import QUERY_INSTRUCTION, extract_article_references, lexical_query
+from wetvia.retrieval.hybrid import (
+    QUERY_INSTRUCTION,
+    extract_article_references,
+    lexical_query,
+    related_terms,
+)
 from wetvia.retrieval.ports import (
     ArticleStatus,
     LegalStatus,
+    RegulationCoverage,
     ScoredChunk,
     SearchMode,
     SourceDocument,
     SourceMetadata,
 )
-from wetvia.retrieval.rrf import ARTICLE_MATCH_BOOST, RRF_K
+from wetvia.retrieval.rrf import ARTICLE_MATCH_BOOST, RRF_K, reciprocal_rank_score
 
 _VECTOR_TYPE = re.compile(r"vector\((\d+)\)")
 _EMBEDDING_SPACE_SQL = text(
@@ -43,18 +51,49 @@ _SEARCH_SQL = text(
     WITH query_terms AS (
         SELECT websearch_to_tsquery('dutch', :query) AS tsquery
     ),
-    fts_candidates AS (
+    strict_hits AS (
         SELECT chunk.id,
                ts_rank_cd(chunk.tsv, query_terms.tsquery) AS relevance
         FROM chunk
         CROSS JOIN query_terms
         WHERE chunk.tsv @@ query_terms.tsquery
           AND chunk.artikel_status <> 'vervallen'
+          AND lower(btrim(chunk.tekst)) NOT IN ('[vervallen]', '[gereserveerd]')
           AND (:include_future OR chunk.geldig_vanaf <= :peildatum)
           AND (chunk.geldig_tot IS NULL OR chunk.geldig_tot >= :peildatum)
           AND :mode IN ('fts', 'hybrid')
-        ORDER BY relevance DESC, chunk.id ASC
+        ORDER BY lower(btrim(chunk.artikel)) = ANY(CAST(:article_refs AS text[])) DESC,
+                 relevance DESC, chunk.id ASC
         LIMIT 30
+    ),
+    -- Only back off when all terms together yield nothing. Compute document
+    -- frequency within the eligible corpus, not over expired or future states.
+    terms AS (
+        SELECT DISTINCT plainto_tsquery('dutch', term) AS term_query
+        FROM unnest(CAST(:related AS text[])) AS term
+        WHERE NOT EXISTS (SELECT 1 FROM strict_hits)
+    ),
+    matches AS (
+        SELECT chunk.id, count(*) OVER (PARTITION BY term_query) AS frequency,
+               ts_rank_cd(chunk.tsv, term_query, 32) AS strength
+        FROM terms JOIN chunk ON chunk.tsv @@ terms.term_query
+        WHERE chunk.artikel_status <> 'vervallen'
+          AND lower(btrim(chunk.tekst)) NOT IN ('[vervallen]', '[gereserveerd]')
+          AND (:include_future OR chunk.geldig_vanaf <= :peildatum)
+          AND (chunk.geldig_tot IS NULL OR chunk.geldig_tot >= :peildatum)
+    ),
+    related_hits AS (
+        SELECT id, sum((1.0 + strength) / ln(2.0 + frequency)) AS relevance
+        FROM matches
+        GROUP BY id
+        HAVING count(*) >= 2 OR min(frequency) <= 10
+        ORDER BY relevance DESC, id ASC
+        LIMIT 30
+    ),
+    fts_candidates AS (
+        SELECT * FROM strict_hits
+        UNION ALL
+        SELECT * FROM related_hits
     ),
     fts_ranked AS (
         SELECT id,
@@ -67,6 +106,7 @@ _SEARCH_SQL = text(
         FROM chunk
         WHERE chunk.embedding IS NOT NULL
           AND chunk.artikel_status <> 'vervallen'
+          AND lower(btrim(chunk.tekst)) NOT IN ('[vervallen]', '[gereserveerd]')
           AND (:include_future OR chunk.geldig_vanaf <= :peildatum)
           AND (chunk.geldig_tot IS NULL OR chunk.geldig_tot >= :peildatum)
           AND :mode IN ('vector', 'hybrid')
@@ -129,13 +169,13 @@ _SEARCH_SQL = text(
     LEFT JOIN fts_candidates ON fts_candidates.id = chunk.id
     LEFT JOIN vector_candidates ON vector_candidates.id = chunk.id
     LEFT JOIN fused_scores ON fused_scores.id = chunk.id
-    ORDER BY score DESC, chunk.id ASC
+    ORDER BY (:mode = 'fts' AND lower(btrim(chunk.artikel)) =
+              ANY(CAST(:article_refs AS text[]))) DESC, score DESC, chunk.id ASC
     LIMIT :limit
     """
 )
 
-_SOURCE_SQL = text(
-    """
+_SOURCE_FIELDS = """
     SELECT chunk.id AS chunk_id,
            chunk.tekst,
            chunk.bwb_id,
@@ -158,7 +198,47 @@ _SOURCE_SQL = text(
                ELSE 'geldend'
            END AS effective_status
     FROM chunk
-    WHERE chunk.id = :chunk_id
+    """
+_SOURCE_SQL = text(_SOURCE_FIELDS + " WHERE chunk.id = :chunk_id")
+_ARTICLES_SQL = text(
+    _SOURCE_FIELDS
+    + """
+    WHERE chunk.bwb_id = :bwb_id AND chunk.artikel = ANY(CAST(:numbers AS text[]))
+      AND (:include_future OR chunk.geldig_vanaf <= :peildatum)
+      AND (chunk.geldig_tot IS NULL OR chunk.geldig_tot >= :peildatum)
+      AND chunk.artikel_status = 'geldend'
+      AND lower(btrim(chunk.tekst)) NOT IN ('[vervallen]', '[gereserveerd]')
+    ORDER BY array_position(CAST(:numbers AS text[]), chunk.artikel),
+             chunk.geldig_vanaf, chunk.lid NULLS FIRST, chunk.onderdeel NULLS FIRST, chunk.id
+"""
+)
+
+
+_COVERAGE_SQL = text(
+    """
+    WITH versions AS (
+        SELECT bwb_id, count(*) AS versies,
+               CASE WHEN count(*)=1 THEN min(geldig_vanaf) END AS geldig_vanaf,
+               CASE WHEN count(*)=1 THEN min(geldig_tot) END AS geldig_tot,
+               max(modified) AS bron_gewijzigd
+        FROM toestand
+        WHERE geldig_vanaf <= :peildatum AND (geldig_tot IS NULL OR geldig_tot >= :peildatum)
+        GROUP BY bwb_id
+    ), indexed AS (
+        SELECT bwb_id, count(*) AS fragmenten, count(embedding) AS met_embedding
+        FROM chunk
+        WHERE artikel_status = 'geldend'
+          AND geldig_vanaf <= :peildatum AND (geldig_tot IS NULL OR geldig_tot >= :peildatum)
+          AND lower(btrim(tekst)) NOT IN ('', '[vervallen]', '[gereserveerd]')
+        GROUP BY bwb_id
+    )
+    SELECT r.bwb_id, r.titel, v.geldig_vanaf, v.geldig_tot, v.bron_gewijzigd,
+           coalesce(v.versies, 0) AS versies, coalesce(i.fragmenten, 0) AS fragmenten,
+           coalesce(i.met_embedding, 0) AS met_embedding
+    FROM regeling r
+    LEFT JOIN versions v ON v.bwb_id=r.bwb_id
+    LEFT JOIN indexed i ON i.bwb_id=r.bwb_id
+    ORDER BY r.bwb_id
     """
 )
 
@@ -195,6 +275,23 @@ class PgHybridRetriever:
         if mode not in {"fts", "vector", "hybrid"}:
             raise ValueError("mode must be one of: fts, vector, hybrid")
 
+        # A named provision has a deterministic scope. Do not rank similar
+        # numbers in other laws when that provision is missing or repealed.
+        target = named_provision(query) if mode != "vector" else None
+        if target is not None:
+            exact = await self.articles(
+                target.bwb_id, (target.artikel,), peildatum, include_future=include_future
+            )
+            return [
+                ScoredChunk(
+                    source=doc,
+                    score=reciprocal_rank_score(rank) + ARTICLE_MATCH_BOOST
+                    if mode == "hybrid"
+                    else 1.0,
+                )
+                for rank, doc in enumerate(exact[:k], 1)
+            ]
+
         query_vector: list[float] | None = None
         if mode != "fts":
             await self._validate_embedding_space()
@@ -204,13 +301,15 @@ class PgHybridRetriever:
                 vectors,
                 expected_dimension=self._embedder.dimension,
             )
-        article_refs = list(extract_article_references(query))
+        terms = lexical_query(query) if mode == "hybrid" else query
+        article_refs = list(extract_article_references(query.strip().split("\n")[-1]))
         async with self._sessions() as session:
             rows = (
                 await session.execute(
                     _SEARCH_SQL,
                     {
-                        "query": lexical_query(query) if mode == "hybrid" else query,
+                        "query": terms,
+                        "related": related_terms(terms) if mode != "vector" else [],
                         "query_vector": None if query_vector is None else str(query_vector),
                         "peildatum": peildatum,
                         "include_future": include_future,
@@ -230,6 +329,33 @@ class PgHybridRetriever:
                 for row in rows
             ]
 
+    async def coverage(self, peildatum: date) -> list[RegulationCoverage]:
+        async with self._sessions() as session:
+            rows = (await session.execute(_COVERAGE_SQL, {"peildatum": peildatum})).mappings()
+            return [RegulationCoverage(**dict(row)) for row in rows]
+
+    async def articles(
+        self,
+        bwb_id: str,
+        numbers: tuple[str, ...],
+        peildatum: date,
+        *,
+        include_future: bool = False,
+    ) -> list[SourceDocument]:
+        async with self._sessions() as session:
+            rows = (
+                await session.execute(
+                    _ARTICLES_SQL,
+                    {
+                        "bwb_id": bwb_id,
+                        "numbers": list(numbers),
+                        "peildatum": peildatum,
+                        "include_future": include_future,
+                    },
+                )
+            ).mappings()
+            return [_source_from_row(row) for row in rows]
+
     async def get_source(
         self,
         chunk_id: UUID,
@@ -241,7 +367,11 @@ class PgHybridRetriever:
                 (
                     await session.execute(
                         _SOURCE_SQL,
-                        {"chunk_id": chunk_id, "peildatum": peildatum or date.today()},
+                        {
+                            "chunk_id": chunk_id,
+                            "peildatum": peildatum
+                            or datetime.now(ZoneInfo("Europe/Amsterdam")).date(),
+                        },
                     )
                 )
                 .mappings()

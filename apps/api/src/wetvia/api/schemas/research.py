@@ -1,31 +1,17 @@
 """Inputs and responses for online research and model discovery."""
 
 from datetime import date
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
+from pydantic import BaseModel, Field, StrictBool
 
 from wetvia.answer import Task
 from wetvia.api.schemas.chat import ChatMode
+from wetvia.api.schemas.online import OnlineRequest
 
 
 class ModelList(BaseModel):
     configured: str
     models: list[str]
-
-
-class OnlineRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    internet: Literal[True]
-    peildatum: date
-
-    @field_validator("internet", mode="before")
-    @classmethod
-    def require_explicit_consent(cls, value: object) -> Literal[True]:
-        # Literal[True] alone also accepts 1 and 1.0.
-        if value is not True:
-            raise ValueError("Expliciete toestemming voor online onderzoek is vereist.")
-        return True
 
 
 class SearchPapers(OnlineRequest):

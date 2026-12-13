@@ -11,13 +11,15 @@ from wetvia.api.schemas.chat import (
     ChatRole,
     ChatSourceCard,
     ChatSourcesEvent,
+    LocalRequest,
+    ServiceRequest,
 )
 from wetvia.api.schemas.health import ConfiguredChatModes, HealthResponse
+from wetvia.api.schemas.online import OnlineRequest, VoorstellenRequest
 from wetvia.api.schemas.research import (
     AnalysePaper,
     DossierRequest,
     ModelList,
-    OnlineRequest,
     PaperLink,
     SearchPapers,
 )
@@ -43,12 +45,15 @@ __all__ = [
     "ConfiguredChatModes",
     "DossierRequest",
     "HealthResponse",
+    "LocalRequest",
     "ModelList",
     "OnlineRequest",
     "PaperLink",
     "ScoredChunkResponse",
     "SearchPapers",
     "SearchResponse",
+    "ServiceRequest",
     "SourceDocumentResponse",
     "SourceMetadataResponse",
+    "VoorstellenRequest",
 ]

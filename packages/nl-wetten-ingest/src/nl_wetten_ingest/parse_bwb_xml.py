@@ -27,8 +27,10 @@ _HIERARCHY_TAGS = {
 }
 _BLOCK_TAGS = {"al", "lid", "lijst", "table"}
 _IGNORED_TAGS = {"kop", "meta-data"}
-_ARTICLE_LABEL = re.compile(r"^Artikel\s+(.+?)\s*$", re.IGNORECASE)
-_ARTICLE_NUMBER = re.compile(r"[\w:.*-]+(?:\s+[a-z]+)?\Z", re.IGNORECASE)
+_ARTICLE_LABEL = re.compile(r"^(Artikel|Aanwijzing)\s+(.+?)\s*$", re.IGNORECASE)
+_ARTICLE_NUMBER = re.compile(
+    r"(?:[a-z]{1,2} [0-9]+[a-z]*|[\w:.*-]+(?:\s+[a-z]+)?)\Z", re.IGNORECASE
+)
 _REPEALED_MARKER = re.compile(r"\[\s*vervallen\s+per\b", re.IGNORECASE)
 
 
@@ -149,12 +151,15 @@ def _parse_article(
     max_chars: int,
 ) -> list[Chunk]:
     label = article.get("label", "")
-    match = _ARTICLE_LABEL.fullmatch(label)
+    match = _ARTICLE_LABEL.fullmatch(" ".join(label.split()))
     if match is None:
         return []
-    article_number = match.group(1).strip()
+    article_number = match.group(2).strip()
     if not _ARTICLE_NUMBER.fullmatch(article_number):
         raise BWBXMLParseError(f"Unsupported BWB article label: {label!r}")
+
+    if match[1].casefold() == "aanwijzing":
+        article_number = f"Aanwijzing {article_number}"
 
     kop = article.find("kop")
     opschrift_node = kop.find("titel") if kop is not None else None
@@ -169,6 +174,8 @@ def _parse_article(
     full_text = _render_blocks(body_nodes)
     if not full_text:
         return []
+    if full_text.casefold() == "[vervallen]":
+        status = "vervallen"
 
     if len(full_text) <= max_chars:
         return [
@@ -528,6 +535,9 @@ def _make_chunk(
     tekst: str,
     status: ChunkStatus,
 ) -> Chunk:
+    # JCI 1.3 distinguishes an aanwijzing from an article and encodes A 1 as A_1.
+    kind = "aanwijzing" if artikel.startswith("Aanwijzing ") else "artikel"
+    number = artikel.removeprefix("Aanwijzing ").replace(" ", "_")
     return Chunk(
         bwb_id=toestand.bwb_id,
         regeling_titel=toestand.titel,
@@ -539,7 +549,7 @@ def _make_chunk(
         tekst=tekst,
         geldig_vanaf=toestand.geldig_vanaf,
         geldig_tot=toestand.geldig_tot,
-        bron_url=(f"https://wetten.overheid.nl/jci1.3:c:{toestand.bwb_id}&artikel={artikel}"),
+        bron_url=(f"https://wetten.overheid.nl/jci1.3:c:{toestand.bwb_id}&{kind}={number}"),
         toestand_url=toestand.toestand_url,
         status=status,
     )

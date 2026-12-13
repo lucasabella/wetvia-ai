@@ -8,11 +8,11 @@ import json
 from collections.abc import AsyncIterator, Callable, Sequence
 from typing import Any, cast, get_args, get_origin
 
-from openai import APIStatusError, AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI
 from pydantic import AliasChoices, AliasPath, BaseModel
 
 from wetvia.llm.parsing import parse_with_one_retry
-from wetvia.llm.ports import ChatMessage, ModelT, StreamMetrics
+from wetvia.llm.ports import ChatMessage, ModelT, ModelUnavailable, StreamMetrics
 
 _SCHEMA_UNSUPPORTED = frozenset({400, 422})
 _MISSING = object()
@@ -282,6 +282,8 @@ class OpenAICompatProvider:
                     response_format=cast(Any, response_format),
                     stream=False,
                 )
+        except APIConnectionError as exc:
+            raise ModelUnavailable from exc
         finally:
             await client.close()
         content = completion.choices[0].message.content

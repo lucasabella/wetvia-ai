@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 import httpx
 
 from wetvia.llm.parsing import parse_with_one_retry
-from wetvia.llm.ports import ChatMessage, ModelT, StreamMetrics
+from wetvia.llm.ports import ChatMessage, ModelT, ModelUnavailable, StreamMetrics
 
 _TIMEOUT = httpx.Timeout(60.0)
 
@@ -74,7 +74,10 @@ class OllamaProvider:
 
     async def _post(self, payload: dict[str, object]) -> str:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
-            response = await client.post(f"{self._base_url}/api/chat", json=payload)
+            try:
+                response = await client.post(f"{self._base_url}/api/chat", json=payload)
+            except httpx.TransportError as exc:
+                raise ModelUnavailable from exc
             response.raise_for_status()
             body = response.json()
         _raise_if_ollama_error(body)

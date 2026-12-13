@@ -27,6 +27,7 @@ from wetvia.llm.adapters.catalog import ModelCatalog
 from wetvia.llm.adapters.ollama import OllamaProvider
 from wetvia.llm.adapters.openai_compat import OpenAICompatProvider
 from wetvia.llm.ports import LLMProvider
+from wetvia.retrieval import LocalArchive, ServiceArchive
 from wetvia.retrieval.adapters.pg import PgHybridRetriever
 from wetvia.retrieval.ports import Retriever
 
@@ -252,6 +253,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
             provider,
             token_counter=Utf8ByteUpperBoundCounter(),
             abstention_tau=loaded.answer_abstention_tau,
+            require_quotes=True,
         )
         for mode, provider in providers.items()
     }
@@ -266,6 +268,8 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app = create_app(
         catalogs=catalogs,
         kamer=KamerClient() if loaded.kamer_online else None,
+        local_archive=LocalArchive(loaded.apv_archive) if loaded.apv_archive else None,
+        service_archive=ServiceArchive(loaded.service_archive) if loaded.service_archive else None,
         research_pipelines={
             mode: ResearchPipeline(retriever, provider, loaded.answer_abstention_tau)
             for mode, provider in providers.items()

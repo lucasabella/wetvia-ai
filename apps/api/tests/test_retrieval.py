@@ -98,3 +98,39 @@ def test_fake_retriever_can_return_results_by_search_mode() -> None:
         assert await retriever.search("query", date(2026, 10, 31)) == []
 
     asyncio.run(exercise())
+
+
+def test_lexical_backoff_preserves_identifiers_and_websearch_operators():
+    from wetvia.retrieval.hybrid import lexical_query, related_terms
+
+    for explicit in ['"vraag" -bezwaar', "termijn OR aanvraag", "artikel 4:2 Awb"]:
+        assert related_terms(lexical_query(explicit)) == []
+    assert "bescheiden" in related_terms("documenten en bijlagen")
+    assert "beroepschrift" in lexical_query("Hoe lang heb ik om bezwaar te maken?")
+    assert "belasting" in lexical_query("Hoe lang heb ik voor bezwaar tegen belasting?")
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Hoe lees ik 7:634 BW?", ("BWBR0005290", "634")),
+        ("Wat zegt artikel 162 van Boek 6 van het Burgerlijk Wetboek?", ("BWBR0005289", "162")),
+        ("Artikel 4:2 van de Awb", ("BWBR0005537", "4:2")),
+        ("Grondwet artikel 82", ("BWBR0001840", "82")),
+        ("Leg art. 9.21 RvOTK uit", ("BWBR0044975", "9.21")),
+        ("Kieswet artikel A 1", ("BWBR0004627", "A 1")),
+        ("Artikel 4:2 Awb\nArtikel 4.1 Woo", ("BWBR0045754", "4.1")),
+        ("BWBR0041297 artikel 2.29", ("BWBR0041297", "2.29")),
+        ("Artikel 2.29 Bbl en artikel 5.1 Omgevingswet", None),
+        ("artikelen 1 en 2 van de Grondwet", None),
+        ("Wat is 4,2 meter volgens de Awb?", None),
+        ("Ik ben 21 jaar. Wat zegt de Grondwet?", None),
+        ("artikel 2.29", None),
+        ('"artikel 4:2" -Awb', None),
+    ],
+)
+def test_named_provision_is_single_and_scoped_to_the_current_question(question, expected):
+    from wetvia.core import named_provision
+
+    ref = named_provision(question)
+    assert ((ref.bwb_id, ref.artikel) if ref else None) == expected

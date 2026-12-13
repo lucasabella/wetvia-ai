@@ -23,7 +23,7 @@ from wetvia.api.schemas.chat import (
     ChatMode,
     ChatSourcesEvent,
 )
-from wetvia.retrieval import Retriever
+from wetvia.retrieval import LocalArchive, Retriever, ServiceArchive
 
 
 def create_app(
@@ -33,6 +33,8 @@ def create_app(
     answer_pipelines: Mapping[ChatMode, AnswerPipeline] | None = None,
     research_pipelines: Mapping[ChatMode, ResearchPipeline] | None = None,
     kamer: KamerClient | None = None,
+    local_archive: LocalArchive | None = None,
+    service_archive: ServiceArchive | None = None,
     catalogs: Mapping[ChatMode, Catalog] | None = None,
     shutdown: Callable[[], Awaitable[None]] | None = None,
 ) -> FastAPI:
@@ -54,6 +56,8 @@ def create_app(
     app.state.retriever = retriever
     app.state.answer_pipelines = MappingProxyType(dict(answer_pipelines or {}))
     app.state.kamer = kamer
+    app.state.local_archive = local_archive
+    app.state.service_archive = service_archive
     app.state.catalogs = MappingProxyType(dict(catalogs or {}))
     app.state.research_pipelines = MappingProxyType(dict(research_pipelines or {}))
     app.include_router(research_router)

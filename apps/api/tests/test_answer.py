@@ -563,6 +563,124 @@ def test_keyword_fallback_uses_its_own_score_scale_and_discloses_it():
     pipeline = AnswerPipeline(retriever, FakeProvider([_reply()]))
     answer = asyncio.run(pipeline.answer("Wat betekent artikel 6:7 Awb?", "2026-10-31"))
     assert retriever.search_calls == [
-        ("6:7 Algemene wet bestuursrecht", date(2026, 10, 31), 8, False, "fts")
+        ("Wat betekent artikel 6:7 Awb?", date(2026, 10, 31), 8, False, "fts")
     ]
     assert "trefwoorden" in answer.voorbehouden[-1] and answer.punten
+
+
+def test_strict_answer_returns_only_verified_prompt_quotes_and_matching_summary():
+    quote = "De synthetische controletekst noemt 7 meter."
+    source = _source(text="Ander onderwerp. " * 120 + quote)
+    response = json.loads(_reply(summary="Verzonnen samenvatting."))
+    response["punten"] = [
+        {"tekst": "Verzonnen.", "bron_ids": ["[1]"], "citaten": ["Niet aanwezig in de tekst."]},
+        {"tekst": quote, "bron_ids": ["[1]"], "citaten": [quote]},
+    ]
+    provider = FakeProvider([json.dumps(response)])
+    pipeline = AnswerPipeline(
+        FakeRetriever([ScoredChunk(source, 0.15)]),
+        provider,
+        require_quotes=True,
+        max_source_tokens=600,
+    )
+    result = asyncio.run(pipeline.answer("Wat is de controletekst?", "2026-10-31"))
+    assert quote in provider.calls[0][0][-1]["content"]
+    assert result.samenvatting == quote
+    assert len(result.punten) == 1
+    (proof,) = result.bewijs
+    assert proof.punt_index == 0 and proof.citaat == quote and proof.bron_id == source.chunk_id
+
+
+def test_full_source_does_not_authorize_unseen_quote():
+    hidden = "Het laatste deel is verborgen."
+    source = _source(text="Ander onderwerp. " * 120 + hidden)
+    response = json.loads(_reply())
+    response["punten"][0]["citaten"] = [hidden]
+    provider = FakeProvider([json.dumps(response)])
+    pipeline = AnswerPipeline(
+        FakeRetriever([ScoredChunk(source, 0.15)]),
+        provider,
+        require_quotes=True,
+        max_source_tokens=600,
+    )
+    result = asyncio.run(pipeline.answer("Wat is het onderwerp?", "2026-10-31"))
+    assert hidden not in provider.calls[0][0][-1]["content"]
+    assert result.status == "onzeker" and not result.bewijs and not result.punten
+
+
+def test_timestamp_and_nonfinite_filter_precedes_prompt_and_score_gate():
+    sources = [ScoredChunk(_source(1), float("nan")), ScoredChunk(_source(2), float("inf"))]
+    provider = FakeProvider([])
+    pipeline = AnswerPipeline(FakeRetriever(sources), provider)
+    result = asyncio.run(pipeline.answer("Test", "2026-10-31"))
+    assert result.status == "onzeker" and not provider.calls
+    pipeline = AnswerPipeline(FakeRetriever([ScoredChunk(_source(1), 1)]), provider)
+    assert asyncio.run(pipeline.answer("Test", "2025-12-01")).status == "onzeker"
+    assert not provider.calls
+
+
+def test_model_transport_failure_keeps_verified_origin_links_without_switching_provider():
+    from dataclasses import replace
+
+    from wetvia.llm import ModelUnavailable
+
+    class Offline:
+        async def chat(self, *args, **kwargs):
+            raise ModelUnavailable("private endpoint")
+
+    source = _source()
+    url = "https://wetten.overheid.nl/"
+    official = replace(source, metadata=replace(source.metadata, bron_url=url))
+    pipeline = AnswerPipeline(
+        FakeRetriever([ScoredChunk(official, 0.01), ScoredChunk(_source(2), 0.01)]), Offline()
+    )
+    result = asyncio.run(pipeline.answer("Test", "2026-10-31"))
+    assert [str(step.url) for step in result.vervolgstappen] == [url]
+    assert result.status == "onzeker" and not result.punten
+    assert "private endpoint" not in result.model_dump_json()
+
+
+def test_strict_missing_quotes_after_retry_fails_closed():
+    provider = FakeProvider([_reply(), _reply()])
+    pipeline = AnswerPipeline(
+        FakeRetriever([ScoredChunk(_source(), 1)]), provider, require_quotes=True
+    )
+    result = asyncio.run(pipeline.answer("Synthetic question", "2026-10-31"))
+    assert not result.punten and not result.bewijs and result.status == "onzeker"
+    assert "Synthetic" not in result.model_dump_json()
+
+
+@pytest.mark.parametrize("book,kept", [(7, True), (6, False)])
+def test_verified_bw_citation_requires_the_right_book_as_well_as_article(book, kept):
+    from dataclasses import replace
+
+    quote = (
+        "De werknemer verwerft over ieder jaar waarin hij gedurende de volledige "
+        "overeengekomen arbeidsduur recht op loon heeft gehad, aanspraak op vakantie"
+    )
+    original = _source(text=quote)
+    doc = replace(
+        original,
+        metadata=replace(
+            original.metadata,
+            bwb_id="BWBR0005290",
+            artikel="634",
+            regeling_titel="Burgerlijk Wetboek Boek 7",
+        ),
+    )
+    payload = json.loads(_reply())
+    payload["punten"] = [
+        {
+            "tekst": f"Artikel {book}:634 BW gaat over de aanspraak op vakantie.",
+            "bron_ids": ["[1]"],
+            "citaten": [quote],
+        }
+    ]
+    provider = FakeProvider([json.dumps(payload)])
+    result = asyncio.run(
+        AnswerPipeline(
+            FakeRetriever([ScoredChunk(doc, 0.2)]), provider, require_quotes=True
+        ).answer("Leg artikel 7:634 BW uit.", "2026-10-31")
+    )
+    assert bool(result.punten) is kept
+    assert "Artikel: 7:634" in provider.calls[0][0][-1]["content"]

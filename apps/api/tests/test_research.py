@@ -314,3 +314,19 @@ def test_dossier_checks_dates_and_law_ids_against_the_cited_record(text, accepte
     pipeline = ResearchPipeline(FakeRetriever(), provider, 0.01)
     result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "dossier", graph=graph))
     assert bool(result.punten) is accepted
+
+
+@pytest.mark.parametrize(
+    "unsupported",
+    [
+        "Dit voorstel is aangenomen.",
+        "Datum 12 december 2038.",
+        "Zie kst-12345-2.",
+        "Raadpleeg www.example.invalid.",
+    ],
+)
+def test_no_status_or_record_fabrication_even_with_real_quote(unsupported):
+    provider = FakeProvider([reply(("K1", TEXT), text=unsupported)])
+    pipeline = ResearchPipeline(FakeRetriever(), provider, 0.01)
+    result = asyncio.run(pipeline.analyse([PAPER], "Test", DAY, "beslisnota"))
+    assert not result.punten and not result.concept

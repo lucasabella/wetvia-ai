@@ -4,8 +4,15 @@ from typing import Protocol
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from nl_wetten_ingest import Dossier, KamerClient, PublicationError, dossier
-from wetvia.answer import ResearchPipeline, ResearchResult
+from nl_wetten_ingest import (
+    Dossier,
+    KamerClient,
+    PublicationError,
+    VoorstellenPagina,
+    dossier,
+    voorstellen,
+)
+from wetvia.answer import Guidance, GuidanceRequest, ResearchPipeline, ResearchResult, guidance
 from wetvia.api.schemas import (
     AnalysePaper,
     ChatMode,
@@ -13,6 +20,7 @@ from wetvia.api.schemas import (
     ModelList,
     PaperLink,
     SearchPapers,
+    VoorstellenRequest,
 )
 
 router = APIRouter(prefix="/api", tags=["research"])
@@ -96,3 +104,44 @@ async def analyse_paper(body: AnalysePaper, request: Request, response: Response
         return await pipeline.analyse(papers, body.vraag, body.peildatum, body.taak, graph=graph)
     except Exception as exc:
         raise HTTPException(502, "Online gezocht, maar de analyse is mislukt.") from exc
+
+
+@router.post("/kamer/voorstellen")
+async def list_bills(
+    body: VoorstellenRequest, request: Request, response: Response
+) -> VoorstellenPagina:
+    """Ontvangen voorstellen volgens de huidige TK-registratie, zonder behandelstatus.
+
+    De periode betreft de ontvangstdatum in Nederland. Een Kamerstuknummer is een
+    zoekingang voor dossieronderzoek, geen bevestiging van publicatie bij KOOP.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    return await load_bills(body, _client(request))
+
+
+async def load_bills(body: VoorstellenRequest, client: KamerClient | None) -> VoorstellenPagina:
+    if client is None:
+        raise HTTPException(503, "Online onderzoek is uitgeschakeld.")
+    try:
+        return await voorstellen(
+            client,
+            body.vanaf,
+            body.peildatum,
+            offset=body.offset,
+            limit=body.aantal,
+            initiatives_only=body.alleen_initiatief,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, "Kies een geldige periode van maximaal 366 dagen.") from exc
+    except PublicationError as exc:
+        raise HTTPException(502, "De registratie van de Tweede Kamer is niet beschikbaar.") from exc
+
+
+@router.post("/stappenplan")
+async def checklist(body: GuidanceRequest, response: Response) -> Guidance:
+    """Praktische checklist zonder opslag, model of netwerkverkeer."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return guidance(body)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

@@ -17,20 +17,20 @@ Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
 
 ## Status
 
-De wetten-app werkt end-to-end. Je stelt een vraag in de web-UI. De API zoekt hybride in 61 landelijke regelingen, Mistral (EU) schrijft een antwoord in een vast JSON-schema, en de verifier haalt elk punt weg dat de meegestuurde bron niet ondersteunt. Een gecontroleerde meting van de kwaliteit ontbreekt nog.
+Wetvia zoekt in de lokaal geïmporteerde landelijke regelgeving. De API controleert modelcitaten tegen de meegestuurde passages. Voor [vergunningen en Kamerwerk](docs/08-vergunningen-en-kamer.md) zijn er ook stappenplannen, een documentcheck, optionele lokale indexen van verordeningen en loketpagina's en een online overzicht van ontvangen wetsvoorstellen. Een onafhankelijke meting van de antwoordkwaliteit ontbreekt nog.
 
 | | Wetvia (wetten) | Kamerchat |
 |---|---|---|
-| Corpus | 61 regelingen (`--preset kern`), ~23.600 chunks | TK-verslagen; lokaal nog niet geïngest |
+| Corpus | 61 kernregelingen plus 14 aanvullende regelingen | TK-verslagen; lokaal nog niet geïngest |
 | API | `/api/health`, `/api/chat` (SSE), `/api/search`, `/api/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
-| CLI | `ingest bwb --preset mvp\|kern`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
+| CLI | `ingest bwb --preset mvp\|kern\|bestuur`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
 | Web-UI | chat, bronnenpaneel, citatiechips, geschiedenis, lokaal/cloud met toestemming | chat, bronnenpaneel, citatiechips, filters |
 | LLM | Ollama (lokaal) of een vast EU-endpoint: Scaleway of Mistral AI | OpenAI-compatibel |
 | In CI | ja | nee |
 
 ### Werken met Kamerstukken
 
-Kies **Kamerstukken onderzoeken**. Na een onzeker antwoord staat er **Online verder zoeken in Kamerstukken**. Gewone chatvragen starten geen externe zoekopdracht. Herkent Wetvia in je vraag een term als `wetsvoorstel` of `Kamerstuk`, dan verwijst de chat je direct naar het onderzoek. Vraag apart naar het geldende recht als je ook in de lokale wetten wilt zoeken. Voor een zoekopdracht deelt Wetvia de ingevoerde zoektermen met Overheid.nl. Voor dossieronderzoek gebruikt Wetvia openbare nummers bij Overheid.nl en de Tweede Kamer. Gebruik geen persoonsgegevens of interne projectnamen als zoekterm. Zet `KAMER_ONLINE=false` om alle onderzoekroutes op de server uit te schakelen. Modelverwerking heeft een eigen instelling.
+Kies **Kamerstukken onderzoeken**. Na een onzeker antwoord staat er **Online verder zoeken in Kamerstukken**. Gewone chatvragen starten geen externe zoekopdracht. Voor specifieke Kamerstukken verwijst de chat naar onderzoek. Algemene vragen over indiening kunnen lokaal worden beantwoord. Vraag apart naar het geldende recht als je ook in de lokale wetten wilt zoeken. Voor een zoekopdracht deelt Wetvia de ingevoerde zoektermen met Overheid.nl. Voor dossieronderzoek gebruikt Wetvia openbare nummers bij Overheid.nl en de Tweede Kamer. Gebruik geen persoonsgegevens of interne projectnamen als zoekterm. Zet `KAMER_ONLINE=false` om alle onderzoekroutes op de server uit te schakelen. Modelverwerking heeft een eigen instelling.
 
 1. Zoek bijvoorbeeld op `36 571` of `volmachtstemmen`. Schakel **Alleen wetsvoorstellen** uit voor andere stukken. Kies het juiste stuk aan de hand van titel, nummer en publicatiedatum.
 2. Kies **Bekijk verbanden en tijdlijn** om per stuk amendementen, wetsverwijzingen, debatten en stemmingen te verkennen. Open **Bron verband** om een koppeling te controleren. Met **Volg in deze browser** bewaar je lokaal een vergelijkingspunt. Vernieuw het dossier zelf om nieuwe of gewijzigde onderdelen te zien.
@@ -84,6 +84,7 @@ uv sync --all-packages --all-groups --all-extras   # extras: torch + sentence-tr
 (cd apps/api && DATABASE_URL=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-) uv run alembic upgrade head)
 
 uv run wetvia ingest bwb --preset kern     # 61 regelingen via de officiële BWB-SRU, ~1 minuut
+uv run wetvia ingest bwb --preset bestuur  # 14 extra regelingen voor bestuur en wetgeving
 uv run wetvia embed --max-batches 2000     # lokaal e5-large; op een M3 ~1 uur, eerste keer ~2 GB modeldownload
 
 (cd apps/api && uv run uvicorn wetvia.bootstrap:app --port 8000)   # terminal 1

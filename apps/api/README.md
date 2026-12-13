@@ -4,6 +4,8 @@ FastAPI-backend van Wetvia (AGPL-3.0-only), één pakket `wetvia`. Modulaire mon
 
 `GET /api/health` en de OpenAPI-UI op `/api/docs`. De factory is `wetvia.api.create_app`; het ASGI-object is `wetvia.bootstrap:app`. Alleen bootstrap leest `Settings`. Alembic: `uv run alembic upgrade head`.
 
+Zie [vergunningen, initiatiefwetsvoorstellen en broncontrole](../../docs/08-vergunningen-en-kamer.md) voor de nieuwe API-opties, data-import en controles.
+
 ## BWB-ingest
 
 ```bash
@@ -49,7 +51,7 @@ vectors into one chunk vector.
 ## Retrieval
 
 `GET /api/search?q=...&peildatum=YYYY-MM-DD` returns up to eight ranked legal
-chunks; `k` and `include_future=true` are optional. The pg adapter runs Dutch
+chunks. Optional parameters include `k`, `mode` and `include_future=true`. The pg adapter runs Dutch
 full-text and cosine-vector candidates in one SQL statement, fuses them with
 RRF, and validates that the query model matches the stored embedding-space
 identity. Query embedding is formatted with the multilingual-E5 instruction and
@@ -88,6 +90,10 @@ UTF-8 byte-length upper bound, which may truncate earlier than the model's real
 tokenizer; it is not reported as an exact token count. Deployments can inject a
 counter for their generator tokenizer.
 
+## Local public services and checklists
+
+See [vergunningen en Kamerwerk](../../docs/08-vergunningen-en-kamer.md) for the application checklists, the optional `APV_ARCHIVE` and `SERVICE_ARCHIVE` snapshots and the online bill register. Explicit structured actions and recognized municipal lookups run before provider selection and require no model. Their source links and extracts are separate from the model's BWB source cards.
+
 ## SSE chat API
 
 `GET /api/health` reports whether local and cloud providers are configured,
@@ -103,7 +109,7 @@ setup. Other HTTP(S) hosts are not advertised or routed as local.
 `mode` (`local` or `cloud`). Messages may have only `user` and `assistant`
 roles; the final message must be a user turn. A caller cannot provide a system
 message. Bootstrap composes a separate immutable answer pipeline for each
-configured mode. An unconfigured requested mode returns HTTP 503 before SSE
+configured mode. For model requests, an unconfigured mode returns HTTP 503 before SSE
 starts; requests never switch or fall back to another provider. Legacy
 `LLM_PROVIDER=openai_compat` settings move the former `LLM_BASE_URL` and
 `LLM_MODEL` values into cloud settings, then reset local settings to Ollama

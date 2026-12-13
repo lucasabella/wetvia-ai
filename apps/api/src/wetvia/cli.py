@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from datetime import date
 from typing import Annotated
 
 import typer
@@ -24,7 +25,7 @@ def build_cli(
     def ingest_bwb(
         preset: Annotated[
             str | None,
-            typer.Option(help="Named BWB corpus preset: mvp (7 regulations) or kern (61)."),
+            typer.Option(help="Named BWB corpus preset: mvp (7), kern (61) or bestuur (14)."),
         ] = None,
         ids: Annotated[
             list[str] | None,
@@ -38,8 +39,21 @@ def build_cli(
         _show_report("BWB ingest completed", report)
 
     @ingest.command("sync")
-    def sync_bwb() -> None:
-        report = asyncio.run(service.sync())
+    def sync_bwb(
+        since: Annotated[
+            str | None, typer.Option(help="Inclusive YYYY-MM-DD. Defaults to yesterday.")
+        ] = None,
+    ) -> None:
+        try:
+            if since is None:
+                report = asyncio.run(service.sync())
+            else:
+                start = date.fromisoformat(since)
+                if start.isoformat() != since:
+                    raise ValueError("Use YYYY-MM-DD for --since.")
+                report = asyncio.run(service.sync(since=start))
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
         _show_report("BWB sync completed", report)
 
     @app.command("embed")

@@ -48,6 +48,20 @@ class ScoredChunk:
     score: float
 
 
+@dataclass(frozen=True, slots=True)
+class RegulationCoverage:
+    """Local coverage, with source modification date distinct from sync time."""
+
+    bwb_id: str
+    titel: str
+    geldig_vanaf: date | None
+    geldig_tot: date | None
+    bron_gewijzigd: date | None
+    versies: int
+    fragmenten: int
+    met_embedding: int
+
+
 class Retriever(Protocol):
     """Async read port for date-aware legal retrieval and source lookup."""
 
@@ -62,6 +76,14 @@ class Retriever(Protocol):
     ) -> list[ScoredChunk]:
         """Return up to ``k`` relevant, date-valid source chunks."""
 
+    async def coverage(self, peildatum: date) -> list[RegulationCoverage]:
+        """Include tracked regulations even when no active text is indexed."""
+
+    async def articles(
+        self, bwb_id: str, numbers: tuple[str, ...], peildatum: date
+    ) -> list[SourceDocument]:
+        """Read every active chunk for the requested provisions without ranking."""
+
     async def get_source(
         self,
         chunk_id: UUID,
@@ -74,6 +96,7 @@ class Retriever(Protocol):
 __all__ = [
     "ArticleStatus",
     "LegalStatus",
+    "RegulationCoverage",
     "Retriever",
     "ScoredChunk",
     "SearchMode",

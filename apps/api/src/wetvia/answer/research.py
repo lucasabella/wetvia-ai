@@ -1,6 +1,7 @@
 """Parliamentary research has a different evidence contract from consolidated law."""
 
 import json
+import math
 import re
 from collections.abc import Sequence
 from datetime import date
@@ -9,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from wetvia.answer.pipeline import _supported_details, search_law
+from wetvia.citations import literal_quote
 from wetvia.ingest import Dossier, DossierEdge, Paper
 from wetvia.llm import ChatMessage, LLMProvider
 from wetvia.retrieval import Retriever
@@ -111,7 +113,11 @@ def _valid(point: Finding, sources: dict[str, ResearchSource], task: Task) -> bo
     for ref in point.bewijs:
         source = sources.get(ref.label)
         quote = " ".join(ref.citaat.split())
-        if not source or len(quote) < 15 or not any(quote in p for p in source.passages):
+        if (
+            not source
+            or len(quote) < 15
+            or not any(literal_quote(quote, p) for p in source.passages)
+        ):
             return False
         if source.label.startswith("D") and quote not in source.passages:
             return False
@@ -119,6 +125,12 @@ def _valid(point: Finding, sources: dict[str, ResearchSource], task: Task) -> bo
         evidence.append(quote)
         if source.label.startswith("W"):
             evidence.append(source.titel)
+    if task != "dossier" and re.search(
+        r"\b(?:aangenomen|verworpen|bekrachtigd|in werking getreden|van kracht|goedgekeurd)\b",
+        point.tekst,
+        re.I,
+    ):
+        return False
     if task == "dossier":
         records = [ref.citaat for ref in point.bewijs if ref.label.startswith("D")]
         references = set(_DOSSIER_REFERENCE.findall(point.tekst.casefold()))
@@ -258,7 +270,8 @@ class ResearchPipeline:
             for hit in hits:
                 meta = hit.source.metadata
                 if (
-                    (not lexical_only and hit.score < self._tau)
+                    not math.isfinite(hit.score)
+                    or (not lexical_only and hit.score < self._tau)
                     or meta.status != "geldend"
                     or meta.artikel_status != "geldend"
                     or meta.geldig_vanaf > as_of
@@ -306,7 +319,7 @@ class ResearchPipeline:
             return result
         if not isinstance(draft, _Draft):
             raise TypeError("Invalid structured response")
-        sources = {s.label: s for s in result.bronnen}
+        sources = {s.label: s for s in result.bronnen if s.label not in decision_labels}
         valid = [p for p in draft.punten if _valid(p, sources, task)]
         result.punten.extend(valid)
         if task == "dossier":

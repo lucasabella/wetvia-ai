@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     cloud_llm_model: str = "qwen3.8-27b"
     llm_api_key: SecretStr | None = None
     kamer_online: bool = True
+    apv_archive: Path | None = None
+    service_archive: Path | None = None
     embedding_model: str = "intfloat/multilingual-e5-large-instruct"
     embedding_dimension: int = Field(default=1024, gt=0)
     embedding_batch_size: int = Field(default=32, gt=0)

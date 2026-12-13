@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corpus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corpus
+         * @description Lokale beschikbaarheid per regeling. Bronwijziging is geen laatste synchronisatietijd.
+         */
+        get: operations["corpus_api_corpus_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -78,6 +98,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kamer/voorstellen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Bills
+         * @description Ontvangen voorstellen volgens de huidige TK-registratie, zonder behandelstatus.
+         *
+         *     De periode betreft de ontvangstdatum in Nederland. Een Kamerstuknummer is een
+         *     zoekingang voor dossieronderzoek, geen bevestiging van publicatie bij KOOP.
+         */
+        post: operations["list_bills_api_kamer_voorstellen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kamer/zoeken": {
         parameters: {
             query?: never;
@@ -89,6 +132,46 @@ export interface paths {
         put?: never;
         /** Search Papers */
         post: operations["search_papers_api_kamer_zoeken_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loketten/organisaties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Services Directory
+         * @description Loketten per officiële organisatie in de ingestelde catalogus.
+         */
+        get: operations["services_directory_api_loketten_organisaties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loketten/zoeken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Services
+         * @description Zoek offline in Nederlandstalige productpagina's van overheidsorganisaties.
+         */
+        post: operations["search_services_api_loketten_zoeken_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -146,10 +229,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stappenplan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checklist
+         * @description Praktische checklist zonder opslag, model of netwerkverkeer.
+         */
+        post: operations["checklist_api_stappenplan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vergunning/documenten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Document Review
+         * @description Loop stukken door zonder persoonsgegevens, uploads of een beoordeling van volledigheid.
+         */
+        post: operations["document_review_api_vergunning_documenten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vergunning/gemeenten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Directory
+         * @description Gemeentecodes, officiële versies en aantal artikelen per lokale regeling.
+         */
+        get: operations["directory_api_vergunning_gemeenten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vergunning/lokaal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Local Rules
+         * @description Zoek offline in één gemeente op de peildatum van de lokale index.
+         */
+        post: operations["local_rules_api_vergunning_lokaal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vergunning/vereisten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Permit Requirements
+         * @description Lees de toepasselijke selectie voor een in het Omgevingsloket gekozen activiteit.
+         */
+        get: operations["permit_requirements_api_vergunning_vereisten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        Activity: "algemeen" | "technische_bouwactiviteit" | "omgevingsplanactiviteit" | "rijksmonument_wijzigen" | "rijksmonument_slopen" | "rijksmonument_verplaatsen" | "rijksmonument_gebruiken" | "archeologisch_monument" | "natura_2000" | "grondwater" | "ontgronding" | "ontgronding_rijkswater" | "spoorweg" | "kabels_spoorweg" | "bouwwerk_spoorweg" | "station_spoorweg" | "overige_activiteit_spoorweg" | "lokale_spoorweg" | "hoogte_luchthaven" | "lozen_vaartuig";
         /** AnalysePaper */
         AnalysePaper: {
             /**
@@ -184,9 +369,22 @@ export interface components {
             /** Tekst */
             tekst: string;
         };
+        /** Authority */
+        Authority: {
+            /** Aantal */
+            aantal: number;
+            /** Organisatie */
+            organisatie: string;
+            /** Soort */
+            soort: string;
+        };
         /** ChatAnswerEvent */
         ChatAnswerEvent: {
             answer: components["schemas"]["VerifiedAnswer"];
+            documenten?: components["schemas"]["DocumentReview"] | null;
+            lokale_regels?: components["schemas"]["LocalResult"] | null;
+            loketten?: components["schemas"]["ServiceResult"] | null;
+            stappenplan?: components["schemas"]["Guidance"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -228,11 +426,17 @@ export interface components {
          * @description One chat turn with bounded preceding conversation history.
          */
         ChatRequest: {
+            documenten?: components["schemas"]["DocumentRequest"] | null;
+            /** @description Vraag expliciet een registratieoverzicht in plaats van modelanalyse. Alleen periode, soortfilter en paginering gaan naar de Tweede Kamer. */
+            kamer_overzicht?: components["schemas"]["VoorstellenRequest"] | null;
+            lokale_regels?: components["schemas"]["LocalRequest"] | null;
+            loketten?: components["schemas"]["ServiceRequest"] | null;
             /** Messages */
             messages: components["schemas"]["ChatMessageRequest"][];
             mode?: components["schemas"]["ChatMode"] | null;
             /** Peildatum */
             peildatum?: string | null;
+            stappenplan?: components["schemas"]["GuidanceRequest"] | null;
         };
         /** @enum {string} */
         ChatRole: "user" | "assistant";
@@ -264,6 +468,7 @@ export interface components {
              */
             type: "sources";
         };
+        CheckId: string;
         /**
          * ConfiguredChatModes
          * @description Configured providers; this does not assert that either endpoint responds.
@@ -273,6 +478,29 @@ export interface components {
             cloud: boolean;
             /** Local */
             local: boolean;
+        };
+        /**
+         * DocumentRequest
+         * @description Only proof of progress is accepted. No names, addresses or documents.
+         */
+        DocumentRequest: {
+            activiteit: components["schemas"]["Activity"];
+            /** Bekeken */
+            bekeken?: components["schemas"]["CheckId"][];
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+        };
+        /** DocumentReview */
+        DocumentReview: {
+            /** Punten */
+            punten: components["schemas"]["ReviewItem"][];
+            selectie: components["schemas"]["Requirements"];
+            /** Toelichting */
+            toelichting: string;
+            volgende_stap: components["schemas"]["CheckId"] | null;
         };
         /** Dossier */
         Dossier: {
@@ -366,6 +594,31 @@ export interface components {
              */
             url: string;
         };
+        /** Guidance */
+        Guidance: {
+            /** Aandachtspunt */
+            aandachtspunt: string;
+            /**
+             * Gecontroleerd Op
+             * Format: date
+             */
+            gecontroleerd_op: string;
+            /** Loket */
+            loket: string | null;
+            route: components["schemas"]["Route"];
+            /** Stappen */
+            stappen: components["schemas"]["Step"][];
+            /** Volgende Stap */
+            volgende_stap: string | null;
+        };
+        /** GuidanceRequest */
+        GuidanceRequest: {
+            /** Afgerond */
+            afgerond?: string[];
+            route: components["schemas"]["Route"];
+            /** @default onbekend */
+            uitkomst: components["schemas"]["Outcome"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -392,6 +645,113 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "voorstel" | "toelichting" | "amendement" | "wijziging" | "wet" | "debat" | "stemming" | "stuk";
+        /** LocalDirectory */
+        LocalDirectory: {
+            /** Gemeenten */
+            gemeenten: {
+                [key: string]: string;
+            };
+            /**
+             * Opgehaald Op
+             * Format: date-time
+             */
+            opgehaald_op: string;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Regelingen */
+            regelingen: components["schemas"]["LocalSource"][];
+        };
+        /** LocalHit */
+        LocalHit: {
+            bron: components["schemas"]["LocalSource"];
+            /** Kop */
+            kop: string;
+            /** Pad */
+            pad: string;
+            /** Structuur */
+            structuur: string;
+            /** Tekst */
+            tekst: string;
+        };
+        /**
+         * LocalRequest
+         * @description Zoek uitsluitend in de lokale CVDR-index. Gebruik gemeentenaam of GM-code.
+         */
+        LocalRequest: {
+            /**
+             * Aantal
+             * @default 8
+             */
+            aantal: number;
+            /** Gemeente */
+            gemeente: string;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Regeling */
+            regeling?: string | null;
+            /** Zoekterm */
+            zoekterm: string;
+        };
+        /** LocalResult */
+        LocalResult: {
+            /** Code */
+            code: string;
+            /** Gemeente */
+            gemeente: string;
+            /** Meldingen */
+            meldingen: string[];
+            /**
+             * Opgehaald Op
+             * Format: date-time
+             */
+            opgehaald_op: string;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Regelingen */
+            regelingen: components["schemas"]["LocalSource"][];
+            /** Totaal */
+            totaal: number;
+            /** Treffers */
+            treffers: components["schemas"]["LocalHit"][];
+        };
+        /** LocalSource */
+        LocalSource: {
+            /** Artikelen */
+            artikelen: number;
+            /** Categorie */
+            categorie: string;
+            /** Code */
+            code: string;
+            /** Gemeente */
+            gemeente: string;
+            /**
+             * Gewijzigd
+             * Format: date
+             */
+            gewijzigd: string;
+            /** Identifier */
+            identifier: string;
+            /** Titel */
+            titel: string;
+            /** Tot Exclusief */
+            tot_exclusief: string | null;
+            /** Url */
+            url: string;
+            /**
+             * Vanaf
+             * Format: date
+             */
+            vanaf: string;
+        };
         /** ModelList */
         ModelList: {
             /** Configured */
@@ -399,6 +759,8 @@ export interface components {
             /** Models */
             models: string[];
         };
+        /** @enum {string} */
+        Outcome: "onbekend" | "aanvraag" | "melding" | "geen_aanvraag" | "overleg";
         /** PaperLink */
         PaperLink: {
             /**
@@ -414,6 +776,65 @@ export interface components {
             titel: string;
             /** Url */
             url: string;
+        };
+        /** PublicService */
+        PublicService: {
+            /** Doelgroepen */
+            doelgroepen: string[];
+            /**
+             * Gewijzigd
+             * Format: date
+             */
+            gewijzigd: string;
+            /** Omschrijving */
+            omschrijving: string;
+            /** Organisatie */
+            organisatie: string;
+            /** Productnamen */
+            productnamen: string[];
+            /** Soort */
+            soort: string;
+            /** Titel */
+            titel: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * RegulationCoverage
+         * @description Local coverage, with source modification date distinct from sync time.
+         */
+        RegulationCoverage: {
+            /** Bron Gewijzigd */
+            bron_gewijzigd: string | null;
+            /** Bwb Id */
+            bwb_id: string;
+            /** Fragmenten */
+            fragmenten: number;
+            /** Geldig Tot */
+            geldig_tot: string | null;
+            /** Geldig Vanaf */
+            geldig_vanaf: string | null;
+            /** Met Embedding */
+            met_embedding: number;
+            /** Titel */
+            titel: string;
+            /** Versies */
+            versies: number;
+        };
+        /** Requirements */
+        Requirements: {
+            activiteit: components["schemas"]["Activity"];
+            /** Bronnen */
+            bronnen: components["schemas"]["SourceDocument"][];
+            /** Meldingen */
+            meldingen: string[];
+            /** Ontbrekende Artikelen */
+            ontbrekende_artikelen: string[];
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
         };
         /** ResearchResult */
         ResearchResult: {
@@ -451,6 +872,25 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** ReviewItem */
+        ReviewItem: {
+            /** Actie */
+            actie: string;
+            /** Artikel */
+            artikel: string;
+            /** Bekeken */
+            bekeken: boolean;
+            /**
+             * Bron Id
+             * Format: uuid
+             */
+            bron_id: string;
+            /** Citaat */
+            citaat: string;
+            id: components["schemas"]["CheckId"];
+        };
+        /** @enum {string} */
+        Route: "omgevingsvergunning" | "dakkapel" | "initiatiefwetsvoorstel";
         /** ScoredChunkResponse */
         ScoredChunkResponse: {
             /** Score */
@@ -482,6 +922,90 @@ export interface components {
             /** Results */
             results: components["schemas"]["ScoredChunkResponse"][];
         };
+        /** ServiceDirectory */
+        ServiceDirectory: {
+            /** Gemeenten */
+            gemeenten: {
+                [key: string]: string;
+            };
+            /**
+             * Opgehaald Op
+             * Format: date-time
+             */
+            opgehaald_op: string;
+            /** Opgenomen */
+            opgenomen: number;
+            /** Organisaties */
+            organisaties: components["schemas"]["Authority"][];
+            /** Overgeslagen */
+            overgeslagen: number;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+        };
+        /**
+         * ServiceRequest
+         * @description Zoek lokaal in de catalogus. Zonder gemeente alleen andere overheidsorganisaties.
+         */
+        ServiceRequest: {
+            /**
+             * Aantal
+             * @default 6
+             */
+            aantal: number;
+            /** Doelgroep */
+            doelgroep?: ("particulier" | "ondernemer") | null;
+            /** Gemeente */
+            gemeente?: string | null;
+            /** Organisatie */
+            organisatie?: string | null;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Zoekterm */
+            zoekterm: string;
+        };
+        /** ServiceResult */
+        ServiceResult: {
+            /** Code */
+            code: string | null;
+            /** Gemeente */
+            gemeente: string | null;
+            /** Loketten */
+            loketten: components["schemas"]["PublicService"][];
+            /** Meldingen */
+            meldingen: string[];
+            /**
+             * Opgehaald Op
+             * Format: date-time
+             */
+            opgehaald_op: string;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /** Totaal */
+            totaal: number;
+        };
+        /**
+         * SourceDocument
+         * @description Chunk text and its source metadata, usable by search and citation UI.
+         */
+        SourceDocument: {
+            /**
+             * Chunk Id
+             * Format: uuid
+             */
+            chunk_id: string;
+            metadata: components["schemas"]["SourceMetadata"];
+            /** Tekst */
+            tekst: string;
+        };
         /** SourceDocumentResponse */
         SourceDocumentResponse: {
             /**
@@ -492,6 +1016,47 @@ export interface components {
             metadata: components["schemas"]["SourceMetadataResponse"];
             /** Tekst */
             tekst: string;
+        };
+        /**
+         * SourceMetadata
+         * @description Legal provenance and validity attached to one parsed chunk.
+         */
+        SourceMetadata: {
+            /** Artikel */
+            artikel: string;
+            /**
+             * Artikel Status
+             * @enum {string}
+             */
+            artikel_status: "geldend" | "vervallen";
+            /** Bron Url */
+            bron_url: string;
+            /** Bwb Id */
+            bwb_id: string;
+            /** Geldig Tot */
+            geldig_tot: string | null;
+            /**
+             * Geldig Vanaf
+             * Format: date
+             */
+            geldig_vanaf: string;
+            /** Kop Pad */
+            kop_pad: string;
+            /** Lid */
+            lid: string | null;
+            /** Onderdeel */
+            onderdeel: string | null;
+            /** Opschrift */
+            opschrift: string | null;
+            /** Regeling Titel */
+            regeling_titel: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "geldend" | "toekomstig" | "vervallen";
+            /** Toestand Url */
+            toestand_url: string;
         };
         /** SourceMetadataResponse */
         SourceMetadataResponse: {
@@ -531,6 +1096,19 @@ export interface components {
             /** Toestand Url */
             toestand_url: string;
         };
+        /** Step */
+        Step: {
+            /** Actie */
+            actie: string;
+            /** Bron */
+            bron: string;
+            /** Citaat */
+            citaat: string;
+            /** Document */
+            document?: string | null;
+            /** Id */
+            id: string;
+        };
         /** @enum {string} */
         Task: "dossier" | "uitleg" | "vergelijk" | "beslisnota" | "wetsvoorstel" | "toelichting";
         /** ValidationError */
@@ -551,6 +1129,8 @@ export interface components {
          * @description Server response; verifier diagnostics are added after model generation.
          */
         VerifiedAnswer: {
+            /** Bewijs */
+            bewijs?: components["schemas"]["VerifiedQuote"][];
             /**
              * Peildatum
              * Format: date
@@ -571,6 +1151,99 @@ export interface components {
             vervolgstappen: components["schemas"]["FollowUpStep"][];
             /** Voorbehouden */
             voorbehouden: string[];
+        };
+        /** VerifiedQuote */
+        VerifiedQuote: {
+            /**
+             * Bron Id
+             * Format: uuid
+             */
+            bron_id: string;
+            /** Citaat */
+            citaat: string;
+            /** Punt Index */
+            punt_index: number;
+        };
+        /** Voorstel */
+        Voorstel: {
+            /** Document */
+            document: string;
+            /** Documentnummer */
+            documentnummer: string;
+            /** Dossiernummer */
+            dossiernummer: string | null;
+            /** Kamerstuk */
+            kamerstuk: string | null;
+            /**
+             * Ontvangen
+             * Format: date
+             */
+            ontvangen: string;
+            /** Registratie */
+            registratie: string;
+            /** Soort */
+            soort: string;
+            /** Titel */
+            titel: string;
+        };
+        /** VoorstellenPagina */
+        VoorstellenPagina: {
+            /** Alleen Initiatief */
+            alleen_initiatief: boolean;
+            /**
+             * Opgehaald Op
+             * Format: date-time
+             */
+            opgehaald_op: string;
+            /** Overgeslagen */
+            overgeslagen: number;
+            /**
+             * Tot En Met
+             * Format: date
+             */
+            tot_en_met: string;
+            /**
+             * Vanaf
+             * Format: date
+             */
+            vanaf: string;
+            /** Volgende Offset */
+            volgende_offset: number | null;
+            /** Voorstellen */
+            voorstellen: components["schemas"]["Voorstel"][];
+        };
+        /** VoorstellenRequest */
+        VoorstellenRequest: {
+            /**
+             * Aantal
+             * @default 25
+             */
+            aantal: number;
+            /**
+             * Alleen Initiatief
+             * @default false
+             */
+            alleen_initiatief: boolean;
+            /**
+             * Internet
+             * @constant
+             */
+            internet: true;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Peildatum
+             * Format: date
+             */
+            peildatum: string;
+            /**
+             * Vanaf
+             * Format: date
+             */
+            vanaf: string;
         };
     };
     responses: never;
@@ -601,6 +1274,37 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corpus_api_corpus_get: {
+        parameters: {
+            query: {
+                peildatum: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulationCoverage"][];
                 };
             };
             /** @description Validation Error */
@@ -700,6 +1404,39 @@ export interface operations {
             };
         };
     };
+    list_bills_api_kamer_voorstellen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoorstellenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoorstellenPagina"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_papers_api_kamer_zoeken_post: {
         parameters: {
             query?: never;
@@ -720,6 +1457,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperLink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    services_directory_api_loketten_organisaties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceDirectory"];
+                };
+            };
+        };
+    };
+    search_services_api_loketten_zoeken_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceResult"];
                 };
             };
             /** @description Validation Error */
@@ -771,6 +1561,7 @@ export interface operations {
                 peildatum: string;
                 k?: number;
                 include_future?: boolean;
+                mode?: "fts" | "vector" | "hybrid";
             };
             header?: never;
             path?: never;
@@ -800,7 +1591,9 @@ export interface operations {
     };
     read_source_api_sources__chunk_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                peildatum?: string | null;
+            };
             header?: never;
             path: {
                 chunk_id: string;
@@ -816,6 +1609,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceDocumentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checklist_api_stappenplan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guidance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_review_api_vergunning_documenten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    directory_api_vergunning_gemeenten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalDirectory"];
+                };
+            };
+        };
+    };
+    local_rules_api_vergunning_lokaal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    permit_requirements_api_vergunning_vereisten_get: {
+        parameters: {
+            query: {
+                activiteit: "algemeen" | "technische_bouwactiviteit" | "omgevingsplanactiviteit" | "rijksmonument_wijzigen" | "rijksmonument_slopen" | "rijksmonument_verplaatsen" | "rijksmonument_gebruiken" | "archeologisch_monument" | "natura_2000" | "grondwater" | "ontgronding" | "ontgronding_rijkswater" | "spoorweg" | "kabels_spoorweg" | "bouwwerk_spoorweg" | "station_spoorweg" | "overige_activiteit_spoorweg" | "lokale_spoorweg" | "hoogte_luchthaven" | "lozen_vaartuig";
+                peildatum: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requirements"];
                 };
             };
             /** @description Validation Error */

@@ -79,9 +79,16 @@ class AnswerV1(BaseModel):
         return self
 
 
+class VerifiedQuote(BaseModel):
+    punt_index: int
+    bron_id: UUID
+    citaat: str
+
+
 class VerifiedAnswer(AnswerV1):
     """Server response; verifier diagnostics are added after model generation."""
 
+    bewijs: list[VerifiedQuote] = Field(default_factory=list)
     verifier_notes: list[str] = Field(default_factory=list)
 
     @field_validator("verifier_notes")
