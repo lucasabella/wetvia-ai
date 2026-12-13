@@ -44,6 +44,15 @@ class FakeRetriever:
     async def coverage(self, peildatum: date) -> list[RegulationCoverage]:
         return self.coverage_rows.copy()
 
+    async def snapshot(self, peildatum: date) -> list[SourceDocument]:
+        return [
+            s
+            for s in self.sources.values()
+            if s.metadata.artikel_status == "geldend"
+            and s.metadata.geldig_vanaf <= peildatum <= (s.metadata.geldig_tot or date.max)
+            and s.tekst.strip().casefold() not in {"", "[vervallen]", "[gereserveerd]"}
+        ]
+
     async def articles(
         self, bwb_id: str, numbers: tuple[str, ...], peildatum: date
     ) -> list[SourceDocument]:

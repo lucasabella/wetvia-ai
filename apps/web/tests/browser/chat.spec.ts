@@ -49,6 +49,12 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
     page.getByText("Synthetic answer for browser testing."),
   ).toBeVisible();
   await expect(page.getByText("Synthetic supported point.")).toBeVisible();
+  await page.getByText("Bekijk gecontroleerd citaat 1").click();
+  await expect(
+    page
+      .getByRole("region", { name: "Antwoord", exact: true })
+      .getByText(source.tekst),
+  ).toBeVisible();
   await expect(
     page.getByText("Synthetic caveat for browser testing.", { exact: true }),
   ).toHaveCount(2);
@@ -511,6 +517,10 @@ async function mockChat(
 ): Promise<() => number> {
   const answer: components["schemas"]["VerifiedAnswer"] = {
     status,
+    bewijs:
+      status === "beantwoord"
+        ? [{ bron_id: chunkId, punt_index: 0, citaat: source.tekst }]
+        : [],
     samenvatting:
       status === "buiten_scope"
         ? "Synthetic out-of-scope response."

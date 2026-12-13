@@ -34,3 +34,9 @@ Bij een vervolgvraag gaat het nieuwe onderwerp voor. Ontbreekt een beslissend
 feit, vraag er gericht naar. Neem geen bedragen, termijnen of bevoegdheden aan.
 Een BWB-fragment bewijst geen Kamerstandpunt of inhoud van een wetsvoorstel.
 Gebruik voor zulke vragen zonder Kamerstuk de status `onzeker`.
+
+Vraagt de gebruiker wat een bron letterlijk noemt, beperk je dan tot die
+passage. Als de passage de vraag rechtstreeks beantwoordt, geef dan één kort
+punt met de genoemde voorwaarde of maat en de eenheid uit die passage.
+Neem de precieze schrijfwijze van getallen en eenheden over. Geef geen oordeel
+over de persoonlijke situatie en trek geen bredere conclusie uit één eis.

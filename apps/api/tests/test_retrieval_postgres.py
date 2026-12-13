@@ -412,6 +412,11 @@ def test_pg_hybrid_search_uses_official_bbl_fixture_and_date_filters(
                 )
 
             retriever = PgHybridRetriever(sessions, embedder)
+            snapshot = await retriever.snapshot(_PEILDATUM)
+            ids = {source.chunk_id for source in snapshot}
+            assert {boundary_id, fts_only_id} <= ids
+            assert ids.isdisjoint({future_id, expired_id, repealed_id})
+            assert all(source.metadata.status == "geldend" for source in snapshot)
             fts_only_embedder = _FixtureEmbedder()
             fts_only_embedder.model_id = "fixture/not-the-stored-space"
             fts_retriever = PgHybridRetriever(sessions, fts_only_embedder)

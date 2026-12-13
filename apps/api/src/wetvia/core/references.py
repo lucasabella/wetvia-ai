@@ -75,6 +75,11 @@ class Provision:
     artikel: str
 
 
+def provision_aliases() -> dict[str, str]:
+    """Separate copy for the exact-reference resolver in the laptop client."""
+    return dict(_NAMES) | {"boek " + book: bwb for book, bwb in _BOOKS.items()}
+
+
 def provision_label(bwb_id: str, article: str) -> str:
     """Render a canonical BW book:article citation for the source identifier."""
     for book, identifier in _BOOKS.items():

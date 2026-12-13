@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { STARTER_QUESTIONS, type ChatStore } from "./chat.svelte";
   import AnswerCard from "./answer-card.svelte";
   import ResearchPanel from "./research-panel.svelte";
@@ -261,6 +262,11 @@
           Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële
           bronnen en laat zien waar het staat.
         </p>
+        <a
+          class="inline-block font-medium text-primary underline underline-offset-4"
+          href={resolve("/onderzoek")}
+          >Vergunninghulp, wetgeving en Kamerregister →</a
+        >
       </div>
       <div class="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
         {#each STARTER_QUESTIONS as question (question)}

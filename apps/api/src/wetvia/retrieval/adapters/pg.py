@@ -334,6 +334,21 @@ class PgHybridRetriever:
             rows = (await session.execute(_COVERAGE_SQL, {"peildatum": peildatum})).mappings()
             return [RegulationCoverage(**dict(row)) for row in rows]
 
+    async def snapshot(self, peildatum: date) -> list[SourceDocument]:
+        sql = text(
+            _SOURCE_FIELDS
+            + """
+            WHERE chunk.geldig_vanaf <= :peildatum
+              AND (chunk.geldig_tot IS NULL OR chunk.geldig_tot >= :peildatum)
+              AND chunk.artikel_status = 'geldend'
+              AND lower(btrim(chunk.tekst)) NOT IN ('', '[vervallen]', '[gereserveerd]')
+            ORDER BY chunk.bwb_id, chunk.artikel, chunk.lid, chunk.onderdeel, chunk.id
+        """
+        )
+        async with self._sessions() as session:
+            rows = (await session.execute(sql, {"peildatum": peildatum})).mappings()
+            return [_source_from_row(row) for row in rows]
+
     async def articles(
         self,
         bwb_id: str,

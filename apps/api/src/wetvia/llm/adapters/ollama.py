@@ -9,6 +9,8 @@ from wetvia.llm.parsing import parse_with_one_retry
 from wetvia.llm.ports import ChatMessage, ModelT, ModelUnavailable, StreamMetrics
 
 _TIMEOUT = httpx.Timeout(60.0)
+# A non-streaming local model sends no bytes until it has generated the entire answer.
+_COMPLETION_TIMEOUT = httpx.Timeout(60.0, read=180.0)
 
 
 def _raise_if_ollama_error(body: object) -> None:
@@ -73,7 +75,7 @@ class OllamaProvider:
         return await self._post(self._payload(messages, temperature, stream=False))
 
     async def _post(self, payload: dict[str, object]) -> str:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        async with httpx.AsyncClient(timeout=_COMPLETION_TIMEOUT) as client:
             try:
                 response = await client.post(f"{self._base_url}/api/chat", json=payload)
             except httpx.TransportError as exc:

@@ -79,6 +79,9 @@ class Retriever(Protocol):
     async def coverage(self, peildatum: date) -> list[RegulationCoverage]:
         """Include tracked regulations even when no active text is indexed."""
 
+    async def snapshot(self, peildatum: date) -> list[SourceDocument]:
+        """Read all active text for a private offline export without vectors."""
+
     async def articles(
         self, bwb_id: str, numbers: tuple[str, ...], peildatum: date
     ) -> list[SourceDocument]:

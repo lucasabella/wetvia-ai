@@ -1,0 +1,444 @@
+.wetvia {
+  --navy: #173e60;
+  --line: #d8e0e4;
+  --teal: #126658;
+  --slate: #506272;
+  --serif: "Source Serif 4 Variable", Georgia, serif;
+  background: #f8f9f7;
+  color: #192f43;
+  min-height: 100vh;
+  font:
+    15px/1.6 "Inter Variable",
+    Arial,
+    sans-serif;
+  color-scheme: light;
+  overflow-wrap: anywhere;
+  padding-bottom: 24px;
+}
+.wetvia * {
+  box-sizing: border-box;
+}
+.wetvia [hidden] {
+  display: none;
+}
+.wetvia .wrap {
+  width: min(920px, 92%);
+  margin: auto;
+}
+.wetvia header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 36px;
+}
+.wetvia .bar,
+.wetvia nav,
+.wetvia .row,
+.wetvia .question,
+.wetvia .filters,
+.wetvia .check,
+.wetvia .service {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.wetvia .bar {
+  width: min(1110px, 94%);
+  min-height: 76px;
+  justify-content: space-between;
+}
+.wetvia nav {
+  gap: 4px;
+}
+.wetvia button,
+.wetvia input,
+.wetvia select {
+  font: inherit;
+  min-width: 0;
+  background: white;
+  min-height: 44px;
+  color: inherit;
+  border: 1px solid #afbec8;
+  border-radius: 9px;
+  padding: 9px 14px;
+}
+.wetvia button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.wetvia button:hover,
+.wetvia nav [aria-current] {
+  background: #e8eff6;
+  border-color: var(--navy);
+}
+.wetvia button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.wetvia .primary {
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
+}
+.wetvia .primary:hover {
+  background: #245d87;
+}
+.wetvia nav button,
+.wetvia .sub,
+.wetvia .brand {
+  border: none;
+  background: none;
+}
+.wetvia .sub {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wetvia .brand {
+  font: 650 30px var(--serif);
+  letter-spacing: -1px;
+  padding: 0 6px;
+}
+.wetvia .brand span {
+  background: var(--navy);
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  border-radius: 8px;
+  font: 25px var(--serif);
+}
+.wetvia .badge,
+.wetvia .tag {
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 5px 12px;
+  color: #0b594b;
+  background: #e4f2ec;
+  display: inline-block;
+  font-weight: 600;
+}
+.wetvia a,
+.wetvia summary {
+  color: #1f527d;
+  font-size: 14px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.wetvia :focus-visible {
+  outline: 3px solid #3985bf;
+  outline-offset: 3px;
+}
+.wetvia h1,
+.wetvia h2,
+.wetvia h3,
+.wetvia p {
+  margin: 0;
+}
+.wetvia h1,
+.wetvia h2 {
+  color: var(--navy);
+  font: 600 clamp(30px, 5vw, 41px)/1.16 var(--serif);
+  letter-spacing: -0.03em;
+}
+.wetvia h2 {
+  font-size: 26px;
+}
+.wetvia h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.wetvia p {
+  margin: 10px 0 16px;
+}
+.wetvia .intro {
+  text-align: center;
+  margin: clamp(38px, 8vh, 92px) 0 27px;
+}
+.wetvia .intro h1 {
+  font-size: clamp(35px, 6vw, 56px);
+  margin-top: 8px;
+}
+.wetvia .intro p {
+  font-size: 17px;
+  color: var(--slate);
+}
+.wetvia .eyebrow {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal);
+}
+.wetvia .question {
+  flex-wrap: nowrap;
+  background: white;
+  padding: 10px 12px 10px 22px;
+  border-radius: 16px;
+  box-shadow: 0 6px 25px #1935510b;
+  border: 1px solid #b6c6d2;
+  color: var(--navy);
+  margin: 18px auto 10px;
+}
+.wetvia .question input {
+  font-size: 17px;
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+}
+.wetvia .question button {
+  min-height: 48px;
+  padding: 10px 22px;
+}
+.wetvia .hint,
+.wetvia small,
+.wetvia footer {
+  font-size: 13px;
+  color: var(--slate);
+}
+.wetvia .hint {
+  text-align: center;
+}
+.wetvia .examples,
+.wetvia .counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 34px 0;
+}
+.wetvia .examples button {
+  position: relative;
+  display: block;
+  text-align: left;
+  background: white;
+  border-color: var(--line);
+  padding: 19px 42px 19px 21px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-size: 16px;
+  color: #1c344b;
+}
+.wetvia .examples button:hover {
+  border-color: #40877b;
+  background: #f7fcfa;
+}
+.wetvia .examples span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.wetvia .examples button > svg {
+  position: absolute;
+  right: 18px;
+  top: calc(50% - 9px);
+  color: var(--slate);
+}
+.wetvia .counts {
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  font-size: 13px;
+  color: var(--slate);
+}
+.wetvia .counts b {
+  display: block;
+  color: var(--navy);
+  font: 600 26px var(--serif);
+}
+.wetvia footer {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+}
+.wetvia .row {
+  margin: 16px 0;
+  justify-content: space-between;
+}
+.wetvia .box {
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(16px, 3vw, 30px);
+  margin: 18px 0;
+  border-radius: 15px;
+}
+.wetvia .box > .row:first-child {
+  margin-top: 0;
+}
+.wetvia .filters {
+  align-items: flex-end;
+  margin: 15px 0;
+}
+.wetvia label {
+  display: block;
+  color: var(--navy);
+  font-weight: 600;
+  font-size: 14px;
+}
+.wetvia .filters label {
+  flex: 1 1 175px;
+  min-width: 0;
+}
+.wetvia select,
+.wetvia input {
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 400;
+  font-size: 16px;
+}
+.wetvia .check {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  font-weight: 500;
+  font-size: 15px;
+  cursor: pointer;
+}
+.wetvia input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  accent-color: var(--teal);
+  margin: 2px 0 0;
+  flex: none;
+}
+.wetvia progress {
+  accent-color: var(--teal);
+}
+.wetvia .step,
+.wetvia details,
+.wetvia .service {
+  border-top: 1px solid #e1e6e9;
+  padding: 14px 0;
+}
+.wetvia .step details {
+  padding: 7px 0 0 33px;
+  border: 0;
+}
+.wetvia summary {
+  text-decoration: none;
+}
+.wetvia summary:hover {
+  text-decoration: underline;
+}
+.wetvia .service {
+  justify-content: space-between;
+  gap: 4px;
+}
+.wetvia blockquote {
+  margin: 14px 0;
+  padding: 16px 20px;
+  white-space: pre-line;
+  background: #f5f7fa;
+  border-left: 3px solid #48789d;
+  font: 17px/1.6 var(--serif);
+  max-height: 430px;
+  overflow: auto;
+}
+.wetvia .notice,
+.wetvia [role="alert"] {
+  padding: 16px;
+  border-radius: 9px;
+  background: #eef5f2;
+  color: #144a41;
+}
+.wetvia [role="alert"] {
+  background: #fff1d9;
+  color: #793c08;
+}
+@media (max-width: 850px) {
+  .wetvia .bar {
+    padding: 10px 0;
+    gap: 6px;
+  }
+  .wetvia nav {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .wetvia nav button {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .wetvia header {
+    margin-bottom: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .wetvia .examples {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin: 20px 0;
+  }
+  .wetvia .counts,
+  .wetvia nav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .wetvia .intro {
+    margin: 24px 0;
+  }
+  .wetvia .intro p {
+    font-size: 15px;
+  }
+  .wetvia .examples button {
+    padding: 14px 36px 14px 16px;
+    font-size: 15px;
+  }
+  .wetvia .question {
+    padding: 7px 8px 7px 12px;
+    gap: 6px;
+  }
+  .wetvia .question input {
+    font-size: 16px;
+  }
+  .wetvia .question > svg {
+    display: none;
+  }
+  .wetvia .question button {
+    padding: 8px 12px;
+  }
+  .wetvia .row {
+    gap: 8px;
+  }
+  .wetvia .step details {
+    padding-left: 0;
+  }
+}
+@media print {
+  .wetvia header,
+  .wetvia button,
+  .wetvia .question,
+  .wetvia .hint {
+    display: none;
+  }
+  .wetvia .box {
+    border: none;
+    padding: 0;
+  }
+  .wetvia .step {
+    break-inside: avoid;
+  }
+  .wetvia blockquote {
+    max-height: none;
+    overflow: visible;
+  }
+  .wetvia a:after {
+    content: " (" attr(href) ")";
+  }
+}

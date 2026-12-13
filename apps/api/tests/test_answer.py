@@ -684,3 +684,26 @@ def test_verified_bw_citation_requires_the_right_book_as_well_as_article(book, k
     )
     assert bool(result.punten) is kept
     assert "Artikel: 7:634" in provider.calls[0][0][-1]["content"]
+
+
+def test_single_source_measurement_requires_a_matching_model_selection() -> None:
+    height = "Niet hoger dan 2,35 m."
+    distance = "Meer dan 0,7 m afstand."
+    passage = f"Synthetic example only.\n{height}\n{distance}"
+    for picked in [height, distance, "onvoldoende"]:
+        pipeline, _, provider = _pipeline(
+            [_source(1, text=passage)], [json.dumps({"citaat": picked})]
+        )
+        answer = asyncio.run(pipeline.answer("Welke hoogte noemt de bron?", date(2026, 10, 31)))
+        assert passage in provider.calls[0][0][1]["content"]
+        if picked == height:
+            assert answer.status == "beantwoord" and answer.bewijs[0].citaat == height
+        else:
+            assert answer.status == "onzeker" and not answer.bewijs
+
+
+def test_conflicting_measurements_do_not_select_an_isolated_line() -> None:
+    passage = "Niet hoger dan 2,35 m.\nHoogte 12 m."
+    pipeline, _, provider = _pipeline([_source(1, text=passage)], [_reply(["[1]"])])
+    asyncio.run(pipeline.answer("Welke hoogte noemt de bron?", date(2026, 10, 31)))
+    assert "punten" in provider.calls[0][1].model_fields

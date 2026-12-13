@@ -148,3 +148,11 @@ Op dezelfde 75 regelingen vond de trefwoordroute bij 13 van de 28 vragen uit `de
 
 
 Bij 19 vragen met een expliciete verwijzing stond het verwachte geldende artikel bovenaan. Voor het vervallen artikel 7.12 van de Omgevingsregeling gaf Wetvia geen vervangende treffer. De optie `--verwijzingen` herhaalt deze regressietest. Gebruik `--modus vector` of `--modus hybrid` bij `--vragen` pas nadat de vectoren zijn aangemaakt. Het standaardrapport gebruikt trefwoorden.
+
+## Onderzoeksruimte en laptopeditie
+
+In de webapp opent de link onder de chatintro de pagina `/onderzoek`. Hier zijn de lokale regels, loketten, stappenplannen, documentencontrole en het Kamerregister apart toegankelijk. De chatclient verwerkt de aanvullende antwoordvelden en controleert of een citaat aan een bestaand antwoordpunt en bijbehorende bron is gekoppeld. De bronkaart toont de passage die het model heeft ontvangen.
+
+Voor een vraag naar een maat in één volledige bron kan de antwoordpijplijn het taalmodel een letterlijke regel laten kiezen. De selectie is beperkt tot regels uit die tekst of de keuze om geen regel te geven. Een afwijkende maat, ontbrekend citaat of een niet-onderbouwde selectie levert geen bevestigd antwoord op. Controleer altijd de overige eisen en het toepassingsbereik. Voor volledige, niet-gestreamde lokale antwoorden is de maximale wachttijd per leesactie drie minuten.
+
+De zelfstandige versie heeft een eigen zoekindex. Zie `docs/09-laptop.md` voor de beperkingen, meetresultaten en bouwinstructies.

@@ -141,7 +141,15 @@ function parseSseFrame(frame: string): ChatEvent | undefined {
       return payload as ChatEvent;
     case "answer":
       if (
-        !hasOnlyKeys(payload, ["type", "answer"]) ||
+        !hasOnlyKeys(payload, [
+          "type",
+          "answer",
+          "documenten",
+          "stappenplan",
+          "loketten",
+          "lokale_regels",
+        ]) ||
+        !validAttachments(payload) ||
         !isVerifiedAnswer(payload.answer)
       ) {
         throw new Error("Invalid answer SSE envelope.");
@@ -219,6 +227,7 @@ function isVerifiedAnswer(value: unknown): boolean {
       "vervolgstappen",
       "peildatum",
       "verifier_notes",
+      "bewijs",
     ])
   ) {
     return false;
@@ -230,6 +239,7 @@ function isVerifiedAnswer(value: unknown): boolean {
     value.samenvatting.trim().split(/\s+/).length > 80 ||
     !Array.isArray(value.punten) ||
     !value.punten.every(isAnswerPoint) ||
+    !validQuotes(value.bewijs, value.punten) ||
     (value.status === "beantwoord" && value.punten.length === 0) ||
     !isNonblankStringArray(value.voorbehouden) ||
     !Array.isArray(value.vervolgstappen) ||
@@ -310,4 +320,159 @@ function hasOnlyKeys(value: Record<string, unknown>, keys: string[]): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validQuotes(quotes: unknown, points: unknown[]) {
+  if (quotes === undefined) return true;
+  return (
+    Array.isArray(quotes) &&
+    quotes.every((item: unknown) => {
+      if (
+        !isRecord(item) ||
+        !hasOnlyKeys(item, ["punt_index", "bron_id", "citaat"]) ||
+        typeof item.punt_index !== "number" ||
+        !Number.isInteger(item.punt_index) ||
+        !isUuid(item.bron_id) ||
+        typeof item.citaat !== "string" ||
+        !item.citaat.trim()
+      )
+        return false;
+      const point = points[item.punt_index];
+      return (
+        isRecord(point) &&
+        Array.isArray(point.bron_ids) &&
+        point.bron_ids.includes(item.bron_id)
+      );
+    })
+  );
+}
+function https(s: unknown) {
+  if (typeof s !== "string") return false;
+  try {
+    return new URL(s).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+function records(
+  items: unknown,
+  check: (row: Record<string, unknown>) => boolean,
+) {
+  return (
+    Array.isArray(items) && items.every((r: unknown) => isRecord(r) && check(r))
+  );
+}
+function strings(row: Record<string, unknown>, keys: string[]) {
+  return keys.every((k) => typeof row[k] === "string");
+}
+function optionalString(value: unknown) {
+  return value === null || typeof value === "string";
+}
+function localSource(r: Record<string, unknown>) {
+  return (
+    strings(r, ["titel", "identifier", "code", "gemeente", "categorie"]) &&
+    https(r.url) &&
+    Number.isInteger(r.artikelen) &&
+    isDateString(r.vanaf) &&
+    isDateString(r.gewijzigd) &&
+    (r.tot_exclusief === null || isDateString(r.tot_exclusief))
+  );
+}
+function directoryResult(r: unknown): r is Record<string, unknown> {
+  return (
+    isRecord(r) &&
+    isDateString(r.peildatum) &&
+    typeof r.opgehaald_op === "string" &&
+    Number.isInteger(r.totaal) &&
+    isStringArray(r.meldingen)
+  );
+}
+function validAttachments(event: Record<string, unknown>) {
+  const {
+    documenten: docs,
+    stappenplan: plan,
+    loketten: services,
+    lokale_regels: local,
+  } = event;
+  if (
+    plan != null &&
+    (!isRecord(plan) ||
+      !isDateString(plan.gecontroleerd_op) ||
+      typeof plan.aandachtspunt !== "string" ||
+      !["omgevingsvergunning", "dakkapel", "initiatiefwetsvoorstel"].includes(
+        String(plan.route),
+      ) ||
+      !(plan.loket === null || https(plan.loket)) ||
+      !optionalString(plan.volgende_stap) ||
+      !records(
+        plan.stappen,
+        (s) =>
+          strings(s, ["id", "actie", "citaat"]) &&
+          https(s.bron) &&
+          (s.document === undefined || optionalString(s.document)),
+      ))
+  )
+    return false;
+  if (docs != null) {
+    if (
+      !isRecord(docs) ||
+      typeof docs.toelichting !== "string" ||
+      !optionalString(docs.volgende_stap) ||
+      !records(
+        docs.punten,
+        (p) =>
+          strings(p, ["id", "artikel", "actie", "citaat"]) &&
+          isUuid(p.bron_id) &&
+          typeof p.bekeken === "boolean",
+      )
+    )
+      return false;
+    const selection = docs.selectie;
+    if (
+      !isRecord(selection) ||
+      typeof selection.activiteit !== "string" ||
+      !isDateString(selection.peildatum) ||
+      !isStringArray(selection.meldingen) ||
+      !isStringArray(selection.ontbrekende_artikelen) ||
+      !records(
+        selection.bronnen,
+        (b) =>
+          isUuid(b.chunk_id) &&
+          typeof b.tekst === "string" &&
+          isSourceMetadata(b.metadata),
+      )
+    )
+      return false;
+  }
+  if (
+    services != null &&
+    (!directoryResult(services) ||
+      !optionalString(services.code) ||
+      !optionalString(services.gemeente) ||
+      !records(
+        services.loketten,
+        (s) =>
+          strings(s, ["titel", "organisatie", "soort", "omschrijving"]) &&
+          https(s.url) &&
+          isDateString(s.gewijzigd) &&
+          isStringArray(s.productnamen) &&
+          isStringArray(s.doelgroepen),
+      ))
+  )
+    return false;
+  if (
+    local != null &&
+    (!directoryResult(local) ||
+      !strings(local, ["gemeente", "code"]) ||
+      !records(local.regelingen, localSource) ||
+      !records(
+        local.treffers,
+        (h) =>
+          strings(h, ["kop", "tekst", "pad", "structuur"]) &&
+          isRecord(h.bron) &&
+          localSource(h.bron),
+      ))
+  )
+    return false;
+  return true;
 }
