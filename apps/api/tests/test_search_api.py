@@ -11,7 +11,7 @@ import httpx
 from wetvia.api import create_app
 from wetvia.api.deps import HealthContext
 from wetvia.db.engine import DbStatus
-from wetvia.retrieval import ScoredChunk, SourceDocument, SourceMetadata
+from wetvia.retrieval import RegulationCoverage, ScoredChunk, SourceDocument, SourceMetadata
 from wetvia.retrieval.testing import FakeRetriever
 
 _CHUNK_ID = UUID("0b51c232-803b-5f94-a83c-8e12f3990029")
@@ -45,7 +45,7 @@ def _app(retriever: FakeRetriever | None = None):
     async def check_db() -> DbStatus:
         return "ok"
 
-    context = HealthContext(llm_provider="ollama", version="0.0.0", check_db=check_db)
+    context = HealthContext(version="0.0.0", check_db=check_db)
     return create_app(context, retriever=retriever)
 
 
@@ -103,3 +103,24 @@ def test_search_is_unavailable_when_no_retriever_was_injected() -> None:
     )
 
     assert response.status_code == 503
+
+
+def test_corpus_includes_metadata_without_available_text_and_requires_date() -> None:
+    record = RegulationCoverage(
+        bwb_id="TEST",
+        titel="Fixture",
+        geldig_vanaf=_PEILDATUM,
+        geldig_tot=None,
+        bron_gewijzigd=_PEILDATUM,
+        versies=1,
+        fragmenten=0,
+        met_embedding=0,
+    )
+    retriever = FakeRetriever(coverage_rows=[record])
+    app = _app(retriever)
+    response = _request(app, "GET", "/api/corpus?peildatum=2026-10-31")
+    assert response.status_code == 200
+    assert response.json()[0]["bron_gewijzigd"] == "2026-10-31"
+    assert response.json()[0]["fragmenten"] == 0
+    assert _request(app, "GET", "/api/corpus").status_code == 422
+    assert retriever.search_calls == []

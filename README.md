@@ -13,26 +13,44 @@ Deze repo bevat één retrieval- en antwoordmotor, met twee corpora erop:
 
 **Gedeeld:** hybride retrieval (full-text + pgvector, gecombineerd met RRF en een exacte boost), citatieverificatie tegen de bronnen die daadwerkelijk zijn meegestuurd, en een abstentiedrempel (`ANSWER_ABSTENTION_TAU`) die per corpus wordt gekalibreerd.
 
-**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Kamerstukken hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
+**Verschillend:** de bron, de metadata en het citatiecontract. Wetsartikelen hebben een geldigheidsdatum (`peildatum`) en een stabiele identificatie (`artikel`/`lid`). Debatfragmenten hebben een spreker, een fractie en een tijdstip. Precies daarom staat er per corpus een eigen adapter, en niet één generieke.
 
 ## Status
 
-Eerlijk: de code werkt, de meting ontbreekt nog. Dat is het enige dat tussen dit en "af" staat.
+Wetvia zoekt in de lokaal geïmporteerde landelijke regelgeving. De API controleert modelcitaten tegen de meegestuurde passages. Voor [vergunningen en Kamerwerk](docs/08-vergunningen-en-kamer.md) zijn er ook stappenplannen, een documentcheck, optionele lokale indexen van verordeningen en loketpagina's en een online overzicht van ontvangen wetsvoorstellen. Een onafhankelijke meting van de antwoordkwaliteit ontbreekt nog.
 
 | | Wetvia (wetten) | Kamerchat |
 |---|---|---|
-| API | `/health`, `/search`, `/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
-| CLI | `ingest bwb`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
-| Web-UI | SvelteKit-shell, chatfeature nog leeg | volledig: chat, bronnenpaneel, citatiechips, filters |
-| Tests | 104 testbestanden | 91 testbestanden |
-| Eval-harness | `eval/run.py retrieval`, tau-kalibratie, modelbenchmark | nog leeg |
+| Corpus | 61 kernregelingen plus 14 aanvullende regelingen | TK-verslagen; lokaal nog niet geïngest |
+| API | `/api/health`, `/api/chat` (SSE), `/api/search`, `/api/sources/{id}` | `/health`, `/chat`, `/search`, `/sources/{id}`, `/sprekers`, `/stats`, `/feedback` |
+| CLI | `ingest bwb --preset mvp\|kern\|bestuur`, `ingest sync`, `embed` | `ingest-sync`, `ingest-verslag`, `embed`, `stats` |
+| Web-UI | chat, bronnenpaneel, citatiechips, geschiedenis, lokaal/cloud met toestemming | chat, bronnenpaneel, citatiechips, filters |
+| LLM | Ollama (lokaal) of een vast EU-endpoint: Scaleway of Mistral AI | OpenAI-compatibel |
+| In CI | ja | nee |
 
-De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wetten-kant heeft de rijkere citatieverificatie (493 vs. 200 regels) en de eval-harness. **Geen van beide is de trunk:** de vereniging is dat.
+### Werken met Kamerstukken
+
+Kies **Kamerstukken onderzoeken**. Na een onzeker antwoord staat er **Online verder zoeken in Kamerstukken**. Gewone chatvragen starten geen externe zoekopdracht. Voor specifieke Kamerstukken verwijst de chat naar onderzoek. Algemene vragen over indiening kunnen lokaal worden beantwoord. Vraag apart naar het geldende recht als je ook in de lokale wetten wilt zoeken. Voor een zoekopdracht deelt Wetvia de ingevoerde zoektermen met Overheid.nl. Voor dossieronderzoek gebruikt Wetvia openbare nummers bij Overheid.nl en de Tweede Kamer. Gebruik geen persoonsgegevens of interne projectnamen als zoekterm. Zet `KAMER_ONLINE=false` om alle onderzoekroutes op de server uit te schakelen. Modelverwerking heeft een eigen instelling.
+
+1. Zoek bijvoorbeeld op `36 571` of `volmachtstemmen`. Schakel **Alleen wetsvoorstellen** uit voor andere stukken. Kies het juiste stuk aan de hand van titel, nummer en publicatiedatum.
+2. Kies **Bekijk verbanden en tijdlijn** om per stuk amendementen, wetsverwijzingen, debatten en stemmingen te verkennen. Open **Bron verband** om een koppeling te controleren. Met **Volg in deze browser** bewaar je lokaal een vergelijkingspunt. Vernieuw het dossier zelf om nieuwe of gewijzigde onderdelen te zien.
+3. Kies **Analyseer dit stuk** voor onderzoek naar de behandeling. Je kunt ook kiezen voor uitleg, een vergelijking met geldend recht, een beslisnota, een voorstel of een memorie van toelichting. Geef de beleidsvraag en de gewenste invalshoek. Bij cloudgebruik moet je per analyse toestemming geven voor verwerking van deze vraag en de bronfragmenten. De onderzoekroute accepteert geen gespreksgeschiedenis.
+4. Controleer de passages en open de officiële publicaties. Download het resultaat als tekstbestand met bronverwijzingen voordat je het venster sluit. De onderzoeksuitkomst komt niet in de opgeslagen chatgeschiedenis terecht.
+
+De zoekfunctie gebruikt [KOOP SRU](https://repository.overheid.nl/sru) en leest XML van [Officiële bekendmakingen](https://zoek.officielebekendmakingen.nl/). Ze toont maximaal tien treffers uit de eerste 25 resultaten, met een vijfcijferig dossiernummer en een numeriek ondernummer. Een stuk dat alleen als pdf beschikbaar is of nog geen definitieve identificatie heeft, kan ontbreken. Bij de analyse worden ook de stukken 2 en 3 van hetzelfde dossier opgehaald als ze beschikbaar zijn. De weergegeven documentsoort komt uit de publicatiemetadata.
+
+**Beperkingen.** Wetvia selecteert fragmenten. De publicatiedatum begrenst de selectie, maar bewijst geen actuele behandelstatus, volledige wijzigingsgeschiedenis of inwerkingtreding. Controleer latere amendementen, stemmingen en publicaties afzonderlijk. Een vergelijking vereist per punt een letterlijk citaat uit een Kamerstuk en uit een op de peildatum geldig artikel in de lokale index. De controle op citaten en enkele soorten getallen bewijst niet dat de interpretatie klopt. Een link met `://` of een herkend bedrag, een termijn of een artikelnummer zonder onderbouwing in de aangehaalde passages kan ertoe leiden dat het concept wordt weggelaten. Conceptteksten zijn nieuw geschreven en moeten juridisch worden getoetst.
+
+Zie het [plan voor dossieronderzoek](docs/07-dossierverbanden.md) voor de bronnen, selectiegrenzen en volgfunctie.
+
+**Techniek.** `POST /api/kamer/zoeken`, `POST /api/kamer/dossier` en `POST /api/kamer/analyse` vereisen expliciet `internet: true`. Voor een cloudanalyse is ook `cloud_toestemming: true` vereist. Gebruik voor beide velden JSON-booleans. De modelknop leest via `GET /api/models/{mode}` de lijst van de gekozen provider. Er wordt geen model gewisseld of gedownload. Bij ontbrekende embeddings probeert de antwoordfunctie lokale tekstzoekopdrachten en meldt die beperking. Zie `/api/docs` voor de schema's.
 
 ### Wat nog ontbreekt
 
-- **Geen gecontroleerde evaluatieset.** `eval/data/` bevat één conceptbestand van 162 agent-gegenereerde items. De tau-kalibratie weigert dat bestand met opzet, want het is geen kwaliteitsmeting. `eval/reports/` is leeg. Zonder set is er geen recall@k en geen gekalibreerde tau — dus ook geen onderbouwd antwoord op "hoe goed is dit?".
-- **De gedeelde kern is nog niet uitgetrokken.** De twee apps delen nu code door te kopiëren. Dat staat als checklist in [#100](https://github.com/lucasabella/wetvia-ai/issues/100); per module één PR. Zodra dat klaar is, verhuist de motor naar `packages/core` en blijven er twee dunne corpus-adapters over.
+- **Geen gecontroleerde evaluatieset.** `eval/data/dev-kern-concept.jsonl` bevat 28 agent-gemaakte vragen over het hele corpus. Elk gouden artikel is nagelezen in de geïngeste tekst, maar niemand met juridische kennis heeft de set gecontroleerd. De cijfers daaruit vergelijken varianten met elkaar; ze zeggen niet hoe goed Wetvia is. De tau-kalibratie weigert conceptdata met opzet.
+- **Full-text search helpt weinig bij vragen in gewone taal.** PostgreSQL-ranking kent geen IDF, en de Nederlandse stemmer splitst geen samenstellingen ("vakantiedagen" vindt "vakantie" niet). Vector search doet het meeste werk.
+- **Gemeentelijke regels (omgevingsplan, APV) en rechtspraak zitten niet in het corpus.**
+- **De gedeelde kern is nog niet uitgetrokken.** Kamerchat kopieert de motor. Zie [#100](https://github.com/lucasabella/wetvia-ai/issues/100).
 
 ## Architectuur
 
@@ -46,23 +64,40 @@ De Kamerchat-kant is de completere vertical (werkende chat-API én -UI). De wett
                               │                          │
                      LLM (OpenAI-compatibel)          ingest/
                      • lokaal: Ollama                 • BWB (SRU)
-                     • EU-cloud: Scaleway             • TK Open Data (OData v4)
+                     • EU-cloud: Mistral of Scaleway  • TK Open Data (OData v4)
 ```
 
 Een antwoord komt alleen tot stand uit opgehaalde stukken. De verificatiestap controleert elk citaat tegen de bronnen die in diezelfde call zijn meegestuurd, zodat een verzonnen artikel of een verkeerd toegeschreven citaat niet door de pijplijn komt. Zakt de beste score onder de drempel, dan volgt een abstentie in plaats van een antwoord.
 
-## Snelstart
+## Snelstart (wetten-app)
+
+Nodig: Docker, uv, pnpm en een API-key van Mistral AI of Scaleway. Lokaal met Ollama kan ook, zie `.env.example`.
 
 ```bash
-# wetten-app
 cp .env.example .env
-docker compose up -d db
-uv sync --all-packages --all-groups
-uv run wetvia ingest bwb
-uv run wetvia embed
-uv run pytest
+# In .env: LLM_API_KEY, CLOUD_LLM_BASE_URL=https://api.mistral.ai/v1,
+# CLOUD_LLM_MODEL=mistral-medium-latest, en LLM_MODEL= (leeg) zonder Ollama.
+# Draait er al een Postgres op 5432? Zet POSTGRES_PORT en de poort in DATABASE_URL.
 
-# Kamerchat (eigen uv-workspace en lockfile)
+docker compose up -d --wait db
+uv sync --all-packages --all-groups --all-extras   # extras: torch + sentence-transformers
+(cd apps/api && DATABASE_URL=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-) uv run alembic upgrade head)
+
+uv run wetvia ingest bwb --preset kern     # 61 regelingen via de officiële BWB-SRU, ~1 minuut
+uv run wetvia ingest bwb --preset bestuur  # 14 extra regelingen voor bestuur en wetgeving
+uv run wetvia embed --max-batches 2000     # lokaal e5-large; op een M3 ~1 uur, eerste keer ~2 GB modeldownload
+
+(cd apps/api && uv run uvicorn wetvia.bootstrap:app --port 8000)   # terminal 1
+pnpm install && pnpm --filter @wetvia/web dev                      # terminal 2, open http://localhost:5173
+```
+
+`wetvia embed` is hervatbaar: stopt hij, start hem dan opnieuw. Hij gaat verder waar hij was.
+
+### Kamerchat
+
+Kamerchat heeft een eigen uv-workspace en lockfile en staat niet in CI. Deze stappen komen uit de Kamerchat-PR en zijn nog niet opnieuw gecontroleerd:
+
+```bash
 cd kamerchat
 cp .env.example .env
 docker compose up -d db

@@ -72,7 +72,7 @@ flowchart LR
   - `DsoClient`.
   
   `rules` en `citations` zijn **pure functies** zonder I/O. Die hebben geen port nodig.
-- **Composition root:** alleen `bootstrap.py` leest `Settings` en kiest de adapters. Lokaal versus cloud is één env-wissel (`LLM_PROVIDER`). Modules krijgen hun dependencies mee via de constructor of FastAPI-`Depends`. Ze lezen nooit zelf de env.
+- **Composition root:** alleen `bootstrap.py` leest `Settings` en maakt de lokale en optioneel geconfigureerde cloud-adapter. Een verzoek kiest expliciet één immutable pipeline; lokaal is de standaard en cloud valt nooit terug op lokaal of andersom. Modules krijgen hun dependencies mee via de constructor of FastAPI-`Depends`. Ze lezen nooit zelf de env.
 - **Publieke API per module:** wat in `__init__.py` staat, mag een andere module gebruiken. De rest (`_internal`, `adapters/`) niet.
 - **Data-eigenaarschap:** één schema, met tabellen per module in `db/schema/`. `ingest` schrijft `regeling/toestand/chunk`, `retrieval` leest ze alleen.
 - **`nl_wetten_ingest`** blijft een los, herbruikbaar pakket onder Apache-2.0. Het kent `wetvia` niet. Alle bron-clients (BWB, CVDR, TK, DSO) horen daar.
@@ -177,7 +177,7 @@ wetvia-ai/
 3. **`AGENTS.md`** in de root en per module. Daarnaast `docs/adr/0002-modulaire-monoliet.md`.
 4. **Ruff-config op één plek:** die staat nu dubbel in de root en in beide members. Laat de members `extend = "../../pyproject.toml"` gebruiken.
 5. **`training/` buiten de workspace** houden en dat in de README vastleggen.
-6. **Package-map voor de client:** `packages/api-client` (of `packages/*`) toevoegen aan `pnpm-workspace.yaml` zodra het client-issue start.
+6. **API-client:** `packages/api-client` staat in `pnpm-workspace.yaml`; het pakket bevat de gegenereerde OpenAPI 3.1-spec en TypeScript-types/client. `pnpm --filter @wetvia/api-client generate` werkt ze bij; CI faalt als de gegenereerde bestanden afwijken.
 
 ## Issues die moeten veranderen
 

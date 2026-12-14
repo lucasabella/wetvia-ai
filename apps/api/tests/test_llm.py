@@ -5,7 +5,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import httpx2
@@ -82,8 +82,10 @@ def _settings(provider: LlmProvider, *, api_key: str | None = None) -> Settings:
         _env_file=None,
         database_url="postgresql+psycopg://wetvia:change-me@127.0.0.1:5432/wetvia",
         llm_provider=provider,
-        llm_base_url="http://llm.test/v1" if provider == "openai_compat" else "http://ollama.test",
+        llm_base_url="http://127.0.0.1:11434",
         llm_model="dummy-model",
+        cloud_llm_base_url="https://api.scaleway.ai/v1",
+        cloud_llm_model="dummy-model",
         embedding_model="intfloat/multilingual-e5-large-instruct",
         llm_api_key=api_key,
     )
@@ -530,6 +532,47 @@ def test_openai_next_chat_starts_with_json_schema_again() -> None:
     asyncio.run(run())
 
 
+def test_openai_client_has_a_request_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[dict[str, Any]] = []
+    wrapped = openai_compat.AsyncOpenAI
+
+    def recording_client(**kwargs: Any) -> AsyncOpenAI:
+        seen.append(kwargs)
+        return wrapped(**kwargs)
+
+    monkeypatch.setattr(openai_compat, "AsyncOpenAI", recording_client)
+
+    async def run() -> None:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(200, json=_openai_body("hallo"))
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            await provider.chat(_messages(), None, False, 0.0)
+
+    asyncio.run(run())
+    assert seen
+    assert all(kwargs["timeout"] == 45.0 for kwargs in seen)
+    assert all(kwargs["max_retries"] == 0 for kwargs in seen)
+
+
+def test_openai_request_fails_after_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(openai_compat, "_TIMEOUT_SECONDS", 0.05)
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(1)
+        return httpx.Response(200, json=_openai_body("te laat"))
+
+    async def run() -> None:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(side_effect=slow)
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            with pytest.raises(TimeoutError):
+                await provider.chat(_messages(), None, False, 0.0)
+
+    asyncio.run(run())
+
+
 def test_openai_retries_invalid_json_once() -> None:
     async def run() -> None:
         with respx.mock:
@@ -672,3 +715,71 @@ def test_fake_schema_stream_returns_raw_chunks_without_validating() -> None:
         return [chunk async for chunk in stream]
 
     assert asyncio.run(run()) == ['{"value":"ok"}']
+
+
+class CitedPoint(BaseModel):
+    tekst: str
+    bron_ids: list[Literal["[1]", "[2]"]]
+
+
+class CitedDraft(BaseModel):
+    punten: list[CitedPoint]
+
+
+def test_openai_restores_citation_labels_without_brackets() -> None:
+    async def run() -> CitedDraft:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(
+                    200,
+                    json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["1","[2]"]}]}'),
+                )
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            result = await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert isinstance(result, CitedDraft)
+        return result
+
+    draft = asyncio.run(run())
+    assert draft.punten[0].bron_ids == ["[1]", "[2]"]
+
+
+def test_openai_keeps_unknown_citation_labels_invalid() -> None:
+    async def run() -> None:
+        with respx.mock:
+            route = respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(
+                    200,
+                    json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["9"]}]}'),
+                )
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            with pytest.raises(ValidationError):
+                await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert route.call_count == 2
+
+    asyncio.run(run())
+
+
+def test_openai_json_object_fallback_also_restores_citation_labels() -> None:
+    async def run() -> CitedDraft:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                side_effect=[
+                    httpx.Response(
+                        400,
+                        json={"error": {"message": "unsupported", "type": "invalid_request"}},
+                    ),
+                    httpx.Response(
+                        200,
+                        json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["2"]}]}'),
+                    ),
+                ]
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            result = await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert isinstance(result, CitedDraft)
+        return result
+
+    draft = asyncio.run(run())
+    assert draft.punten[0].bron_ids == ["[2]"]

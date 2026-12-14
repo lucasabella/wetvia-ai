@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from datetime import date
 from uuid import UUID
 
-from wetvia.retrieval.ports import ScoredChunk, SearchMode, SourceDocument
+from wetvia.retrieval.ports import RegulationCoverage, ScoredChunk, SearchMode, SourceDocument
 
 
 class FakeRetriever:
@@ -17,8 +17,10 @@ class FakeRetriever:
         results: list[ScoredChunk] | None = None,
         sources: list[SourceDocument] | None = None,
         *,
+        coverage_rows: list[RegulationCoverage] | None = None,
         results_by_mode: Mapping[SearchMode, list[ScoredChunk]] | None = None,
     ) -> None:
+        self.coverage_rows = coverage_rows or []
         self.results = results or []
         self.results_by_mode = dict(results_by_mode or {})
         source_by_id = {source.chunk_id: source for source in sources or []}
@@ -38,6 +40,31 @@ class FakeRetriever:
     ) -> list[ScoredChunk]:
         self.search_calls.append((query, peildatum, k, include_future, mode))
         return self.results_by_mode.get(mode, self.results)[:k]
+
+    async def coverage(self, peildatum: date) -> list[RegulationCoverage]:
+        return self.coverage_rows.copy()
+
+    async def snapshot(self, peildatum: date) -> list[SourceDocument]:
+        return [
+            s
+            for s in self.sources.values()
+            if s.metadata.artikel_status == "geldend"
+            and s.metadata.geldig_vanaf <= peildatum <= (s.metadata.geldig_tot or date.max)
+            and s.tekst.strip().casefold() not in {"", "[vervallen]", "[gereserveerd]"}
+        ]
+
+    async def articles(
+        self, bwb_id: str, numbers: tuple[str, ...], peildatum: date
+    ) -> list[SourceDocument]:
+        return [
+            s
+            for s in self.sources.values()
+            if s.metadata.bwb_id == bwb_id
+            and s.metadata.artikel in numbers
+            and s.metadata.geldig_vanaf <= peildatum
+            and (s.metadata.geldig_tot is None or s.metadata.geldig_tot >= peildatum)
+            and s.metadata.artikel_status == "geldend"
+        ]
 
     async def get_source(
         self,

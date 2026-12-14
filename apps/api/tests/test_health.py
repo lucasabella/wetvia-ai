@@ -7,29 +7,36 @@ import pytest
 
 from wetvia.api import create_app
 from wetvia.api.deps import HealthContext
-from wetvia.core import LlmProvider
 from wetvia.db.engine import DbStatus
 
 
 def _context(
     *,
-    provider: LlmProvider = "ollama",
     version: str = "0.0.0",
     db_status: DbStatus = "ok",
+    cloud_configured: bool = False,
+    local_configured: bool = True,
+    cloud_processor: str | None = None,
 ) -> HealthContext:
     async def check_db() -> DbStatus:
         return db_status
 
-    return HealthContext(llm_provider=provider, version=version, check_db=check_db)
+    return HealthContext(
+        version=version,
+        check_db=check_db,
+        local_configured=local_configured,
+        cloud_configured=cloud_configured,
+        cloud_processor=cloud_processor,
+    )
 
 
 def _get(
     path: str,
     *,
-    provider: LlmProvider = "openai_compat",
     version: str = "9.9.9",
+    cloud_configured: bool = True,
 ) -> httpx.Response:
-    app = create_app(_context(provider=provider, version=version))
+    app = create_app(_context(version=version, cloud_configured=cloud_configured))
     transport = httpx.ASGITransport(app=app)
 
     async def request() -> httpx.Response:
@@ -49,10 +56,28 @@ def test_health_reports_injected_values(monkeypatch: pytest.MonkeyPatch) -> None
     assert response.json() == {
         "status": "ok",
         "db": "ok",
-        "llm_provider": "openai_compat",
+        "configured_chat_modes": {"local": True, "cloud": True},
+        "default_chat_mode": "local",
+        "cloud_processor": None,
         "version": "9.9.9",
     }
     assert "should-not-leak" not in response.text
+
+
+def test_health_defaults_to_cloud_and_names_processor_without_local_mode() -> None:
+    context = _context(
+        local_configured=False, cloud_configured=True, cloud_processor="Mistral AI (Parijs)"
+    )
+    transport = httpx.ASGITransport(app=create_app(context))
+
+    async def request() -> httpx.Response:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.get("/api/health")
+
+    body = asyncio.run(request()).json()
+    assert body["default_chat_mode"] == "cloud"
+    assert body["cloud_processor"] == "Mistral AI (Parijs)"
+    assert body["configured_chat_modes"] == {"local": False, "cloud": True}
 
 
 def test_health_degrades_when_database_check_fails() -> None:
