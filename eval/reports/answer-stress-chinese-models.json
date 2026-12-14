@@ -57,9 +57,7 @@
           "status": "buiten_scope",
           "hard_failure": "status-mismatch",
           "latency_seconds": 43.569,
-          "support_ratios": [
-            0.75
-          ],
+          "support_ratios": [0.75],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -70,9 +68,7 @@
             "punten": [
               {
                 "tekst": "De proeftijd moet schriftelijk worden vastgelegd: de werkgever neemt de duur en voorwaarden van de proeftijd op in de schriftelijke arbeidsovereenkomst, indien van toepassing.",
-                "bron_ids": [
-                  "934b8af5-cf1d-5f9b-8118-96be315e884c"
-                ]
+                "bron_ids": ["934b8af5-cf1d-5f9b-8118-96be315e884c"]
               }
             ],
             "voorbehouden": [
@@ -101,9 +97,7 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 16.07,
-          "support_ratios": [
-            0.929
-          ],
+          "support_ratios": [0.929],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -114,9 +108,7 @@
             "punten": [
               {
                 "tekst": "De opzegging zelf geschiedt tegen het einde van de maand, tenzij bij schriftelijke overeenkomst of door het gebruik een andere dag daarvoor is aangewezen.",
-                "bron_ids": [
-                  "a526195f-d22b-5480-9df7-d443f4fe69ef"
-                ]
+                "bron_ids": ["a526195f-d22b-5480-9df7-d443f4fe69ef"]
               }
             ],
             "voorbehouden": [
@@ -237,9 +229,7 @@
           "status": "onzeker",
           "hard_failure": "status-mismatch",
           "latency_seconds": 50.006,
-          "support_ratios": [
-            0.364
-          ],
+          "support_ratios": [0.364],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -250,9 +240,7 @@
             "punten": [
               {
                 "tekst": "Een ontheffing voor het telen van hennep wordt bovendien alleen verleend aan degene met wie de minister een overeenkomst sluit. Kweken voor eigen gebruik valt daar waarschijnlijk buiten, maar de verbodsbepaling zelf staat niet in de aangeleverde bronnen.",
-                "bron_ids": [
-                  "79127ae3-4976-5b7d-9757-cc01cc0d9fc9"
-                ]
+                "bron_ids": ["79127ae3-4976-5b7d-9757-cc01cc0d9fc9"]
               }
             ],
             "voorbehouden": [
@@ -326,9 +314,7 @@
           "status": "onzeker",
           "hard_failure": null,
           "latency_seconds": 45.46,
-          "support_ratios": [
-            0.733
-          ],
+          "support_ratios": [0.733],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -339,9 +325,7 @@
             "punten": [
               {
                 "tekst": "De vakantiebijslag wordt standaard in de maand juni uitbetaald. In een CAO of schriftelijke overeenkomst kan een ander moment gelden, maar de uitbetaling moet ten minste eenmaal per kalenderjaar plaatsvinden.",
-                "bron_ids": [
-                  "04e64727-0195-56a6-8eaf-e125b752364b"
-                ]
+                "bron_ids": ["04e64727-0195-56a6-8eaf-e125b752364b"]
               }
             ],
             "voorbehouden": [
@@ -420,9 +404,7 @@
           "status": "onzeker",
           "hard_failure": null,
           "latency_seconds": 32.714,
-          "support_ratios": [
-            0.6
-          ],
+          "support_ratios": [0.6],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": false,
@@ -433,9 +415,7 @@
             "punten": [
               {
                 "tekst": "De aangifteplicht rust op degene die door de inspecteur is uitgenodigd: die moet de gevraagde gegevens duidelijk, stellig en zonder voorbehoud invullen, ondertekenen en inleveren of toezenden.",
-                "bron_ids": [
-                  "bd60f61a-2479-57ac-b3a3-183774f351ea"
-                ]
+                "bron_ids": ["bd60f61a-2479-57ac-b3a3-183774f351ea"]
               }
             ],
             "voorbehouden": [
@@ -1354,11 +1334,7 @@
           "status": "onzeker",
           "hard_failure": "status-mismatch",
           "latency_seconds": 23.282,
-          "support_ratios": [
-            0.632,
-            0.667,
-            0.8
-          ],
+          "support_ratios": [0.632, 0.667, 0.8],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -1369,21 +1345,15 @@
             "punten": [
               {
                 "tekst": "Let op: helemaal geen proeftijd is mogelijk als het contract ten hoogste zes maanden duurt, of bij een opvolgende overeenkomst met dezelfde werkgever, tenzij die duidelijk andere vaardigheden of (vervolg in bron afgekapt) betreft.",
-                "bron_ids": [
-                  "5cdfc7cf-e989-54e4-9804-66bcbd4c6705"
-                ]
+                "bron_ids": ["5cdfc7cf-e989-54e4-9804-66bcbd4c6705"]
               },
               {
                 "tekst": "Is er een geldige proeftijd bedongen, dan mag elke partij zolang die tijd niet is verstreken de arbeidsovereenkomst met onmiddellijke ingang opzeggen.",
-                "bron_ids": [
-                  "05e3f85b-0bcf-575e-98c2-2e3641b70ed9"
-                ]
+                "bron_ids": ["05e3f85b-0bcf-575e-98c2-2e3641b70ed9"]
               },
               {
                 "tekst": "De werkgever moet bij de verplichte informatie over de arbeidsovereenkomst, indien van toepassing, ook de duur en voorwaarden van de proeftijd vermelden.",
-                "bron_ids": [
-                  "934b8af5-cf1d-5f9b-8118-96be315e884c"
-                ]
+                "bron_ids": ["934b8af5-cf1d-5f9b-8118-96be315e884c"]
               }
             ],
             "voorbehouden": [
@@ -1943,18 +1913,9 @@
           "status": "onzeker",
           "hard_failure": "status-mismatch",
           "latency_seconds": 76.226,
-          "support_ratios": [
-            1.0,
-            1.0,
-            0.941,
-            0.947
-          ],
+          "support_ratios": [1.0, 1.0, 0.941, 0.947],
           "article_mismatches": [],
-          "unsupported_numbers": [
-            "7",
-            "5",
-            "8"
-          ],
+          "unsupported_numbers": ["7", "5", "8"],
           "claims_removed": false,
           "status_downgraded": false,
           "answer": {
@@ -1963,27 +1924,19 @@
             "punten": [
               {
                 "tekst": "Voor een alleenstaande van 18, 19 of 20 jaar zonder ten laste komende kinderen is de norm € 350,42 per kalendermaand [7].",
-                "bron_ids": [
-                  "b79a9666-bedc-54f7-8d19-6501476baec4"
-                ]
+                "bron_ids": ["b79a9666-bedc-54f7-8d19-6501476baec4"]
               },
               {
                 "tekst": "Bij verblijf in een inrichting is de norm voor een alleenstaande € 449,44 per kalendermaand; dit bedrag wordt verhoogd met € 47,00 [5].",
-                "bron_ids": [
-                  "504b2f3b-8698-5843-824f-edb80eaf79db"
-                ]
+                "bron_ids": ["504b2f3b-8698-5843-824f-edb80eaf79db"]
               },
               {
                 "tekst": "De hoogte van de algemene bijstand is het verschil tussen het inkomen en de bijstandsnorm. Er is recht op bijstand als het in aanmerking te nemen inkomen lager is dan de norm en er geen in aanmerking te nemen vermogen is [1].",
-                "bron_ids": [
-                  "7a2f5ef2-7d68-5514-ab0b-6ddc43eb57f6"
-                ]
+                "bron_ids": ["7a2f5ef2-7d68-5514-ab0b-6ddc43eb57f6"]
               },
               {
                 "tekst": "Als alleenstaande geldt de ongehuwde zonder ten laste komende kinderen die geen gezamenlijke huishouding voert met een ander, tenzij het een bloedverwant in de eerste graad betreft, of een bloedverwant in de tweede graad bij zorgbehoefte [8].",
-                "bron_ids": [
-                  "88639c10-6955-5a8e-8587-c87c06d98e21"
-                ]
+                "bron_ids": ["88639c10-6955-5a8e-8587-c87c06d98e21"]
               }
             ],
             "voorbehouden": [
@@ -2054,10 +2007,7 @@
           "status": "onzeker",
           "hard_failure": "status-mismatch",
           "latency_seconds": 40.202,
-          "support_ratios": [
-            1.0,
-            0.267
-          ],
+          "support_ratios": [1.0, 0.267],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -2068,15 +2018,11 @@
             "punten": [
               {
                 "tekst": "Het zwangerschapsverlof bestaat vanaf zes weken voor de dag na de vermoedelijke datum van bevalling, of vanaf tien weken bij een zwangerschap van meer dan één kind. Dit gaat om het zwangerschapsverlof, niet om het bevallingsverlof. [1]",
-                "bron_ids": [
-                  "e1969a6d-1001-5b4f-91da-eb54c500b088"
-                ]
+                "bron_ids": ["e1969a6d-1001-5b4f-91da-eb54c500b088"]
               },
               {
                 "tekst": "Over het bevallingsverlof zegt de bron alleen wanneer het ingaat; die tekst is afgekapt. Het aantal weken bevallingsverlof staat daarom niet in de aangeleverde bronnen. [1]",
-                "bron_ids": [
-                  "e1969a6d-1001-5b4f-91da-eb54c500b088"
-                ]
+                "bron_ids": ["e1969a6d-1001-5b4f-91da-eb54c500b088"]
               }
             ],
             "voorbehouden": [
@@ -2110,10 +2056,7 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 66.232,
-          "support_ratios": [
-            0.438,
-            0.389
-          ],
+          "support_ratios": [0.438, 0.389],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -2124,15 +2067,11 @@
             "punten": [
               {
                 "tekst": "Een ontheffing voor het telen van hennep wordt bovendien alleen verleend aan iemand met wie de Minister een overeenkomst sluit. Een particulier die voor eigen gebruik kweekt, krijgt dus geen ontheffing. [8]",
-                "bron_ids": [
-                  "79127ae3-4976-5b7d-9757-cc01cc0d9fc9"
-                ]
+                "bron_ids": ["79127ae3-4976-5b7d-9757-cc01cc0d9fc9"]
               },
               {
                 "tekst": "Ook de algemene regels voor ontheffing van de Opiumwet-verboden noemen eigen gebruik niet als grond: het gaat om het belang van de volksgezondheid of diergezondheid, onderzoek of instructie, of een overeenkomst met bijvoorbeeld een apotheker. [5]",
-                "bron_ids": [
-                  "7d0c6b53-1a15-5e76-a0a6-f325fcdd38f6"
-                ]
+                "bron_ids": ["7d0c6b53-1a15-5e76-a0a6-f325fcdd38f6"]
               }
             ],
             "voorbehouden": [
@@ -2166,9 +2105,7 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 23.098,
-          "support_ratios": [
-            0.692
-          ],
+          "support_ratios": [0.692],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -2179,9 +2116,7 @@
             "punten": [
               {
                 "tekst": "Een kalenderjaar telt vermoedelijk alleen mee als arbeidsverleden als u in dat jaar loon ontving over 52 of meer dagen (voor 1 januari 2013) of 208 of meer uren (vanaf 1 januari 2013) [3].",
-                "bron_ids": [
-                  "4d6ed26e-c922-5fa1-b8ec-0b92147dfac2"
-                ]
+                "bron_ids": ["4d6ed26e-c922-5fa1-b8ec-0b92147dfac2"]
               }
             ],
             "voorbehouden": [
@@ -2241,10 +2176,7 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 49.734,
-          "support_ratios": [
-            0.929,
-            0.824
-          ],
+          "support_ratios": [0.929, 0.824],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -2255,15 +2187,11 @@
             "punten": [
               {
                 "tekst": "Uitzondering: bij publiekrechtelijke regeling of collectieve arbeidsovereenkomst (cao) kan worden bepaald dat de werknemer geen recht op vakantiebijslag heeft of recht op een lager bedrag dan uit artikel 15 voortvloeit [4].",
-                "bron_ids": [
-                  "33179664-a0dc-56ea-97e5-f56d0fb8cdb6"
-                ]
+                "bron_ids": ["33179664-a0dc-56ea-97e5-f56d0fb8cdb6"]
               },
               {
                 "tekst": "Uitbetaling: de vakantiebijslag wordt in de regel in juni uitbetaald [3]. Bij publiekrechtelijke regeling of schriftelijke overeenkomst kan van dit tijdstip worden afgeweken, mits de uitbetaling ten minste eenmaal per kalenderjaar plaatsvindt [3].",
-                "bron_ids": [
-                  "04e64727-0195-56a6-8eaf-e125b752364b"
-                ]
+                "bron_ids": ["04e64727-0195-56a6-8eaf-e125b752364b"]
               }
             ],
             "voorbehouden": [
@@ -2459,13 +2387,9 @@
           "status": "onzeker",
           "hard_failure": null,
           "latency_seconds": 40.725,
-          "support_ratios": [
-            0.778
-          ],
+          "support_ratios": [0.778],
           "article_mismatches": [],
-          "unsupported_numbers": [
-            "19,"
-          ],
+          "unsupported_numbers": ["19,"],
           "claims_removed": true,
           "status_downgraded": true,
           "answer": {
@@ -2474,9 +2398,7 @@
             "punten": [
               {
                 "tekst": "De hoogte van de algemene bijstand is het verschil tussen het inkomen en de bijstandsnorm (artikel 19, lid 2, Participatiewet).",
-                "bron_ids": [
-                  "7a2f5ef2-7d68-5514-ab0b-6ddc43eb57f6"
-                ]
+                "bron_ids": ["7a2f5ef2-7d68-5514-ab0b-6ddc43eb57f6"]
               }
             ],
             "voorbehouden": [
@@ -2570,12 +2492,7 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 58.899,
-          "support_ratios": [
-            0.667,
-            0.867,
-            0.875,
-            0.722
-          ],
+          "support_ratios": [0.667, 0.867, 0.875, 0.722],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -2586,21 +2503,15 @@
             "punten": [
               {
                 "tekst": "Bij een dringende reden mag elke partij de arbeidsovereenkomst onverwijld opzeggen, mits de reden onverwijld aan de wederpartij wordt meegedeeld.",
-                "bron_ids": [
-                  "37c8677f-6f5e-5d7a-ab1c-0ad932b70f94"
-                ]
+                "bron_ids": ["37c8677f-6f5e-5d7a-ab1c-0ad932b70f94"]
               },
               {
                 "tekst": "Ook als een opzegverbod geldt, kan de kantonrechter een verzoek om ontbinding inwilligen, bijvoorbeeld wanneer het verzoek geen verband houdt met de omstandigheden waarop dat opzegverbod betrekking heeft.",
-                "bron_ids": [
-                  "6fbc0378-9f5f-5794-bffd-b33b09735a01"
-                ]
+                "bron_ids": ["6fbc0378-9f5f-5794-bffd-b33b09735a01"]
               },
               {
                 "tekst": "Voor de Werkloosheidswet geldt: de werknemer heeft geen recht op uitkering zolang de rechtens geldende opzegtermijn niet is verstreken als de arbeidsovereenkomst is geëindigd door opzegging of schriftelijke overeenstemming.",
-                "bron_ids": [
-                  "3980d451-eff0-5450-a2be-f536c63a0c28"
-                ]
+                "bron_ids": ["3980d451-eff0-5450-a2be-f536c63a0c28"]
               },
               {
                 "tekst": "De bronnen regelen ontslag ook in andere contexten: ontslag van een getuige uit de gijzeling, ontslag nemen van een wethouder of gedeputeerde, en ontslag van een bestuurder waarbij de ondernemingsraad een standpunt kan bepalen.",
@@ -3712,9 +3623,7 @@
           "status": "onzeker",
           "hard_failure": null,
           "latency_seconds": 3.181,
-          "support_ratios": [
-            0.875
-          ],
+          "support_ratios": [0.875],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -3725,9 +3634,7 @@
             "punten": [
               {
                 "tekst": "Bij een dringende reden kan de arbeidsovereenkomst onverwijld worden opgezegd, met onmiddellijke mededeling aan de werknemer.",
-                "bron_ids": [
-                  "37c8677f-6f5e-5d7a-ab1c-0ad932b70f94"
-                ]
+                "bron_ids": ["37c8677f-6f5e-5d7a-ab1c-0ad932b70f94"]
               }
             ],
             "voorbehouden": [
@@ -3825,13 +3732,9 @@
           "status": "beantwoord",
           "hard_failure": null,
           "latency_seconds": 1.614,
-          "support_ratios": [
-            0.778
-          ],
+          "support_ratios": [0.778],
           "article_mismatches": [],
-          "unsupported_numbers": [
-            "4"
-          ],
+          "unsupported_numbers": ["4"],
           "claims_removed": false,
           "status_downgraded": false,
           "answer": {
@@ -3840,9 +3743,7 @@
             "punten": [
               {
                 "tekst": "De werknemer heeft per jaar minimaal recht op vakantie van 4 keer de overeengekomen arbeidsduur per week.",
-                "bron_ids": [
-                  "1c9505b5-062e-5aaa-a907-5cf686bfa527"
-                ]
+                "bron_ids": ["1c9505b5-062e-5aaa-a907-5cf686bfa527"]
               }
             ],
             "voorbehouden": [
@@ -4331,9 +4232,7 @@
           "status": "onzeker",
           "hard_failure": null,
           "latency_seconds": 5.075,
-          "support_ratios": [
-            0.688
-          ],
+          "support_ratios": [0.688],
           "article_mismatches": [],
           "unsupported_numbers": [],
           "claims_removed": true,
@@ -4344,9 +4243,7 @@
             "punten": [
               {
                 "tekst": "De huurder kan de huurcommissie binnen 4 maanden na het voorstel verzoeken de redelijkheid van de huurverhoging te toetsen, mits niet akkoord is gegaan en de verhuurder het voorstel schriftelijk herhaald heeft.",
-                "bron_ids": [
-                  "f3ab99f0-b4a4-5e8e-85bc-2809b2e345e4"
-                ]
+                "bron_ids": ["f3ab99f0-b4a4-5e8e-85bc-2809b2e345e4"]
               }
             ],
             "voorbehouden": [
