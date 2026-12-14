@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { SettingsStore } from "./settings.svelte";
 
   let {
@@ -20,7 +21,7 @@
   }
 </script>
 
-<section aria-labelledby={headingId} class="mt-auto px-1">
+<section aria-labelledby={headingId}>
   <h2 id={headingId} class="sr-only">Instellingen</h2>
   <p class="sr-only">
     {settings.ready
@@ -29,9 +30,16 @@
   </p>
   <button
     type="button"
-    class="min-h-8 rounded-full px-2 text-left text-xs font-bold text-muted-foreground hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    class="group/clear flex min-h-10 w-full items-center gap-2.5 rounded-xl p-[7px] text-left text-[13.5px] font-[650] transition-colors hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+    aria-haspopup="dialog"
     onclick={openClearDialog}
   >
+    <span
+      class="grid size-[26px] place-items-center rounded-full bg-foreground/6 text-muted-foreground group-hover/clear:bg-destructive/12 group-hover/clear:text-destructive"
+      aria-hidden="true"
+    >
+      <Trash2Icon class="size-3.5" />
+    </span>
     Wis alle gesprekken
   </button>
 

@@ -14,7 +14,7 @@ describe("house style", () => {
     ).toLowerCase();
     for (const token of [
       "#ffffff",
-      "#f7f7f6",
+      "#ecebe7",
       "#17181c",
       "#5f6068",
       "#3a5bff",
