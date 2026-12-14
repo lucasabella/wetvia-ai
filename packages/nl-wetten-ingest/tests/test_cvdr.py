@@ -127,6 +127,14 @@ def test_missing_duplicate_or_malformed_pages_do_not_replace_a_snapshot(data):
         list(CvdrClient(client).discover(_DAY))
 
 
+def test_a_page_that_shifts_during_reading_is_read_again():
+    responses = iter([_records(_META, _META), _records(_META)])
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, content=next(responses)))
+    ) as client:
+        assert [r.identifier for r in CvdrClient(client).discover(_DAY)] == ["CVDR72510_58"]
+
+
 def test_pdok_uses_a_fixed_host_and_normalizes_the_official_name():
     def handler(request):
         assert request.url.host == "api.pdok.nl"

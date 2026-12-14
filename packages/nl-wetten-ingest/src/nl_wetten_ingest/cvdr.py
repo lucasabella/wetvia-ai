@@ -49,6 +49,7 @@ _OTHER_TITLES = {
     "CVDR754638": ("Eijsden-Margraten", "Algemene verordening gemeente Eijsden-Margraten"),
 }
 _PAGE = 25
+_ATTEMPTS = 3
 _MAX_BYTES = 8_000_000
 _PDOK = (
     "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections/gemeentegebied/items"
@@ -57,6 +58,10 @@ _PDOK = (
 
 class CvdrError(RuntimeError):
     """The source is unavailable or the requested version could not be verified."""
+
+
+class _DuplicateRecord(CvdrError):
+    pass
 
 
 class UnsupportedLayout(CvdrError):
@@ -428,6 +433,23 @@ class CvdrClient:
                 yield item
 
     def _records(self, query: str, as_of: date) -> Iterator[LocalRegulation]:
+        # The index can shift a record to the next page while it is being read.
+        # A duplicate then means another record was skipped: read everything again.
+        for attempt in range(_ATTEMPTS):
+            try:
+                candidates = self._candidates(query, as_of)
+                break
+            except _DuplicateRecord:
+                if attempt == _ATTEMPTS - 1:
+                    raise
+        # Older unclassified records can overlap the current consolidated APV.
+        # Use them only when the municipality has no explicitly classified record.
+        primary_names = {(reg.gemeente, reg.categorie) for reg, primary in candidates if primary}
+        for item, primary in candidates:
+            if primary or (item.gemeente, item.categorie) not in primary_names:
+                yield item
+
+    def _candidates(self, query: str, as_of: date) -> list[tuple[LocalRegulation, bool]]:
         start = 1
         seen: set[str] = set()
         expected = None
@@ -462,19 +484,13 @@ class CvdrClient:
                 item = _metadata(record, as_of)
                 if item is not None:
                     if item.identifier in seen:
-                        raise CvdrError("Dubbel CVDR-record. Controleer de paginering.")
+                        raise _DuplicateRecord("Dubbel CVDR-record. Controleer de paginering.")
                     seen.add(item.identifier)
                     primary = _text(record.find(".//{*}indeling")) == "verordening"
                     candidates.append((item, primary))
             start += len(records)
             if start > expected:
-                break
-        # Older unclassified records can overlap the current consolidated APV.
-        # Use them only when the municipality has no explicitly classified record.
-        primary_names = {(reg.gemeente, reg.categorie) for reg, primary in candidates if primary}
-        for item, primary in candidates:
-            if primary or (item.gemeente, item.categorie) not in primary_names:
-                yield item
+                return candidates
 
     def articles(self, record: LocalRegulation, as_of: date) -> list[LocalArticle]:
         return parse_local_articles(self._read(record.xml_url), record, as_of)
