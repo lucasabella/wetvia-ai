@@ -264,22 +264,22 @@
 </script>
 
 <div
-  class="flex flex-wrap items-center justify-between gap-1 border-b border-border px-1 pb-1 text-sm"
+  class="mx-auto flex w-full max-w-[774px] flex-wrap items-center gap-1 px-1.5 pt-2.5 md:px-2.5"
 >
   <button
     type="button"
-    class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 font-semibold text-foreground hover:bg-accent"
+    class="inline-flex min-h-[29px] items-center gap-[7px] rounded-full px-3 text-[13px] font-[650] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
     disabled={chat.sending}
     onclick={() => open(false)}
   >
-    <Landmark size={17} aria-hidden="true" />
+    <Landmark size={15} aria-hidden="true" />
     {uncertain
       ? "Online verder zoeken in Kamerstukken"
       : "Kamerstukken onderzoeken"}
   </button>
   <button
     type="button"
-    class={secondary}
+    class="inline-flex min-h-[29px] items-center gap-[7px] rounded-full px-3 text-[13px] font-[650] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
     disabled={chat.activeModeAvailable !== true}
     onclick={() => open(true)}
   >
@@ -293,10 +293,10 @@
   bind:this={dialog}
   onclose={cancel}
   aria-labelledby="research-title"
-  class="m-auto max-h-[92dvh] w-[min(94vw,44rem)] overflow-y-auto rounded-2xl border border-border bg-background text-foreground shadow-xl backdrop:bg-black/40"
+  class="m-auto max-h-[92dvh] w-[min(94vw,44rem)] overflow-y-auto rounded-card bg-card text-foreground shadow-lift-strong ring-1 ring-hair ring-inset backdrop:bg-[rgb(20_20_24/0.32)] backdrop:backdrop-blur-[2px]"
 >
   <header
-    class="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background px-5 py-3"
+    class="sticky top-0 z-10 flex items-center justify-between border-b border-hair bg-card px-5 py-3"
   >
     <h2 id="research-title" class="text-lg font-semibold">
       {showModels ? "Beschikbare modellen" : "Tweede Kamer"}

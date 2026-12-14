@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CloudIcon from "@lucide/svelte/icons/cloud";
   import LibraryIcon from "@lucide/svelte/icons/library";
@@ -333,11 +332,6 @@
           bronnen en laat zien waar het staat.
         </p>
 
-        <a
-          class="-mt-4 mb-6 inline-block text-sm font-semibold text-accent-strong underline underline-offset-4"
-          href={resolve("/onderzoek")}
-          >Vergunninghulp, wetgeving en Kamerregister →</a
-        >
         <h3 class="sr-only">Probeer bijvoorbeeld</h3>
         <ul class="flex flex-wrap gap-2">
           {#each STARTER_QUESTIONS as starter (starter.question)}
