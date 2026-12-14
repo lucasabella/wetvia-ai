@@ -77,8 +77,13 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
       "Wetvia geeft juridische informatie, geen advies. Controleer altijd de bron. U praat met een AI-systeem.",
     ),
   ).toBeVisible();
+  const desktop = page.viewportSize()!.width >= 768;
+  const sourcesColumn = page.getByRole("complementary", { name: "Bronnen" });
+  if (desktop) {
+    await expect(sourcesColumn).toHaveCount(0);
+  }
   await page.getByRole("button", { name: "Toon bron [1]" }).click();
-  const prefix = page.viewportSize()!.width < 768 ? "mobile" : "desktop";
+  const prefix = desktop ? "desktop" : "mobile";
   const sourceCard = page.locator(`#${prefix}-bron-${chunkId}`);
   await expect(
     page.getByRole("heading", { name: "Synthetic test source" }),
@@ -91,6 +96,10 @@ test("chat, source citation, keyboard input and axe", async ({ page }) => {
   await expect(sourceCard).toBeInViewport();
 
   await expectAxeClear(page);
+  if (desktop) {
+    await page.getByRole("button", { name: "Bronnen sluiten" }).click();
+    await expect(sourcesColumn).toHaveCount(0);
+  }
 });
 
 test("mobile uncertainty card opens and highlights its cited source with reduced motion", async ({

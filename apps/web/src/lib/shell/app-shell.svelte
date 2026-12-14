@@ -1,4 +1,5 @@
 <script lang="ts">
+  import XIcon from "@lucide/svelte/icons/x";
   import { env } from "$env/dynamic/public";
   import { createWetviaClient, streamChatEvents } from "@wetvia/api-client";
   import ChatPanel from "$lib/features/chat/chat-panel.svelte";
@@ -14,6 +15,17 @@
   let historyOpen = $state(false);
   let sourcesOpen = $state(false);
   let sidebarOpen = $state(true);
+  // The sources column stays closed until a reader opens a source.
+  let sourcesPanelOpen = $state(false);
+  const columns = $derived(
+    sidebarOpen && sourcesPanelOpen
+      ? "md:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:grid-cols-[16.3125rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.3125rem_minmax(0,1fr)_24rem]"
+      : sidebarOpen
+        ? "md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.3125rem_minmax(0,1fr)]"
+        : sourcesPanelOpen
+          ? "md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]"
+          : "md:grid-cols-[minmax(0,1fr)]",
+  );
   const sources = new SourcesStore();
   const apiClient = createWetviaClient({
     baseUrl: env.PUBLIC_API_BASE_URL?.trim() || "",
@@ -64,13 +76,20 @@
   );
 
   function selectSource(turnId: string, chunkId: string): void {
-    if (
-      chat.selectSource(turnId, chunkId) &&
-      window.matchMedia("(max-width: 767px)").matches
-    ) {
+    if (!chat.selectSource(turnId, chunkId)) {
+      return;
+    }
+    if (window.matchMedia("(max-width: 767px)").matches) {
       sourcesOpen = true;
+    } else {
+      sourcesPanelOpen = true;
     }
   }
+
+  $effect(() => {
+    void chat.activeConversationId;
+    sourcesPanelOpen = false;
+  });
 
   function startWithShortcut(event: KeyboardEvent): void {
     if (
@@ -102,11 +121,7 @@
 <svelte:window onkeydown={startWithShortcut} />
 
 <div
-  class={`relative flex h-dvh flex-col gap-2.5 overflow-hidden bg-background p-2.5 text-foreground md:grid md:gap-3 md:p-3.5 ${
-    sidebarOpen
-      ? "md:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:grid-cols-[16.3125rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.3125rem_minmax(0,1fr)_24rem]"
-      : "md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]"
-  }`}
+  class={`relative flex h-dvh flex-col gap-2.5 overflow-hidden bg-background p-2.5 text-foreground md:grid md:gap-3 md:p-3.5 ${columns}`}
 >
   <a
     href="#inhoud"
@@ -130,25 +145,30 @@
       title={conversationTitle}
       onSourceSelect={selectSource}
       {historyOpen}
-      {sourcesOpen}
       {sidebarOpen}
       onOpenHistory={() => (historyOpen = true)}
-      onOpenSources={() => (sourcesOpen = true)}
       onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
     />
   </main>
-  <aside
-    class="relative hidden min-h-0 flex-col overflow-hidden rounded-card bg-card shadow-card md:flex"
-    aria-labelledby="bronnen-kop"
-  >
-    <h2
-      id="bronnen-kop"
-      class="flex h-14 shrink-0 items-center px-[18px] text-sm font-[750]"
+  {#if sourcesPanelOpen}
+    <aside
+      class="relative hidden min-h-0 flex-col overflow-hidden rounded-card bg-card shadow-card md:flex"
+      aria-labelledby="bronnen-kop"
     >
-      Bronnen
-    </h2>
-    <SourcesPanel {sources} labelledBy="bronnen-kop" idPrefix="desktop-" />
-  </aside>
+      <div class="flex h-14 shrink-0 items-center gap-2 pr-2.5 pl-[18px]">
+        <h2 id="bronnen-kop" class="flex-1 text-sm font-[750]">Bronnen</h2>
+        <button
+          type="button"
+          class="grid size-[33px] place-items-center rounded-full text-muted-foreground hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onclick={() => (sourcesPanelOpen = false)}
+        >
+          <XIcon class="size-[18px]" aria-hidden="true" />
+          <span class="sr-only">Bronnen sluiten</span>
+        </button>
+      </div>
+      <SourcesPanel {sources} labelledBy="bronnen-kop" idPrefix="desktop-" />
+    </aside>
+  {/if}
 </div>
 
 <Sheet.Root bind:open={historyOpen}>

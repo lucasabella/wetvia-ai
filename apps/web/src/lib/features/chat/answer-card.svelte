@@ -14,6 +14,16 @@
 
   let copied = $state(false);
 
+  // Without cited points the sources are only reachable from here.
+  const consulted = $derived(
+    turn.answer?.status === "onzeker" &&
+      turn.answer.punten.every(
+        (point) => citedSources(turn.sources, point.bron_ids).length === 0,
+      )
+      ? turn.sources
+      : [],
+  );
+
   const frame = $derived.by(() => {
     if (turn.answer?.status === "onzeker") {
       return "rounded-panel border border-dotted border-wetvia-warning/70 bg-wetvia-warning-bg px-4 py-3.5";
@@ -114,6 +124,32 @@
           </li>
         {/each}
       </ul>
+    {/if}
+
+    {#if consulted.length > 0}
+      <section aria-labelledby={`bekeken-${turn.id}`}>
+        <h3
+          id={`bekeken-${turn.id}`}
+          class="mb-1.5 text-[13px] font-bold text-muted-foreground"
+        >
+          Bekeken bronnen
+        </h3>
+        <ul class="flex flex-wrap gap-1.5">
+          {#each consulted as source (source.chunk_id)}
+            <li>
+              <button
+                type="button"
+                class="inline-flex min-h-7 items-center rounded-full bg-card px-2.5 text-left text-[13px] leading-tight font-semibold text-accent-strong shadow-[inset_0_0_0_1px_var(--hair)] transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                onclick={() => onSourceSelect(source.chunk_id)}
+              >
+                <span class="sr-only">Toon bron {source.label}:</span>
+                {source.metadata.regeling_titel},
+                {articleLabel(source.metadata.artikel, source.metadata.lid)}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/if}
 
     {#if turn.answer.voorbehouden.length > 0}
