@@ -40,7 +40,7 @@
 ## Belangrijke schermen en flows
 
 ### 1. Startscherm (leeg gesprek)
-- De kop "Waar staat dat in de wet?" en één zin uitleg: "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat."
+- Links uitgelijnd: de datum als label, een begroeting naar het tijdstip ("Goedemorgen", "Goedemiddag", "Goedenavond", "Goedenacht") en één zin uitleg: "Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële bronnen en laat zien waar het staat."
 - De kop "Waar staat dat in de wet?" staat gecentreerd en valt letter voor letter op zijn plek (uit bij `prefers-reduced-motion`). De peildatum staat in de kopregel.
 - **Voorbeeldvragen** als pill-knoppen: de vraag, met daarachter het artikel waar het antwoord staat (bijvoorbeeld "art. 7:634 BW"). Elk artikel is gecontroleerd in de geïngeste tekst.
 - Modus-schakelaar **🔒 Lokaal / ☁ Cloud (EU)** als segmented pill in het invoerveld, naast de verstuurknop. Bij de eerste keuze voor Cloud in een gesprek verschijnt een modal: "Uw vraag en de gevonden bronnen worden verwerkt door Scaleway (Parijs). Geen uploads." Annuleren laat de modus ongewijzigd en verstuurt geen vraag. Na akkoord worden modus, toestemmingsversie en tijdstip per gesprek in IndexedDB opgeslagen vóór een cloudverzoek. Cloudverzoeken bevatten alleen de huidige vraag en de gevonden bronnen; eerdere beurten blijven lokaal.
@@ -68,13 +68,13 @@ Stapsgewijs, niet in de chat, want het gaat om gestructureerde data:
 |---|---|
 | **Naam/merk** | **Wetvia**: "via de wet", de weg door de regels |
 | **Logo** | In de app een woordmerk: "Wetvia" in Hanken Grotesk ExtraBold, zonder beeldmerk. Het §-favicon in `static/logo.svg` blijft tot er een nieuw beeldmerk is. |
-| **Kleuren** | Gespreksvlak `#FFFFFF` · Zijkolommen `#F7F7F6` · Tekst `#17181C` (inkt) · Gedempt `#5F6068` · **Accent `#3A5BFF`** (als tekst gemengd met inkt voor AA-contrast) · Lijnen inkt op 8% · Geldend `#2E7D4F` · Toekomstig `#2563EB` · Vervallen `#6B7280` · Voorstel `#7C3AED` · Waarschuwing `#B45309` op `#FEF3C7` |
+| **Kleuren** | Canvas `#ECEBE7` (warm lichtgrijs) · Kaarten `#FFFFFF` · Tekst `#17181C` (inkt) · Gedempt `#5F6068` · **Accent `#3A5BFF`** (als tekst gemengd met inkt voor AA-contrast) · Lijnen inkt op 8% · Geldend `#2E7D4F` · Toekomstig `#2563EB` · Vervallen `#6B7280` · Voorstel `#7C3AED` · Waarschuwing `#B45309` op `#FEF3C7` |
 | **Dark mode** | Geen. Wetvia is alleen licht. |
-| **Vorm** | Zoals een chatapp: de zijbalk en het bronnenpaneel liggen vlak tegen de rand, gescheiden door een dunne lijn. Het gesprek staat in een gecentreerde kolom van max. 46rem. Alleen het invoerveld en dialogen zijn zwevende kaarten (26 px radius); bronkaarten 14 px; knoppen en tabs als pill |
+| **Vorm** | Witte zwevende kaarten op het canvas: zijbalk, kopbalk (pill), bronnenpaneel, invoerveld en dialogen (26 px radius, lijn van 1 px inkt op 8% plus zachte schaduw). Het gesprek staat los op het canvas in een gecentreerde kolom van max. 774 px. De zijbalk is in te klappen. Bronkaarten 18 px; knoppen en tabs als pill |
 | **Typografie** | **Hanken Grotesk** (UI en uitleg; koppen zwaar en strak gespatieerd) + **Source Serif 4** voor geciteerde wettekst in het bronnenpaneel (onderscheid "wet" vs. "uitleg"). Beide OFL-licentie, self-hosted (geen Google Fonts-CDN, voor privacy) |
 | **Iconen** | Lucide (ISC-licentie) |
-| **Componenten** | shadcn-svelte (bits-ui) + Tailwind als basis. De vraag staat in een lichtgrijze bubbel rechts, het antwoord daaronder over de volle kolombreedte. Artikelverwijzingen zijn pill-chips die de bron in het bronnenpaneel openen |
-| **Animaties** | De vallende titel op het startscherm, een veerkrachtige hover op knoppen en een highlight bij klik op een citaat (200 ms); uit bij `prefers-reduced-motion` |
+| **Componenten** | shadcn-svelte (bits-ui) + Tailwind als basis. De vraag staat in een donkere bubbel rechts, het antwoord daaronder naast een rond weegschaal-icoon, met een knop "Kopieer". Artikelverwijzingen zijn pill-chips die de bron in het bronnenpaneel openen. In de zijbalk: "Nieuw gesprek" (⌘K of Ctrl+K), zoeken in gesprekken en "Hoe Wetvia antwoordt" |
+| **Animaties** | De vallende begroeting op het startscherm, een veerkrachtige hover op knoppen en een highlight bij klik op een citaat (200 ms); uit bij `prefers-reduced-motion` |
 
 ## Microcopy (vaste teksten)
 

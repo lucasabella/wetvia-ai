@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CheckIcon from "@lucide/svelte/icons/check";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import { citedSources, formatAnswerDate, type ChatTurn } from "./chat.svelte";
 
@@ -10,15 +12,48 @@
     onSourceSelect: (chunkId: string) => void;
   } = $props();
 
+  let copied = $state(false);
+
   const frame = $derived.by(() => {
     if (turn.answer?.status === "onzeker") {
       return "rounded-panel border border-dotted border-wetvia-warning/70 bg-wetvia-warning-bg px-4 py-3.5";
     }
     if (turn.answer?.status === "buiten_scope") {
-      return "rounded-panel bg-foreground/5 px-4 py-3.5";
+      return "rounded-panel bg-card px-4 py-3.5 shadow-card";
     }
     return "";
   });
+
+  async function copyAnswer(): Promise<void> {
+    const answer = turn.answer;
+    if (!answer) {
+      return;
+    }
+    const points = answer.punten.map((point) => {
+      const refs = citedSources(turn.sources, point.bron_ids)
+        .map(
+          (source) =>
+            `${source.metadata.regeling_titel}, ${articleLabel(source.metadata.artikel, source.metadata.lid)}`,
+        )
+        .join("; ");
+      return refs ? `- ${point.tekst} (${refs})` : `- ${point.tekst}`;
+    });
+    const caveats = answer.voorbehouden.map((caveat) => `- ${caveat}`);
+    const text = [
+      answer.samenvatting,
+      ...points,
+      ...(caveats.length > 0 ? ["", "Voorbehouden:", ...caveats] : []),
+      "",
+      `Peildatum: ${formatAnswerDate(answer.peildatum)}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    copied = true;
+    setTimeout(() => (copied = false), 2000);
+  }
 
   // Keep the external-link icon on the same line as the last word.
   function leadingWords(text: string): string {
@@ -39,7 +74,7 @@
 
 {#if turn.answer}
   <section
-    class={`space-y-3.5 text-[15px] leading-[1.55] ${frame}`}
+    class={`space-y-3 text-[15.5px] leading-[1.6] ${frame}`}
     aria-label={turn.answer.status === "onzeker"
       ? "Onzeker antwoord"
       : turn.answer.status === "buiten_scope"
@@ -132,8 +167,25 @@
       </section>
     {/if}
 
-    <p class="text-xs text-muted-foreground">
-      Peildatum: {formatAnswerDate(turn.answer.peildatum)}
-    </p>
+    <div
+      class={`flex flex-wrap items-center gap-x-2 gap-y-1 ${frame ? "-ml-1" : "-ml-3"}`}
+    >
+      <button
+        type="button"
+        class="inline-flex min-h-[29px] items-center gap-[7px] rounded-full px-3 text-[12.5px] font-[650] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        onclick={() => void copyAnswer()}
+      >
+        {#if copied}
+          <CheckIcon class="size-3.5" aria-hidden="true" />
+          Gekopieerd
+        {:else}
+          <CopyIcon class="size-3.5" aria-hidden="true" />
+          Kopieer
+        {/if}
+      </button>
+      <p class="text-xs text-muted-foreground">
+        Peildatum: {formatAnswerDate(turn.answer.peildatum)}
+      </p>
+    </div>
   </section>
 {/if}

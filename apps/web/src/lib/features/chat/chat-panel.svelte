@@ -3,7 +3,8 @@
   import CloudIcon from "@lucide/svelte/icons/cloud";
   import LibraryIcon from "@lucide/svelte/icons/library";
   import LockIcon from "@lucide/svelte/icons/lock";
-  import MenuIcon from "@lucide/svelte/icons/menu";
+  import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
+  import ScaleIcon from "@lucide/svelte/icons/scale";
   import DropTitle from "$lib/ui/drop-title.svelte";
   import {
     STARTER_QUESTIONS,
@@ -18,20 +19,52 @@
     onSourceSelect,
     historyOpen = false,
     sourcesOpen = false,
+    sidebarOpen = true,
     onOpenHistory,
     onOpenSources,
+    onToggleSidebar,
   }: {
     chat: ChatStore;
     title?: string;
     onSourceSelect: (turnId: string, chunkId: string) => void;
     historyOpen?: boolean;
     sourcesOpen?: boolean;
+    sidebarOpen?: boolean;
     onOpenHistory?: () => void;
     onOpenSources?: () => void;
+    onToggleSidebar?: () => void;
   } = $props();
 
   const modeButton =
-    "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed";
+    "inline-flex min-h-[29px] items-center gap-[7px] rounded-full px-3 text-[13px] font-[650] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed";
+  const headerButton =
+    "grid size-[38px] shrink-0 place-items-center rounded-full hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:size-[33px]";
+
+  let greeting = $state("");
+  const welcomeDate = $derived.by(() => {
+    const date = new Date(`${chat.peildatum}T00:00:00Z`);
+    return Number.isNaN(date.getTime())
+      ? formatLongDate(chat.peildatum)
+      : new Intl.DateTimeFormat("nl-NL", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          timeZone: "UTC",
+        }).format(date);
+  });
+
+  // The greeting follows the reader's clock, so it is set in the browser only.
+  $effect(() => {
+    const hour = new Date().getHours();
+    greeting =
+      hour < 6
+        ? "Goedenacht"
+        : hour < 12
+          ? "Goedemorgen"
+          : hour < 18
+            ? "Goedemiddag"
+            : "Goedenavond";
+  });
 
   let textarea = $state<HTMLTextAreaElement>();
   let transcript = $state<HTMLDivElement>();
@@ -173,26 +206,39 @@
 </script>
 
 <section class="flex h-full min-h-0 flex-col" aria-labelledby="gesprek-kop">
-  <header class="flex h-13 shrink-0 items-center gap-1 px-2 md:px-5">
+  <header
+    class="flex h-[50px] shrink-0 items-center gap-2.5 rounded-full bg-card p-1.5 shadow-card md:h-[45px]"
+  >
     {#if onOpenHistory}
       <button
         type="button"
-        class="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+        class={`${headerButton} md:hidden`}
         aria-expanded={historyOpen}
         aria-controls="geschiedenis-sheet"
         onclick={onOpenHistory}
       >
-        <MenuIcon class="size-[18px]" aria-hidden="true" />
+        <PanelLeftIcon class="size-[18px]" aria-hidden="true" />
         <span class="sr-only">Geschiedenis</span>
       </button>
     {/if}
-    <h1
-      id="gesprek-kop"
-      class="min-w-0 flex-1 truncate px-1 text-sm font-bold md:px-0"
-    >
+    {#if onToggleSidebar}
+      <button
+        type="button"
+        class={`${headerButton} max-md:hidden`}
+        aria-expanded={sidebarOpen}
+        aria-controls={sidebarOpen ? "zijbalk" : undefined}
+        onclick={onToggleSidebar}
+      >
+        <PanelLeftIcon class="size-[18px]" aria-hidden="true" />
+        <span class="sr-only"
+          >{sidebarOpen ? "Zijbalk verbergen" : "Zijbalk tonen"}</span
+        >
+      </button>
+    {/if}
+    <h1 id="gesprek-kop" class="min-w-0 flex-1 truncate text-sm font-[750]">
       {title}
     </h1>
-    <p class="hidden shrink-0 pr-1 text-xs text-muted-foreground sm:block">
+    <p class="hidden shrink-0 pr-2.5 text-xs text-muted-foreground sm:block">
       Peildatum
       <span class="font-bold text-foreground"
         >{formatLongDate(chat.peildatum)}</span
@@ -201,7 +247,7 @@
     {#if onOpenSources}
       <button
         type="button"
-        class="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 md:hidden"
+        class={`${headerButton} md:hidden`}
         aria-expanded={sourcesOpen}
         aria-controls="bronnen-sheet"
         onclick={onOpenSources}
@@ -257,26 +303,37 @@
   {#if chat.turns.length === 0}
     <div class="flex min-h-0 flex-1 overflow-y-auto">
       <section
-        class="mx-auto my-auto w-[min(42rem,calc(100%-2rem))] py-[6vh] text-center"
+        class="mx-auto my-auto flex w-full max-w-[774px] flex-col px-3 pt-16 pb-6 md:my-0 md:px-4 xl:pt-[72px]"
         aria-label="Welkom"
       >
-        <div
-          class="text-[clamp(1.875rem,3.2vw,2.5rem)] leading-tight font-extrabold tracking-[-0.035em]"
+        <p
+          class="mb-[18px] self-start rounded-full bg-foreground/6 px-3 py-[5px] text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
         >
-          <DropTitle text="Waar staat dat in de wet?" />
+          {welcomeDate}
+        </p>
+        <div
+          class="text-[40px] leading-[0.95] font-extrabold tracking-[-0.045em] md:text-[68px]"
+        >
+          {#if greeting}
+            <DropTitle text={greeting} />
+          {:else}
+            <h2 class="invisible">Welkom</h2>
+          {/if}
         </div>
-        <p class="mx-auto mt-2 mb-7 max-w-[32rem] text-muted-foreground">
+        <p
+          class="mt-3 mb-6 max-w-[38rem] text-[17px] leading-[1.45] text-muted-foreground"
+        >
           Vraag naar Nederlandse wetten en regels. Wetvia zoekt in officiële
           bronnen en laat zien waar het staat.
         </p>
 
         <h3 class="sr-only">Probeer bijvoorbeeld</h3>
-        <ul class="flex flex-wrap justify-center gap-2">
+        <ul class="flex flex-wrap gap-2">
           {#each STARTER_QUESTIONS as starter (starter.question)}
             <li>
               <button
                 type="button"
-                class="inline-flex min-h-9 items-center gap-2 rounded-[1.125rem] bg-card px-3.5 py-1.5 text-left text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--hair)] transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                class="inline-flex min-h-9 items-center gap-2 rounded-full bg-card px-3.5 py-2 text-left text-[13px] font-semibold shadow-card transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onclick={() => useStarter(starter.question)}
               >
                 {starter.question}
@@ -299,7 +356,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       bind:this={transcript}
-      class="relative min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6"
+      class="relative min-h-0 flex-1 overflow-y-auto px-3 pt-6 pb-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-4"
       role="log"
       tabindex="0"
       aria-label="Gesprek"
@@ -308,22 +365,28 @@
     >
       {#each chat.turns as turn (turn.id)}
         <article
-          class="mx-auto max-w-[46rem] pb-8"
+          class="mx-auto flex max-w-[774px] flex-col gap-3.5 pb-8"
           aria-labelledby={`vraag-${turn.id}`}
         >
           <div class="flex justify-end">
             <div
-              class="max-w-[min(32rem,85%)] rounded-[22px] bg-secondary px-4 py-2.5 text-[15px]"
+              class="max-w-[min(34rem,85%)] rounded-[22px_22px_6px_22px] bg-foreground px-[18px] py-[13px] text-[15px] leading-[1.45] font-[550] text-background"
             >
               <h2 id={`vraag-${turn.id}`} class="sr-only">Uw vraag</h2>
               <p class="break-words whitespace-pre-wrap">{turn.question}</p>
             </div>
           </div>
 
-          <div class="mt-5">
-            <div class="min-w-0">
+          <div class="flex gap-3">
+            <span
+              class="grid size-[31px] shrink-0 place-items-center rounded-full bg-card shadow-card"
+              aria-hidden="true"
+            >
+              <ScaleIcon class="size-4" />
+            </span>
+            <div class="min-w-0 flex-1 pt-1">
               {#if turn.status === "pending"}
-                <p class="text-muted-foreground" role="status">
+                <p class="text-[15.5px] text-muted-foreground" role="status">
                   Bronnen worden gezocht…
                 </p>
               {:else if turn.errorMessage}
@@ -347,12 +410,12 @@
   {/if}
 
   <form
-    class="relative shrink-0 px-3 pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-background md:px-6"
+    class="relative shrink-0 px-3 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-b before:from-transparent before:to-background md:px-4"
     onsubmit={submit}
     aria-label="Stel een vraag"
     aria-busy={!chat.ready}
   >
-    <div class="mx-auto w-full max-w-[46rem]">
+    <div class="mx-auto w-full max-w-[774px]">
       {#if chat.notice}
         <p
           class="mb-2 rounded-panel bg-destructive/12 px-4 py-2 text-sm font-semibold text-destructive"
@@ -362,7 +425,7 @@
         </p>
       {/if}
       <div
-        class="grid gap-2 rounded-card bg-card pt-2 pr-2 pb-2 pl-4 shadow-[inset_0_0_0_1px_var(--hair),var(--lift-strong)] transition-shadow duration-300 focus-within:shadow-[inset_0_0_0_1.5px_var(--ring),var(--lift-strong)]"
+        class="grid gap-2 rounded-card bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 shadow-composer transition-shadow duration-300 focus-within:shadow-[inset_0_0_0_1.5px_var(--ring),var(--lift-strong)] md:pt-3 md:pr-3 md:pb-2.5 md:pl-[18px]"
       >
         <label class="sr-only" for="vraag-invoer">Stel een vraag</label>
         <textarea
@@ -372,7 +435,7 @@
           rows="1"
           maxlength="2000"
           placeholder="Stel uw vraag in gewone taal"
-          class="block [field-sizing:content] max-h-40 min-h-8 w-full resize-none bg-transparent pt-1.5 pb-0.5 text-base font-medium outline-none placeholder:text-muted-foreground focus-visible:outline-none md:text-[15px]"
+          class="block [field-sizing:content] max-h-40 min-h-8 w-full resize-none bg-transparent pt-2 pb-1 text-base leading-[1.45] font-medium outline-none placeholder:text-muted-foreground focus-visible:outline-none"
           aria-describedby="vraag-hint wetvia-voetnoot"
           onkeydown={handleKeydown}></textarea>
         <p id="vraag-hint" class="sr-only">
@@ -380,13 +443,13 @@
         </p>
         <div class="flex items-center gap-2">
           <div
-            class="inline-flex shrink-0 rounded-full bg-foreground/5 p-0.5"
+            class="-ml-1 inline-flex shrink-0 gap-0.5"
             role="group"
             aria-label="Verwerkingsmodus"
           >
             <button
               type="button"
-              class={`${modeButton} ${chat.activeMode === "local" ? "bg-card text-foreground shadow-lift" : "text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"}`}
+              class={`${modeButton} ${chat.activeMode === "local" ? "bg-foreground/6 text-foreground" : "text-muted-foreground hover:bg-foreground/4 hover:text-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground"}`}
               aria-pressed={chat.activeMode === "local"}
               aria-describedby={chat.localAvailable === false
                 ? "local-status"
@@ -399,7 +462,7 @@
             </button>
             <button
               type="button"
-              class={`${modeButton} ${chat.activeMode === "cloud" ? "bg-card text-foreground shadow-lift" : "text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"}`}
+              class={`${modeButton} ${chat.activeMode === "cloud" ? "bg-foreground/6 text-foreground" : "text-muted-foreground hover:bg-foreground/4 hover:text-foreground disabled:hover:bg-transparent disabled:hover:text-muted-foreground"}`}
               aria-pressed={chat.activeMode === "cloud"}
               aria-describedby={chat.cloudAvailable !== true
                 ? "cloud-status"
@@ -438,7 +501,7 @@
           {#if chat.sending}
             <button
               type="button"
-              class="grid size-9 shrink-0 place-items-center rounded-full bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              class="grid size-10 shrink-0 place-items-center rounded-full bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9"
               onclick={() => chat.cancel()}
             >
               <span class="size-3 rounded-[3px] bg-card" aria-hidden="true"
@@ -448,7 +511,7 @@
           {/if}
           <button
             type="submit"
-            class="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:enabled:scale-105 disabled:cursor-default disabled:opacity-30"
+            class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:enabled:scale-105 disabled:cursor-default disabled:opacity-30 md:size-9"
             disabled={!chat.ready ||
               chat.sending ||
               !chat.draft.trim() ||
@@ -462,7 +525,7 @@
       </div>
       <p
         id="wetvia-voetnoot"
-        class="mt-1.5 text-center text-xs leading-relaxed text-muted-foreground"
+        class="mt-2 text-center text-[11.5px] leading-relaxed text-muted-foreground"
       >
         Wetvia geeft juridische informatie, geen advies. Controleer altijd de
         bron. U praat met een AI-systeem.

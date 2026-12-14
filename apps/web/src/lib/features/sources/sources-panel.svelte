@@ -44,7 +44,7 @@
 </script>
 
 <div
-  class="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 pb-2.5"
+  class="relative min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3"
   role="region"
   aria-labelledby={labelledBy}
 >
@@ -54,7 +54,9 @@
   </p>
 
   {#if sources.items.length === 0}
-    <p class="mx-2 max-w-[28ch] text-sm leading-relaxed text-muted-foreground">
+    <p
+      class="mx-1.5 max-w-[28ch] text-sm leading-relaxed text-muted-foreground"
+    >
       Hier staan straks de wetsartikelen waar het antwoord op steunt.
     </p>
   {:else}
@@ -68,10 +70,10 @@
         tabindex="-1"
         aria-current={selected ? "true" : undefined}
         aria-labelledby={`${idPrefix}bron-kop-${source.chunk_id}`}
-        class={`space-y-2 rounded-panel p-3 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        class={`space-y-2 rounded-panel p-3.5 transition-[background-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           selected
-            ? "bg-card shadow-[inset_0_0_0_1.5px_var(--ring)]"
-            : "bg-card shadow-[inset_0_0_0_1px_var(--hair)]"
+            ? "bg-primary/6 shadow-[inset_0_0_0_1.5px_var(--ring)]"
+            : "bg-foreground/4"
         }`}
       >
         <div class="flex items-start justify-between gap-3">

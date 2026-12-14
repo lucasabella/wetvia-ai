@@ -13,6 +13,7 @@
 
   let historyOpen = $state(false);
   let sourcesOpen = $state(false);
+  let sidebarOpen = $state(true);
   const sources = new SourcesStore();
   const apiClient = createWetviaClient({
     baseUrl: env.PUBLIC_API_BASE_URL?.trim() || "",
@@ -71,6 +72,21 @@
     }
   }
 
+  function startWithShortcut(event: KeyboardEvent): void {
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "k" &&
+      history.ready
+    ) {
+      event.preventDefault();
+      chat.newConversation();
+      historyOpen = false;
+      document.getElementById("vraag-invoer")?.focus();
+    }
+  }
+
   $effect(() => {
     const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const closeOnDesktop = () => {
@@ -83,8 +99,14 @@
   });
 </script>
 
+<svelte:window onkeydown={startWithShortcut} />
+
 <div
-  class="flex h-dvh flex-col overflow-hidden bg-background text-foreground md:grid md:grid-cols-[15.5rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_24rem]"
+  class={`relative flex h-dvh flex-col gap-2.5 overflow-hidden bg-background p-2.5 text-foreground md:grid md:gap-3 md:p-3.5 ${
+    sidebarOpen
+      ? "md:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:grid-cols-[16.3125rem_minmax(0,1fr)_20rem] xl:grid-cols-[16.3125rem_minmax(0,1fr)_24rem]"
+      : "md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]"
+  }`}
 >
   <a
     href="#inhoud"
@@ -93,30 +115,35 @@
     Ga naar de inhoud
   </a>
 
-  <aside
-    class="hidden min-h-0 flex-col border-r border-hair bg-sidebar px-2 py-2.5 md:flex"
-    aria-label="Zijbalk"
-  >
-    <LeftColumn {chat} {history} />
-  </aside>
-  <main id="inhoud" class="flex min-h-0 min-w-0 flex-1 flex-col">
+  {#if sidebarOpen}
+    <aside
+      id="zijbalk"
+      class="relative hidden min-h-0 flex-col rounded-card bg-card px-3 py-4 shadow-card md:flex"
+      aria-label="Zijbalk"
+    >
+      <LeftColumn {chat} {history} />
+    </aside>
+  {/if}
+  <main id="inhoud" class="relative flex min-h-0 min-w-0 flex-1 flex-col">
     <ChatPanel
       {chat}
       title={conversationTitle}
       onSourceSelect={selectSource}
       {historyOpen}
       {sourcesOpen}
+      {sidebarOpen}
       onOpenHistory={() => (historyOpen = true)}
       onOpenSources={() => (sourcesOpen = true)}
+      onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
     />
   </main>
   <aside
-    class="hidden min-h-0 flex-col border-l border-hair bg-sidebar md:flex"
+    class="relative hidden min-h-0 flex-col overflow-hidden rounded-card bg-card shadow-card md:flex"
     aria-labelledby="bronnen-kop"
   >
     <h2
       id="bronnen-kop"
-      class="flex h-13 shrink-0 items-center px-4 text-sm font-bold"
+      class="flex h-14 shrink-0 items-center px-[18px] text-sm font-[750]"
     >
       Bronnen
     </h2>
@@ -128,7 +155,7 @@
   <Sheet.Content
     id="geschiedenis-sheet"
     side="left"
-    class="w-[min(100%,20rem)] bg-sidebar px-2 pb-4 md:hidden"
+    class="w-[min(100%,20rem)] bg-card px-3 pb-4 md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title>Geschiedenis</Sheet.Title>
@@ -147,7 +174,7 @@
   <Sheet.Content
     id="bronnen-sheet"
     side="bottom"
-    class="max-h-[80vh] rounded-t-card bg-sidebar md:hidden"
+    class="max-h-[80vh] rounded-t-card bg-card md:hidden"
   >
     <Sheet.Header>
       <Sheet.Title id="bronnen-sheet-kop">Bronnen</Sheet.Title>
