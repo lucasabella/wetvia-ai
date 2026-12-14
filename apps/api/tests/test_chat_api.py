@@ -433,3 +433,54 @@ def test_sources_frame_is_yielded_before_provider_starts_and_disconnect_cancels_
         await asyncio.wait_for(provider.cancelled.wait(), timeout=1)
 
     asyncio.run(exercise())
+
+
+def test_explicit_chat_registration_lookup_sends_only_page_parameters():
+    from nl_wetten_ingest import KamerClient
+
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "value": [
+                    {
+                        "DocumentNummer": "2026D00001",
+                        "Titel": "Test",
+                        "Kamer": 2,
+                        "Verwijderd": False,
+                        "Id": "00000000-0000-0000-0000-000000000001",
+                        "Soort": "Voorstel van wet",
+                        "DatumOntvangst": "2026-03-29T12:00:00Z",
+                    }
+                ]
+            },
+        )
+
+    pipeline, retriever, provider = _pipeline()
+    app = create_app(
+        _health_context(),
+        answer_pipelines={"local": pipeline},
+        kamer=KamerClient(transport=httpx.MockTransport(handler)),
+    )
+    base = {"messages": [{"role": "user", "content": "Privétekst over wetsvoorstellen"}]}
+    page = {"vanaf": "2026-03-01", "peildatum": "2026-03-31", "internet": True}
+    assert _post(app, base).status_code == 200
+    for invalid in [{"internet": 1}, {"internet": False}, {"adres": "x"}, {"vanaf": "2027-01-01"}]:
+        assert _post(app, base | {"kamer_overzicht": page | invalid}).status_code == 422
+    assert (
+        _post(app, base | {"kamer_overzicht": page, "peildatum": "2026-04-01"}).status_code == 422
+    )
+    assert not requests
+    result = _post(app, base | {"kamer_overzicht": page})
+    assert result.headers["cache-control"] == "no-store"
+    events = _parse_sse(result)
+    assert [name for name, _ in events] == ["sources", "answer", "done"]
+    assert events[0][1]["sources"] == []
+    assert "2026D00001" in events[1][1]["answer"]["vervolgstappen"][0]["tekst"]
+    assert len(requests) == 1 and "Priv" not in str(requests[0].url)
+    assert not retriever.search_calls and not provider.calls
+    app.state.kamer = None
+    assert _post(app, base | {"kamer_overzicht": page}).status_code == 503

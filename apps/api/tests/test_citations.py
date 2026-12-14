@@ -392,3 +392,128 @@ def test_verify_removes_article_reference_when_source_has_no_article_label() -> 
         date(2026, 1, 1),
     )
     assert result.removed_count == 1
+
+
+@pytest.mark.parametrize(
+    "invented",
+    [
+        "Deze tekst noemt 5 meter.",
+        "Zie art. 18.7 voor deze tekst.",
+        "Zie BWBR1234567 voor deze tekst.",
+        "De datum is 1 januari 2030.",
+        "Raadpleeg https://example.invalid voor de tekst.",
+        "Dit is een melding.",
+    ],
+)
+def test_quote_scope_rejects_unverified_details_and_direct_negation(invented):
+    quote = "Dit is geen melding."
+    source = _source(text=quote + " Een ander voorbeeld noemt 5 meter.")
+    claim = CitationClaim(invented, (source.chunk_id,), (quote,))
+    result = verify_citations([claim], {source.chunk_id: source}, date(2026, 1, 1))
+    assert result.removed_count == 1 and not result.verified_claims
+
+
+@pytest.mark.parametrize(
+    "quote", ["5 meter is de grens", "15 meter is de gren", "15 meter is de grens. Extra"]
+)
+def test_fragments_cannot_change_a_number_or_cut_a_word(quote):
+    source = _source(text="15 meter is de grens.")
+    claim = CitationClaim(quote, (source.chunk_id,), (quote,))
+    assert verify_citations([claim], {source.chunk_id: source}, date(2026, 1, 1)).removed_count == 1
+
+
+def test_each_quote_must_be_in_its_own_source():
+    first = _source(text="Eerste synthetische bron.")
+    other = _source(2, text="Tweede synthetische bron.")
+    sources = {s.chunk_id: s for s in (first, other)}
+    ids = tuple(sources)
+    for quotes, expected in [
+        ((first.text, other.text), 0),
+        ((other.text, first.text), 1),
+        ((first.text,), 1),
+    ]:
+        result = verify_citations(
+            [CitationClaim(first.text, ids, quotes)], sources, date(2026, 1, 1)
+        )
+        assert result.removed_count == expected
+
+
+@pytest.mark.parametrize(
+    ("claim", "accepted"),
+    [
+        ("Artikel 4.5 lid 1 noemt maximaal 3 meter.", True),
+        ("Artikel 4.5 lid 9 noemt maximaal 3 meter.", False),
+        ("Artikel 4.5 van de Awb noemt maximaal 3 meter.", False),
+        ("Artikel 4.5 noemt minimaal 3 meter.", False),
+    ],
+)
+def test_strict_scope_member_law_and_bound(claim, accepted):
+    source = _source(text="1. Synthetische test met maximaal 3 meter.", artikel="4.5")
+    result = verify_citations(
+        [CitationClaim(claim, (source.chunk_id,), (source.text,))],
+        {source.chunk_id: source},
+        date(2026, 1, 1),
+    )
+    assert bool(result.verified_claims) is accepted
+
+
+def test_strict_unrelated_claim_cannot_borrow_a_valid_quote():
+    source = _source(text="Toetsfragment over ventilatie van garages.")
+    claim = CitationClaim(
+        "Een hypotheek wordt altijd goedgekeurd.", (source.chunk_id,), (source.text,)
+    )
+    result = verify_citations([claim], {source.chunk_id: source}, date(2026, 1, 1))
+    assert result.removed_count == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "claim"),
+    [
+        (
+            "Het is niet verplicht om te tekenen.",
+            "verplicht om te tekenen.",
+            "Verplicht om te tekenen.",
+        ),
+        ("Het is toegestaan, tenzij er bezwaar is.", "Het is toegestaan", "Het is toegestaan."),
+        (
+            "De test is niet verplicht.",
+            "De test is niet verplicht.",
+            "Volgens ons is de test verplicht.",
+        ),
+        (
+            "De termijn is ten hoogste drie weken.",
+            "De termijn is ten hoogste drie weken.",
+            "De termijn is minimaal 3 weken.",
+        ),
+        (
+            "De aanvraag kan zes weken duren.",
+            "De aanvraag kan zes weken duren.",
+            "De hypotheek kan zes weken duren.",
+        ),
+        (
+            "De aanvraag kan zes weken duren.",
+            "De aanvraag kan zes weken duren.",
+            "De aanvraag kan zes weken duren. De hypotheek is gegarandeerd.",
+        ),
+        ("Het tarief is 5 procent.", "Het tarief is 5 procent.", "Het tarief is 10%."),
+        (
+            "De termijn is vijf werkdagen.",
+            "De termijn is vijf werkdagen.",
+            "De termijn is vijf kalenderdagen.",
+        ),
+    ],
+)
+def test_strict_scope_preserves_qualifiers_and_does_not_transfer_numbers(text, quote, claim):
+    source = _source(text=text)
+    result = verify_citations(
+        [CitationClaim(claim, (source.chunk_id,), (quote,))],
+        {source.chunk_id: source},
+        date(2026, 12, 13),
+    )
+    assert result.removed_count == 1
+
+
+def test_supported_temporal_count_and_percent_forms_normalize():
+    assert extract_quantities("5 procent") == extract_quantities("5%") == {(Decimal("5"), "%")}
+    assert extract_quantities("zes werkdagen") == extract_quantities("6 werkdagen")
+    assert extract_quantities("5 kalenderdagen") != extract_quantities("5 werkdagen")

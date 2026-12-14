@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 from uuid import NAMESPACE_URL, uuid5
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import case, delete, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -86,7 +87,24 @@ KERN_BWB_IDS = (
     "BWBR0002471",  # Wet op de loonbelasting 1964
     "BWBR0041313",  # Besluit kwaliteit leefomgeving
 )
-PRESETS = {"mvp": MVP_BWB_IDS, "kern": KERN_BWB_IDS}
+# Verified via BWB SRU on 2026-12-13. Additive to kern.
+BESTUUR_BWB_IDS = (
+    "BWBR0044975",  # Reglement van Orde van de Tweede Kamer der Staten-Generaal
+    "BWBR0006501",  # Reglement van orde voor de ministerraad
+    "BWBR0005730",  # Aanwijzingen voor de regelgeving
+    "BWBR0002367",  # Wet op de Raad van State
+    "BWBR0004287",  # Bekendmakingswet
+    "BWBR0023825",  # Wet op de parlementaire enquête 2008
+    "BWBR0004627",  # Kieswet
+    "BWBR0005108",  # Waterschapswet
+    "BWBR0037521",  # Erfgoedwet
+    "BWBR0013798",  # Wet bevordering integriteitsbeoordelingen door het openbaar bestuur
+    "BWBR0048156",  # Wet digitale overheid
+    "BWBR0048028",  # Wet goed verhuurderschap
+    "BWBR0003245",  # Wet milieubeheer
+    "BWBR0002063",  # Wet op de economische delicten
+)
+PRESETS = {"mvp": MVP_BWB_IDS, "kern": KERN_BWB_IDS, "bestuur": BESTUUR_BWB_IDS}
 
 EffectiveStatus = Literal["geldend", "toekomstig", "vervallen"]
 ChunkParser = Callable[[bytes, Toestand], list[Chunk]]
@@ -117,6 +135,10 @@ class _StoredState:
     has_chunks: bool
 
 
+def _today_nl() -> date:
+    return datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+
+
 class IngestService:
     """Select official BWB states, parse them, and transactionally upsert them."""
 
@@ -126,7 +148,7 @@ class IngestService:
         source: BwbSource,
         *,
         parser: ChunkParser = parse_bwb_xml,
-        today: Callable[[], date] = date.today,
+        today: Callable[[], date] = _today_nl,
     ) -> None:
         self._sessions = session_factory
         self._source = source
@@ -140,7 +162,7 @@ class IngestService:
         ids: Sequence[str] | None = None,
         peildatum: date | None = None,
     ) -> IngestReport:
-        """Ingest a named preset (``mvp`` or ``kern``) or explicitly selected BWB IDs."""
+        """Ingest a named preset or explicitly selected BWB IDs."""
         if (preset is None) == (ids is None):
             raise ValueError("specify exactly one of preset or ids")
         if preset is not None and preset not in PRESETS:
@@ -158,12 +180,16 @@ class IngestService:
             regulation_reports.append(await self._ingest_history(toestanden, effective_date))
         return _combine_reports(regulation_reports)
 
-    async def sync(self, *, peildatum: date | None = None) -> IngestReport:
+    async def sync(
+        self, *, peildatum: date | None = None, since: date | None = None
+    ) -> IngestReport:
         """Refresh changed MVP or tracked regulations and reclassify stored chunks."""
         effective_date = peildatum or self._today()
+        if since is not None and since > effective_date:
+            raise ValueError("De begindatum ligt na de peildatum.")
         changed = await asyncio.to_thread(
             self._source.changed_since,
-            effective_date - timedelta(days=1),
+            since or effective_date - timedelta(days=1),
         )
         tracked_ids, stored_history, existing_states = await self._load_tracked_history()
 
@@ -182,6 +208,8 @@ class IngestService:
             # materialize a newly selected current/future document if missing.
             if bwb_id in changed_ids or not stored_history.get(bwb_id):
                 history = await asyncio.to_thread(self._source.search_toestanden, bwb_id)
+                if any(state.bwb_id != bwb_id for state in history):
+                    raise ValueError(f"BWB history did not match requested ID {bwb_id}")
             else:
                 history = stored_history[bwb_id]
             reports.append(

@@ -142,3 +142,11 @@ def test_embedding_cli_rejects_non_positive_batch_limits() -> None:
 
     assert batch_limit_result.exit_code == 2
     assert batch_size_result.exit_code == 2
+
+
+def test_sync_rejects_invalid_since_before_contacting_source():
+    service = _FakeService()
+    for value in ("20260401", "2026-02-31"):
+        result = CliRunner().invoke(_build_cli(service), ["ingest", "sync", "--since", value])
+        assert result.exit_code == 2
+    assert service.sync_calls == 0

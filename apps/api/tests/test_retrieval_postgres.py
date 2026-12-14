@@ -412,6 +412,11 @@ def test_pg_hybrid_search_uses_official_bbl_fixture_and_date_filters(
                 )
 
             retriever = PgHybridRetriever(sessions, embedder)
+            snapshot = await retriever.snapshot(_PEILDATUM)
+            ids = {source.chunk_id for source in snapshot}
+            assert {boundary_id, fts_only_id} <= ids
+            assert ids.isdisjoint({future_id, expired_id, repealed_id})
+            assert all(source.metadata.status == "geldend" for source in snapshot)
             fts_only_embedder = _FixtureEmbedder()
             fts_only_embedder.model_id = "fixture/not-the-stored-space"
             fts_retriever = PgHybridRetriever(sessions, fts_only_embedder)
@@ -422,6 +427,39 @@ def test_pg_hybrid_search_uses_official_bbl_fixture_and_date_filters(
                 mode="fts",
             )
             assert fts_only_results[0].source.chunk_id == fts_only_id
+            # Six states overlap on this date. The repealed one, one expired
+            # state and one future state must not inflate the searchable count.
+            coverage = await fts_retriever.coverage(_PEILDATUM)
+            assert len(coverage) == len({row.bwb_id for row in coverage}) == 4
+            by_law = {row.bwb_id: row for row in coverage}
+            synthetic = by_law[_SYNTHETIC_BWB_ID]
+            assert synthetic.versies == 6
+            assert synthetic.geldig_vanaf is None and synthetic.geldig_tot is None
+            assert synthetic.fragmenten == 5
+            assert synthetic.met_embedding == 4
+            assert by_law[_BWB_ID].geldig_vanaf == toestand.geldig_vanaf
+            assert by_law[_BWB_ID].bron_gewijzigd == toestand.modified
+            earlier = await fts_retriever.coverage(date(2019, 1, 1))
+            assert len(earlier) == 4
+            assert all(row.versies == row.fragmenten == row.met_embedding == 0 for row in earlier)
+            requested = (
+                "fts-only",
+                "expired-test",
+                "boundary-test",
+                "future-test",
+                "repealed-test",
+            )
+            exact = await fts_retriever.articles(_SYNTHETIC_BWB_ID, requested, _PEILDATUM)
+            assert [document.chunk_id for document in exact] == [fts_only_id, boundary_id]
+            direct = await fts_retriever.search(
+                "Wanneer is een dakkapel toegestaan volgens artikel 2.29 Bbl?", _PEILDATUM
+            )
+            assert direct and all(
+                hit.source.metadata.bwb_id == _BWB_ID and hit.source.metadata.artikel == "2.29"
+                for hit in direct
+            )
+            assert not await fts_retriever.search("artikel 2.29 Bbl", date(2019, 1, 1))
+            assert not await fts_retriever.search("artikel 2.29 Omgevingswet", _PEILDATUM)
             assert fts_only_embedder.calls == []
 
             vector_only_results = await retriever.search(

@@ -1,6 +1,78 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "enum": [
+          "algemeen",
+          "technische_bouwactiviteit",
+          "omgevingsplanactiviteit",
+          "rijksmonument_wijzigen",
+          "rijksmonument_slopen",
+          "rijksmonument_verplaatsen",
+          "rijksmonument_gebruiken",
+          "archeologisch_monument",
+          "natura_2000",
+          "grondwater",
+          "ontgronding",
+          "ontgronding_rijkswater",
+          "spoorweg",
+          "kabels_spoorweg",
+          "bouwwerk_spoorweg",
+          "station_spoorweg",
+          "overige_activiteit_spoorweg",
+          "lokale_spoorweg",
+          "hoogte_luchthaven",
+          "lozen_vaartuig"
+        ],
+        "type": "string"
+      },
+      "AnalysePaper": {
+        "additionalProperties": false,
+        "properties": {
+          "cloud_toestemming": {
+            "default": false,
+            "title": "Cloud Toestemming",
+            "type": "boolean"
+          },
+          "identifier": {
+            "pattern": "^kst-[0-9]{5}-[1-9][0-9]{0,3}$",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ChatMode"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "taak": {
+            "$ref": "#/components/schemas/Task"
+          },
+          "vraag": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Vraag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "identifier",
+          "vraag",
+          "taak",
+          "mode"
+        ],
+        "title": "AnalysePaper",
+        "type": "object"
+      },
       "AnswerPoint": {
         "additionalProperties": false,
         "description": "One answer claim with the retrieved source chunks that support it.",
@@ -27,11 +99,74 @@
         "title": "AnswerPoint",
         "type": "object"
       },
+      "Authority": {
+        "properties": {
+          "aantal": {
+            "title": "Aantal",
+            "type": "integer"
+          },
+          "organisatie": {
+            "title": "Organisatie",
+            "type": "string"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          }
+        },
+        "required": [
+          "soort",
+          "organisatie",
+          "aantal"
+        ],
+        "title": "Authority",
+        "type": "object"
+      },
       "ChatAnswerEvent": {
         "additionalProperties": false,
         "properties": {
           "answer": {
             "$ref": "#/components/schemas/VerifiedAnswer"
+          },
+          "documenten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lokale_regels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loketten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServiceResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stappenplan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guidance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "const": "answer",
@@ -139,6 +274,47 @@
         "additionalProperties": false,
         "description": "One chat turn with bounded preceding conversation history.",
         "properties": {
+          "documenten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kamer_overzicht": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoorstellenRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vraag expliciet een registratieoverzicht in plaats van modelanalyse. Alleen periode, soortfilter en paginering gaan naar de Tweede Kamer."
+          },
+          "lokale_regels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loketten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServiceRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/ChatMessageRequest"
@@ -169,6 +345,16 @@
               }
             ],
             "title": "Peildatum"
+          },
+          "stappenplan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuidanceRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -242,6 +428,10 @@
         "title": "ChatSourcesEvent",
         "type": "object"
       },
+      "CheckId": {
+        "pattern": "^[a-f0-9]{24}$",
+        "type": "string"
+      },
       "ConfiguredChatModes": {
         "description": "Configured providers; this does not assert that either endpoint responds.",
         "properties": {
@@ -259,6 +449,275 @@
           "cloud"
         ],
         "title": "ConfiguredChatModes",
+        "type": "object"
+      },
+      "DocumentRequest": {
+        "additionalProperties": false,
+        "description": "Only proof of progress is accepted. No names, addresses or documents.",
+        "properties": {
+          "activiteit": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "bekeken": {
+            "items": {
+              "$ref": "#/components/schemas/CheckId"
+            },
+            "maxItems": 128,
+            "title": "Bekeken",
+            "type": "array"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activiteit",
+          "peildatum"
+        ],
+        "title": "DocumentRequest",
+        "type": "object"
+      },
+      "DocumentReview": {
+        "properties": {
+          "punten": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "title": "Punten",
+            "type": "array"
+          },
+          "selectie": {
+            "$ref": "#/components/schemas/Requirements"
+          },
+          "toelichting": {
+            "title": "Toelichting",
+            "type": "string"
+          },
+          "volgende_stap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "selectie",
+          "punten",
+          "volgende_stap",
+          "toelichting"
+        ],
+        "title": "DocumentReview",
+        "type": "object"
+      },
+      "Dossier": {
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "internet_gebruikt": {
+            "default": true,
+            "title": "Internet Gebruikt",
+            "type": "boolean"
+          },
+          "knopen": {
+            "items": {
+              "$ref": "#/components/schemas/DossierNode"
+            },
+            "title": "Knopen",
+            "type": "array"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "nummer": {
+            "title": "Nummer",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "relaties": {
+            "items": {
+              "$ref": "#/components/schemas/DossierEdge"
+            },
+            "title": "Relaties",
+            "type": "array"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nummer",
+          "titel",
+          "basis",
+          "peildatum",
+          "knopen",
+          "relaties",
+          "meldingen"
+        ],
+        "title": "Dossier",
+        "type": "object"
+      },
+      "DossierEdge": {
+        "properties": {
+          "bron": {
+            "title": "Bron",
+            "type": "string"
+          },
+          "naar": {
+            "title": "Naar",
+            "type": "string"
+          },
+          "van": {
+            "title": "Van",
+            "type": "string"
+          },
+          "verband": {
+            "title": "Verband",
+            "type": "string"
+          }
+        },
+        "required": [
+          "van",
+          "naar",
+          "verband",
+          "bron"
+        ],
+        "title": "DossierEdge",
+        "type": "object"
+      },
+      "DossierNode": {
+        "properties": {
+          "datum": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datum"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "soort": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "soort",
+          "titel",
+          "datum",
+          "url",
+          "detail"
+        ],
+        "title": "DossierNode",
+        "type": "object"
+      },
+      "DossierRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "identifier": {
+            "pattern": "^kst-[0-9]{5}-[1-9][0-9]{0,3}$",
+            "title": "Identifier",
+            "type": "string"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "identifier"
+        ],
+        "title": "DossierRequest",
+        "type": "object"
+      },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "citaat": {
+            "maxLength": 350,
+            "minLength": 15,
+            "title": "Citaat",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "citaat"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "bewijs": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Bewijs",
+            "type": "array"
+          },
+          "tekst": {
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Tekst",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tekst",
+          "bewijs"
+        ],
+        "title": "Finding",
         "type": "object"
       },
       "FollowUpStep": {
@@ -282,6 +741,86 @@
           "url"
         ],
         "title": "FollowUpStep",
+        "type": "object"
+      },
+      "Guidance": {
+        "properties": {
+          "aandachtspunt": {
+            "title": "Aandachtspunt",
+            "type": "string"
+          },
+          "gecontroleerd_op": {
+            "format": "date",
+            "title": "Gecontroleerd Op",
+            "type": "string"
+          },
+          "loket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loket"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "stappen": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Stappen",
+            "type": "array"
+          },
+          "volgende_stap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volgende Stap"
+          }
+        },
+        "required": [
+          "route",
+          "gecontroleerd_op",
+          "stappen",
+          "volgende_stap",
+          "aandachtspunt",
+          "loket"
+        ],
+        "title": "Guidance",
+        "type": "object"
+      },
+      "GuidanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "afgerond": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Afgerond",
+            "type": "array"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "uitkomst": {
+            "$ref": "#/components/schemas/Outcome",
+            "default": "onbekend"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "GuidanceRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -347,6 +886,634 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "Kind": {
+        "enum": [
+          "voorstel",
+          "toelichting",
+          "amendement",
+          "wijziging",
+          "wet",
+          "debat",
+          "stemming",
+          "stuk"
+        ],
+        "type": "string"
+      },
+      "LocalDirectory": {
+        "properties": {
+          "gemeenten": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Gemeenten",
+            "type": "object"
+          },
+          "opgehaald_op": {
+            "format": "date-time",
+            "title": "Opgehaald Op",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "regelingen": {
+            "items": {
+              "$ref": "#/components/schemas/LocalSource"
+            },
+            "title": "Regelingen",
+            "type": "array"
+          }
+        },
+        "required": [
+          "peildatum",
+          "opgehaald_op",
+          "gemeenten",
+          "regelingen"
+        ],
+        "title": "LocalDirectory",
+        "type": "object"
+      },
+      "LocalHit": {
+        "properties": {
+          "bron": {
+            "$ref": "#/components/schemas/LocalSource"
+          },
+          "kop": {
+            "title": "Kop",
+            "type": "string"
+          },
+          "pad": {
+            "title": "Pad",
+            "type": "string"
+          },
+          "structuur": {
+            "title": "Structuur",
+            "type": "string"
+          },
+          "tekst": {
+            "title": "Tekst",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bron",
+          "kop",
+          "pad",
+          "tekst",
+          "structuur"
+        ],
+        "title": "LocalHit",
+        "type": "object"
+      },
+      "LocalRequest": {
+        "additionalProperties": false,
+        "description": "Zoek uitsluitend in de lokale CVDR-index. Gebruik gemeentenaam of GM-code.",
+        "properties": {
+          "aantal": {
+            "default": 8,
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Aantal",
+            "type": "integer"
+          },
+          "gemeente": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Gemeente",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "regeling": {
+            "anyOf": [
+              {
+                "pattern": "^CVDR[0-9]{1,10}_[1-9][0-9]{0,5}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regeling"
+          },
+          "zoekterm": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Zoekterm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gemeente",
+          "zoekterm",
+          "peildatum"
+        ],
+        "title": "LocalRequest",
+        "type": "object"
+      },
+      "LocalResult": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "gemeente": {
+            "title": "Gemeente",
+            "type": "string"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "opgehaald_op": {
+            "format": "date-time",
+            "title": "Opgehaald Op",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "regelingen": {
+            "items": {
+              "$ref": "#/components/schemas/LocalSource"
+            },
+            "title": "Regelingen",
+            "type": "array"
+          },
+          "totaal": {
+            "title": "Totaal",
+            "type": "integer"
+          },
+          "treffers": {
+            "items": {
+              "$ref": "#/components/schemas/LocalHit"
+            },
+            "title": "Treffers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "peildatum",
+          "opgehaald_op",
+          "gemeente",
+          "code",
+          "regelingen",
+          "treffers",
+          "totaal",
+          "meldingen"
+        ],
+        "title": "LocalResult",
+        "type": "object"
+      },
+      "LocalSource": {
+        "properties": {
+          "artikelen": {
+            "title": "Artikelen",
+            "type": "integer"
+          },
+          "categorie": {
+            "title": "Categorie",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "gemeente": {
+            "title": "Gemeente",
+            "type": "string"
+          },
+          "gewijzigd": {
+            "format": "date",
+            "title": "Gewijzigd",
+            "type": "string"
+          },
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "tot_exclusief": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tot Exclusief"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "vanaf": {
+            "format": "date",
+            "title": "Vanaf",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "gemeente",
+          "code",
+          "titel",
+          "url",
+          "vanaf",
+          "tot_exclusief",
+          "gewijzigd",
+          "artikelen",
+          "categorie"
+        ],
+        "title": "LocalSource",
+        "type": "object"
+      },
+      "ModelList": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "models"
+        ],
+        "title": "ModelList",
+        "type": "object"
+      },
+      "Outcome": {
+        "enum": [
+          "onbekend",
+          "aanvraag",
+          "melding",
+          "geen_aanvraag",
+          "overleg"
+        ],
+        "type": "string"
+      },
+      "PaperLink": {
+        "properties": {
+          "datum": {
+            "format": "date",
+            "title": "Datum",
+            "type": "string"
+          },
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "titel",
+          "soort",
+          "datum",
+          "url"
+        ],
+        "title": "PaperLink",
+        "type": "object"
+      },
+      "PublicService": {
+        "properties": {
+          "doelgroepen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doelgroepen",
+            "type": "array"
+          },
+          "gewijzigd": {
+            "format": "date",
+            "title": "Gewijzigd",
+            "type": "string"
+          },
+          "omschrijving": {
+            "title": "Omschrijving",
+            "type": "string"
+          },
+          "organisatie": {
+            "title": "Organisatie",
+            "type": "string"
+          },
+          "productnamen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Productnamen",
+            "type": "array"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organisatie",
+          "soort",
+          "titel",
+          "url",
+          "productnamen",
+          "doelgroepen",
+          "omschrijving",
+          "gewijzigd"
+        ],
+        "title": "PublicService",
+        "type": "object"
+      },
+      "RegulationCoverage": {
+        "description": "Local coverage, with source modification date distinct from sync time.",
+        "properties": {
+          "bron_gewijzigd": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bron Gewijzigd"
+          },
+          "bwb_id": {
+            "title": "Bwb Id",
+            "type": "string"
+          },
+          "fragmenten": {
+            "title": "Fragmenten",
+            "type": "integer"
+          },
+          "geldig_tot": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geldig Tot"
+          },
+          "geldig_vanaf": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geldig Vanaf"
+          },
+          "met_embedding": {
+            "title": "Met Embedding",
+            "type": "integer"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "versies": {
+            "title": "Versies",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bwb_id",
+          "titel",
+          "geldig_vanaf",
+          "geldig_tot",
+          "bron_gewijzigd",
+          "versies",
+          "fragmenten",
+          "met_embedding"
+        ],
+        "title": "RegulationCoverage",
+        "type": "object"
+      },
+      "Requirements": {
+        "properties": {
+          "activiteit": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "bronnen": {
+            "items": {
+              "$ref": "#/components/schemas/SourceDocument"
+            },
+            "title": "Bronnen",
+            "type": "array"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "ontbrekende_artikelen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ontbrekende Artikelen",
+            "type": "array"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activiteit",
+          "peildatum",
+          "bronnen",
+          "ontbrekende_artikelen",
+          "meldingen"
+        ],
+        "title": "Requirements",
+        "type": "object"
+      },
+      "ResearchResult": {
+        "properties": {
+          "bronnen": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchSource"
+            },
+            "title": "Bronnen",
+            "type": "array"
+          },
+          "concept": {
+            "title": "Concept",
+            "type": "string"
+          },
+          "internet_gebruikt": {
+            "title": "Internet Gebruikt",
+            "type": "boolean"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "punten": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Punten",
+            "type": "array"
+          }
+        },
+        "required": [
+          "internet_gebruikt",
+          "peildatum",
+          "bronnen",
+          "punten",
+          "concept",
+          "meldingen"
+        ],
+        "title": "ResearchResult",
+        "type": "object"
+      },
+      "ResearchSource": {
+        "properties": {
+          "datum": {
+            "format": "date",
+            "title": "Datum",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "passages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Passages",
+            "type": "array"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "titel",
+          "soort",
+          "datum",
+          "url",
+          "passages"
+        ],
+        "title": "ResearchSource",
+        "type": "object"
+      },
+      "ReviewItem": {
+        "properties": {
+          "actie": {
+            "title": "Actie",
+            "type": "string"
+          },
+          "artikel": {
+            "title": "Artikel",
+            "type": "string"
+          },
+          "bekeken": {
+            "title": "Bekeken",
+            "type": "boolean"
+          },
+          "bron_id": {
+            "format": "uuid",
+            "title": "Bron Id",
+            "type": "string"
+          },
+          "citaat": {
+            "title": "Citaat",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/CheckId"
+          }
+        },
+        "required": [
+          "id",
+          "bron_id",
+          "artikel",
+          "actie",
+          "citaat",
+          "bekeken"
+        ],
+        "title": "ReviewItem",
+        "type": "object"
+      },
+      "Route": {
+        "enum": [
+          "omgevingsvergunning",
+          "dakkapel",
+          "initiatiefwetsvoorstel"
+        ],
+        "type": "string"
+      },
       "ScoredChunkResponse": {
         "properties": {
           "score": {
@@ -364,6 +1531,40 @@
         "title": "ScoredChunkResponse",
         "type": "object"
       },
+      "SearchPapers": {
+        "additionalProperties": false,
+        "properties": {
+          "alleen_voorstellen": {
+            "default": true,
+            "title": "Alleen Voorstellen",
+            "type": "boolean"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "zoekterm": {
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[\\w -]+$",
+            "title": "Zoekterm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "zoekterm"
+        ],
+        "title": "SearchPapers",
+        "type": "object"
+      },
       "SearchResponse": {
         "properties": {
           "results": {
@@ -378,6 +1579,212 @@
           "results"
         ],
         "title": "SearchResponse",
+        "type": "object"
+      },
+      "ServiceDirectory": {
+        "properties": {
+          "gemeenten": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Gemeenten",
+            "type": "object"
+          },
+          "opgehaald_op": {
+            "format": "date-time",
+            "title": "Opgehaald Op",
+            "type": "string"
+          },
+          "opgenomen": {
+            "title": "Opgenomen",
+            "type": "integer"
+          },
+          "organisaties": {
+            "items": {
+              "$ref": "#/components/schemas/Authority"
+            },
+            "title": "Organisaties",
+            "type": "array"
+          },
+          "overgeslagen": {
+            "title": "Overgeslagen",
+            "type": "integer"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "peildatum",
+          "opgehaald_op",
+          "gemeenten",
+          "organisaties",
+          "opgenomen",
+          "overgeslagen"
+        ],
+        "title": "ServiceDirectory",
+        "type": "object"
+      },
+      "ServiceRequest": {
+        "additionalProperties": false,
+        "description": "Zoek lokaal in de catalogus. Zonder gemeente alleen andere overheidsorganisaties.",
+        "properties": {
+          "aantal": {
+            "default": 6,
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Aantal",
+            "type": "integer"
+          },
+          "doelgroep": {
+            "anyOf": [
+              {
+                "enum": [
+                  "particulier",
+                  "ondernemer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doelgroep"
+          },
+          "gemeente": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gemeente"
+          },
+          "organisatie": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisatie"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "zoekterm": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Zoekterm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "zoekterm",
+          "peildatum"
+        ],
+        "title": "ServiceRequest",
+        "type": "object"
+      },
+      "ServiceResult": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "gemeente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gemeente"
+          },
+          "loketten": {
+            "items": {
+              "$ref": "#/components/schemas/PublicService"
+            },
+            "title": "Loketten",
+            "type": "array"
+          },
+          "meldingen": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Meldingen",
+            "type": "array"
+          },
+          "opgehaald_op": {
+            "format": "date-time",
+            "title": "Opgehaald Op",
+            "type": "string"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "totaal": {
+            "title": "Totaal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "peildatum",
+          "opgehaald_op",
+          "gemeente",
+          "code",
+          "loketten",
+          "totaal",
+          "meldingen"
+        ],
+        "title": "ServiceResult",
+        "type": "object"
+      },
+      "SourceDocument": {
+        "description": "Chunk text and its source metadata, usable by search and citation UI.",
+        "properties": {
+          "chunk_id": {
+            "format": "uuid",
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/SourceMetadata"
+          },
+          "tekst": {
+            "title": "Tekst",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "tekst",
+          "metadata"
+        ],
+        "title": "SourceDocument",
         "type": "object"
       },
       "SourceDocumentResponse": {
@@ -401,6 +1808,119 @@
           "metadata"
         ],
         "title": "SourceDocumentResponse",
+        "type": "object"
+      },
+      "SourceMetadata": {
+        "description": "Legal provenance and validity attached to one parsed chunk.",
+        "properties": {
+          "artikel": {
+            "title": "Artikel",
+            "type": "string"
+          },
+          "artikel_status": {
+            "enum": [
+              "geldend",
+              "vervallen"
+            ],
+            "title": "Artikel Status",
+            "type": "string"
+          },
+          "bron_url": {
+            "title": "Bron Url",
+            "type": "string"
+          },
+          "bwb_id": {
+            "title": "Bwb Id",
+            "type": "string"
+          },
+          "geldig_tot": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geldig Tot"
+          },
+          "geldig_vanaf": {
+            "format": "date",
+            "title": "Geldig Vanaf",
+            "type": "string"
+          },
+          "kop_pad": {
+            "title": "Kop Pad",
+            "type": "string"
+          },
+          "lid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lid"
+          },
+          "onderdeel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onderdeel"
+          },
+          "opschrift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opschrift"
+          },
+          "regeling_titel": {
+            "title": "Regeling Titel",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "geldend",
+              "toekomstig",
+              "vervallen"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "toestand_url": {
+            "title": "Toestand Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bwb_id",
+          "regeling_titel",
+          "artikel",
+          "lid",
+          "onderdeel",
+          "opschrift",
+          "kop_pad",
+          "bron_url",
+          "toestand_url",
+          "geldig_vanaf",
+          "geldig_tot",
+          "status",
+          "artikel_status"
+        ],
+        "title": "SourceMetadata",
         "type": "object"
       },
       "SourceMetadataResponse": {
@@ -515,6 +2035,56 @@
         "title": "SourceMetadataResponse",
         "type": "object"
       },
+      "Step": {
+        "properties": {
+          "actie": {
+            "title": "Actie",
+            "type": "string"
+          },
+          "bron": {
+            "title": "Bron",
+            "type": "string"
+          },
+          "citaat": {
+            "title": "Citaat",
+            "type": "string"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actie",
+          "bron",
+          "citaat"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
+      "Task": {
+        "enum": [
+          "dossier",
+          "uitleg",
+          "vergelijk",
+          "beslisnota",
+          "wetsvoorstel",
+          "toelichting"
+        ],
+        "type": "string"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -559,6 +2129,13 @@
         "additionalProperties": false,
         "description": "Server response; verifier diagnostics are added after model generation.",
         "properties": {
+          "bewijs": {
+            "items": {
+              "$ref": "#/components/schemas/VerifiedQuote"
+            },
+            "title": "Bewijs",
+            "type": "array"
+          },
           "peildatum": {
             "format": "date",
             "title": "Peildatum",
@@ -617,6 +2194,195 @@
         ],
         "title": "VerifiedAnswer",
         "type": "object"
+      },
+      "VerifiedQuote": {
+        "properties": {
+          "bron_id": {
+            "format": "uuid",
+            "title": "Bron Id",
+            "type": "string"
+          },
+          "citaat": {
+            "title": "Citaat",
+            "type": "string"
+          },
+          "punt_index": {
+            "title": "Punt Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "punt_index",
+          "bron_id",
+          "citaat"
+        ],
+        "title": "VerifiedQuote",
+        "type": "object"
+      },
+      "Voorstel": {
+        "properties": {
+          "document": {
+            "title": "Document",
+            "type": "string"
+          },
+          "documentnummer": {
+            "title": "Documentnummer",
+            "type": "string"
+          },
+          "dossiernummer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dossiernummer"
+          },
+          "kamerstuk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kamerstuk"
+          },
+          "ontvangen": {
+            "format": "date",
+            "title": "Ontvangen",
+            "type": "string"
+          },
+          "registratie": {
+            "title": "Registratie",
+            "type": "string"
+          },
+          "soort": {
+            "title": "Soort",
+            "type": "string"
+          },
+          "titel": {
+            "title": "Titel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "documentnummer",
+          "titel",
+          "soort",
+          "ontvangen",
+          "registratie",
+          "document",
+          "kamerstuk",
+          "dossiernummer"
+        ],
+        "title": "Voorstel",
+        "type": "object"
+      },
+      "VoorstellenPagina": {
+        "properties": {
+          "alleen_initiatief": {
+            "title": "Alleen Initiatief",
+            "type": "boolean"
+          },
+          "opgehaald_op": {
+            "format": "date-time",
+            "title": "Opgehaald Op",
+            "type": "string"
+          },
+          "overgeslagen": {
+            "title": "Overgeslagen",
+            "type": "integer"
+          },
+          "tot_en_met": {
+            "format": "date",
+            "title": "Tot En Met",
+            "type": "string"
+          },
+          "vanaf": {
+            "format": "date",
+            "title": "Vanaf",
+            "type": "string"
+          },
+          "volgende_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volgende Offset"
+          },
+          "voorstellen": {
+            "items": {
+              "$ref": "#/components/schemas/Voorstel"
+            },
+            "title": "Voorstellen",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vanaf",
+          "tot_en_met",
+          "opgehaald_op",
+          "voorstellen",
+          "volgende_offset",
+          "overgeslagen",
+          "alleen_initiatief"
+        ],
+        "title": "VoorstellenPagina",
+        "type": "object"
+      },
+      "VoorstellenRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "aantal": {
+            "default": 25,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Aantal",
+            "type": "integer"
+          },
+          "alleen_initiatief": {
+            "default": false,
+            "title": "Alleen Initiatief",
+            "type": "boolean"
+          },
+          "internet": {
+            "const": true,
+            "title": "Internet",
+            "type": "boolean"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "peildatum": {
+            "format": "date",
+            "title": "Peildatum",
+            "type": "string"
+          },
+          "vanaf": {
+            "format": "date",
+            "title": "Vanaf",
+            "type": "string"
+          }
+        },
+        "required": [
+          "internet",
+          "peildatum",
+          "vanaf"
+        ],
+        "title": "VoorstellenRequest",
+        "type": "object"
       }
     }
   },
@@ -671,6 +2437,54 @@
         ]
       }
     },
+    "/api/corpus": {
+      "get": {
+        "description": "Lokale beschikbaarheid per regeling. Bronwijziging is geen laatste synchronisatietijd.",
+        "operationId": "corpus_api_corpus_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "peildatum",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Peildatum",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegulationCoverage"
+                  },
+                  "title": "Response Corpus Api Corpus Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Corpus",
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "read_health_api_health_get",
@@ -689,6 +2503,286 @@
         "summary": "Read Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/kamer/analyse": {
+      "post": {
+        "operationId": "analyse_paper_api_kamer_analyse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysePaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyse Paper",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/kamer/dossier": {
+      "post": {
+        "description": "Load public records only. No chat, model, or cloud credentials required.",
+        "operationId": "read_dossier_api_kamer_dossier_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dossier"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Dossier",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/kamer/voorstellen": {
+      "post": {
+        "description": "Ontvangen voorstellen volgens de huidige TK-registratie, zonder behandelstatus.\n\nDe periode betreft de ontvangstdatum in Nederland. Een Kamerstuknummer is een\nzoekingang voor dossieronderzoek, geen bevestiging van publicatie bij KOOP.",
+        "operationId": "list_bills_api_kamer_voorstellen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoorstellenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoorstellenPagina"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Bills",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/kamer/zoeken": {
+      "post": {
+        "operationId": "search_papers_api_kamer_zoeken_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchPapers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaperLink"
+                  },
+                  "title": "Response Search Papers Api Kamer Zoeken Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Papers",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/loketten/organisaties": {
+      "get": {
+        "description": "Loketten per officiële organisatie in de ingestelde catalogus.",
+        "operationId": "services_directory_api_loketten_organisaties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceDirectory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Services Directory",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/loketten/zoeken": {
+      "post": {
+        "description": "Zoek offline in Nederlandstalige productpagina's van overheidsorganisaties.",
+        "operationId": "search_services_api_loketten_zoeken_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Services",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/models/{mode}": {
+      "get": {
+        "operationId": "models_api_models__mode__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "local",
+                "cloud"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "research"
         ]
       }
     },
@@ -738,6 +2832,21 @@
               "title": "Include Future",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "hybrid",
+              "enum": [
+                "fts",
+                "vector",
+                "hybrid"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -781,6 +2890,23 @@
               "title": "Chunk Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "peildatum",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Peildatum"
+            }
           }
         ],
         "responses": {
@@ -806,6 +2932,229 @@
           }
         },
         "summary": "Read Source",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/stappenplan": {
+      "post": {
+        "description": "Praktische checklist zonder opslag, model of netwerkverkeer.",
+        "operationId": "checklist_api_stappenplan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuidanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Guidance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Checklist",
+        "tags": [
+          "research"
+        ]
+      }
+    },
+    "/api/vergunning/documenten": {
+      "post": {
+        "description": "Loop stukken door zonder persoonsgegevens, uploads of een beoordeling van volledigheid.",
+        "operationId": "document_review_api_vergunning_documenten_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Review",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/vergunning/gemeenten": {
+      "get": {
+        "description": "Gemeentecodes, officiële versies en aantal artikelen per lokale regeling.",
+        "operationId": "directory_api_vergunning_gemeenten_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalDirectory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Directory",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/vergunning/lokaal": {
+      "post": {
+        "description": "Zoek offline in één gemeente op de peildatum van de lokale index.",
+        "operationId": "local_rules_api_vergunning_lokaal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Local Rules",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/vergunning/vereisten": {
+      "get": {
+        "description": "Lees de toepasselijke selectie voor een in het Omgevingsloket gekozen activiteit.",
+        "operationId": "permit_requirements_api_vergunning_vereisten_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "activiteit",
+            "required": true,
+            "schema": {
+              "enum": [
+                "algemeen",
+                "technische_bouwactiviteit",
+                "omgevingsplanactiviteit",
+                "rijksmonument_wijzigen",
+                "rijksmonument_slopen",
+                "rijksmonument_verplaatsen",
+                "rijksmonument_gebruiken",
+                "archeologisch_monument",
+                "natura_2000",
+                "grondwater",
+                "ontgronding",
+                "ontgronding_rijkswater",
+                "spoorweg",
+                "kabels_spoorweg",
+                "bouwwerk_spoorweg",
+                "station_spoorweg",
+                "overige_activiteit_spoorweg",
+                "lokale_spoorweg",
+                "hoogte_luchthaven",
+                "lozen_vaartuig"
+              ],
+              "title": "Activiteit",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "peildatum",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Peildatum",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirements"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Permit Requirements",
         "tags": [
           "search"
         ]

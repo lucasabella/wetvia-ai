@@ -337,3 +337,13 @@ def test_chunk_upsert_uses_stable_ids_and_invalidates_embedding_on_content_chang
     assert "embedding = CASE" in sql
     update_clause = sql.split("DO UPDATE SET", maxsplit=1)[1]
     assert re.search(r"(?:^|,)\s*id\s*=", update_clause) is None
+
+
+def test_sync_can_catch_up_after_downtime_and_rejects_future_watermark():
+    source = _FakeSource(_bbl_history())
+    service = IngestService(_FakeSessionFactory(), source, today=lambda: _CURRENT_DATE)
+    start = _CURRENT_DATE - timedelta(days=12)
+    run(service.sync(since=start))
+    with pytest.raises(ValueError):
+        run(service.sync(since=_CURRENT_DATE + timedelta(days=1)))
+    assert source.changed_since_calls == [start]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
@@ -44,6 +44,7 @@ _MEASUREMENT_UNITS = (
     "m",
     "%",
     "°c",
+    "procent",
 )
 _BARE_QUANTITIES = (
     "jaar",
@@ -54,6 +55,20 @@ _BARE_QUANTITIES = (
     "weken",
     "dag",
     "dagen",
+    "werkdag",
+    "werkdagen",
+    "kalenderdag",
+    "kalenderdagen",
+    "bezoeker",
+    "bezoekers",
+    "deelnemer",
+    "deelnemers",
+    "werknemer",
+    "werknemers",
+    "plaats",
+    "plaatsen",
+    "kind",
+    "kinderen",
     "woning",
     "woningen",
     "gebouw",
@@ -176,7 +191,7 @@ _IDENTIFIER_PREFIX = re.compile(
 )
 _ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 _ARTICLE_REFERENCE_RE = re.compile(
-    r"\bartikel\s+(?P<artikel>\d+(?:[.:]\d+)*[a-z]?)(?![a-z0-9])(?![.,]\d)"
+    r"\b(?:artikel|art\.?)\s+(?P<artikel>(?:[a-z]{1,2}\s+)?\d+(?:[.:]\d+)*[a-z]*)(?![a-z0-9])(?![.,]\d)"
     r"(?:\s*,?\s*(?:lid\s+(?P<lid_direct>\d+)\b"
     r"|(?P<lid_number>\d+)(?:e|de|ste)?\s+lid\b"
     r"|(?:het\s+)?(?P<lid_word>[a-z]+)\s+lid\b))?",
@@ -237,6 +252,14 @@ _UNIT_ALIASES = {
     "weken": "week",
     "dag": "dag",
     "dagen": "dag",
+    "werkdagen": "werkdag",
+    "kalenderdagen": "kalenderdag",
+    "bezoekers": "bezoeker",
+    "deelnemers": "deelnemer",
+    "werknemers": "werknemer",
+    "plaatsen": "plaats",
+    "kinderen": "kind",
+    "procent": "%",
     "woning": "woning",
     "woningen": "woning",
     "gebouw": "gebouw",
@@ -277,6 +300,9 @@ class CitationSource:
     artikel_status: str
     artikel: str = ""
     lid: str | None = None
+    bwb_id: str = ""
+    regeling_titel: str = ""
+    citation_label: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,6 +311,8 @@ class CitationClaim:
 
     text: str
     source_ids: tuple[UUID, ...]
+    quotes: tuple[str, ...] | None = None
+    provision: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -407,11 +435,21 @@ def extract_article_references(text: str) -> frozenset[tuple[str, str | None]]:
         lid_number = match.group("lid_direct") or match.group("lid_number")
         lid = _ORDINAL_WORDS.get(lid_word.casefold()) if lid_word else lid_number
         references.add((artikel, lid))
+    for match in re.finditer(r"\baanwijzing\s+(\d+\.\d+[a-z]?)\b", text, re.I):
+        references.add(("aanwijzing " + match[1].casefold(), None))
     return frozenset(references)
 
 
 def _normalize_article_label(label: str) -> str:
     return label.strip().lower().replace(":", ".")
+
+
+def _article_labels(source: CitationSource) -> set[str]:
+    return {
+        _normalize_article_label(label)
+        for label in (source.artikel, source.citation_label)
+        if label
+    }
 
 
 def _unsupported_article_references(
@@ -442,9 +480,8 @@ def _unsupported_article_references(
         for source in retained_sources:
             if not source.artikel.strip():
                 continue
-            source_artikel = _normalize_article_label(source.artikel)
             source_lid = (source.lid or "").strip() or None
-            if source_artikel != artikel:
+            if artikel not in _article_labels(source):
                 continue
             if lid is None or source_lid is None or source_lid == lid:
                 covered = True
@@ -452,6 +489,253 @@ def _unsupported_article_references(
         if not covered:
             unsupported.add((artikel, lid))
     return frozenset(unsupported)
+
+
+_REFERENCE = re.compile(
+    r"\b(?:kst-\d+-\d+|bwbr\d+|cvdr\d+(?:_\d+)?|\d{4}[dz]\d{5,6}|\d{4}[-/]\d{1,2}[-/]\d{1,2}"
+    r"|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+(?:januari|februari|maart|april|mei|juni|"
+    r"juli|augustus|september|oktober|november|december)(?:\s+\d{4})?|(?:19|20)\d{2})\b"
+)
+
+
+def supported_references(text: str, evidence: str) -> bool:
+    """Check explicit dates and record identifiers. Links are supplied by the server."""
+
+    def references(value: str) -> set[str]:
+        return set(_REFERENCE.findall(" ".join(value.casefold().split())))
+
+    return not re.search(r"://|\b(?:www\.|mailto:|javascript:|data:)|\]\(", text, re.I) and (
+        references(text) <= references(evidence)
+    )
+
+
+def literal_quote(quote: str, source: str) -> bool:
+    """Whitespace may vary. Never match part of a word, date or decimal."""
+    fragment = " ".join(quote.split())
+    if not fragment:
+        return False
+    before = r"(?<!\w)" if fragment[0].isalnum() else ""
+    after = r"(?!\w)" if fragment[-1].isalnum() else ""
+    if fragment[0].isdigit():
+        before += r"(?<!\d[.,:/-])(?<![+-])"
+    if fragment[-1].isdigit():
+        after += r"(?![.,:/-]\d)"
+    return re.search(before + re.escape(fragment) + after, " ".join(source.split())) is not None
+
+
+def _contradiction(claim: str, evidence: str) -> bool:
+    """Reject direct polarity flips. This does not establish semantic entailment."""
+
+    def tokens(value: str) -> list[str]:
+        return re.findall(r"\w+", value.casefold())
+
+    def stripped(words: list[str]) -> str:
+        return " ".join(w for w in words if w not in {"niet", "geen", "een"})
+
+    words = tokens(claim)
+
+    def bounds(value: str) -> set[str]:
+        directions: set[str] = set()
+        if re.search(
+            r"\b(?:minimaal|minstens|ten minste|tenminste|niet minder dan)\b", value, re.I
+        ):
+            directions.add("min")
+        if re.search(r"\b(?:maximaal|hoogstens|ten hoogste|niet meer dan)\b", value, re.I):
+            directions.add("max")
+        return directions
+
+    asserted, quoted = bounds(claim), bounds(evidence)
+    if asserted and quoted and asserted.isdisjoint(quoted):
+        return True
+    negation = r"\b(?:niet|geen)\s+(?:meer\s+)?"
+    for predicate in ("toegestaan", "verplicht", "verboden", "vereist", "nodig", "mogelijk"):
+        word = rf"\b{predicate}\b"
+        if (
+            re.search(word, claim, re.I)
+            and re.search(word, evidence, re.I)
+            and bool(re.search(negation + word, claim, re.I))
+            != bool(re.search(negation + word, evidence, re.I))
+        ):
+            return True
+    for sentence in re.split(r"(?<=[.!?;])\s+", evidence):
+        source = tokens(sentence)
+        if (
+            len(words) >= 3
+            and stripped(words) == stripped(source)
+            and bool({"niet", "geen"}.intersection(words))
+            != bool({"niet", "geen"}.intersection(source))
+        ):
+            return True
+    return False
+
+
+_LAW_NAMES = {
+    "awb": "algemene wet bestuursrecht",
+    "bbl": "besluit bouwwerken leefomgeving",
+    "bkl": "besluit kwaliteit leefomgeving",
+    "woo": "wet open overheid",
+    "rvotk": "reglement van orde van de tweede kamer",
+    "omgevingswet": "omgevingswet",
+    "omgevingsregeling": "omgevingsregeling",
+    "omgevingsbesluit": "omgevingsbesluit",
+    "grondwet": "grondwet",
+    "kieswet": "kieswet",
+}
+
+
+def _law_matches(text: str, retained: Sequence[CitationSource]) -> bool:
+    evidence = " ".join(f"{s.regeling_titel} {s.text}" for s in retained).casefold()
+    for alias, title in _LAW_NAMES.items():
+        pattern = rf"\b(?:{alias}|{title})\b"
+        if re.search(pattern, text.casefold()) and not re.search(pattern, evidence):
+            return False
+    return True
+
+
+_COMMON = frozenset(
+    [
+        "artikel",
+        "artikelen",
+        "volgens",
+        "noemt",
+        "maximaal",
+        "minimaal",
+        "minstens",
+        "hoogstens",
+        "minste",
+        "hoogste",
+        "bedraagt",
+        "bedragen",
+        "duurt",
+        "duren",
+        "kost",
+        "kosten",
+        "bedroeg",
+        "daarbij",
+        "genoemd",
+        "geven",
+        "geeft",
+        "kunt",
+        "mocht",
+        "uiteindelijk",
+        "vanaf",
+        "zoals",
+        "deze",
+        "zijn",
+        "wordt",
+        "worden",
+        "voor",
+        "heeft",
+        "hebben",
+        "moeten",
+        "moet",
+        "kunnen",
+        "indien",
+        "alleen",
+        "onder",
+        "geen",
+        "niet",
+        "betreffende",
+        "bedoeld",
+        "geldt",
+        "recht",
+        "staat",
+        "over",
+        "door",
+        "daarvan",
+        "waarop",
+        "waarbij",
+        "tenzij",
+        "zonder",
+        "meer",
+        "eerste",
+        "tweede",
+        "derde",
+        "vierde",
+        "bepaalt",
+    ]
+)
+
+
+def _shared_subject(text: str, quotes: Sequence[CitationSource]) -> bool:
+    """Conservative rejection of wholly unrelated prose, not an entailment score."""
+
+    def terms(value: str) -> set[str]:
+        return {
+            word[:4]
+            for word in re.findall(r"[^\W\d_]{4,}", value.casefold())
+            if word not in _COMMON
+            and word not in _UNIT_ALIASES
+            and word not in _BARE_QUANTITIES
+            and word not in _CARDINAL_WORDS
+        }
+
+    available = set().union(*(terms(s.text) for s in quotes))
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Þ])", text):
+        subject = terms(sentence)
+        if subject and not subject & available:
+            return False
+    return True
+
+
+def _omitted_qualifier(quote: str, source: str) -> bool:
+    """Reject fragments that cut away an immediately adjacent limiting word."""
+    text = " ".join(source.split())
+    position = text.find(quote)
+    if position < 0:
+        return True
+    prefix = text[max(0, position - 25) : position]
+    suffix = text[position + len(quote) : position + len(quote) + 30]
+    return bool(
+        re.search(r"\b(?:niet|geen|zonder|tenzij|behalve|uitgezonderd)\s+$", prefix, re.I)
+        or re.match(r"^\s*[,]?\s*(?:tenzij|behalve|uitgezonderd|mits)\b", suffix, re.I)
+    )
+
+
+def _quoted_sources(
+    claim: CitationClaim,
+    retained: Sequence[CitationSource],
+) -> list[CitationSource] | None:
+    if claim.quotes is None:
+        return list(retained)
+    if len(claim.quotes) != len(claim.source_ids) or len(retained) != len(claim.source_ids):
+        return None
+    scoped = []
+    for source, quote in zip(retained, claim.quotes, strict=True):
+        normalized = " ".join(quote.split())
+        if not 15 <= len(normalized) <= 500 or not literal_quote(normalized, source.text):
+            return None
+        if _omitted_qualifier(normalized, source.text) or _contradiction(claim.text, normalized):
+            return None
+        scoped.append(replace(source, text=normalized))
+    if claim.provision and not any(
+        source.bwb_id == claim.provision[0]
+        and _normalize_article_label(claim.provision[1]) in _article_labels(source)
+        for source in scoped
+    ):
+        return None
+    if not _law_matches(claim.text, scoped) or not _shared_subject(claim.text, scoped):
+        return None
+    # A whole-article chunk does not establish that an arbitrary lid exists.
+    # Require the member label in metadata, a printed paragraph marker, or a
+    # literal cross-reference inside this point's own quotes.
+    for number, lid in extract_article_references(claim.text):
+        if lid and not any(
+            (number, lid) in extract_article_references(source.text)
+            or (
+                number in _article_labels(source)
+                and (
+                    source.lid == lid
+                    or (
+                        not source.lid
+                        and re.search(rf"(?:^|\s){re.escape(lid)}[.)]\s", source.text)
+                    )
+                )
+            )
+            for source in scoped
+        ):
+            return None
+    return scoped
 
 
 def verify_citations(
@@ -528,6 +812,18 @@ def verify_citations(
             removed += 1
             continue
 
+        scoped = _quoted_sources(claim, retained_sources)
+        if scoped is None:
+            notes.append(f"point[{point_index}] removed: invalid or missing source quote")
+            removed += 1
+            continue
+        retained_sources = scoped
+        if not supported_references(
+            claim.text, " ".join(f"{s.bwb_id} {s.text}" for s in retained_sources)
+        ):
+            notes.append(f"point[{point_index}] removed: unsupported reference or link")
+            removed += 1
+            continue
         asserted_quantities = extract_quantities(claim.text)
         source_quantities = frozenset(
             measurement
@@ -587,7 +883,9 @@ __all__ = [
     "extract_article_references",
     "extract_measurements",
     "extract_quantities",
+    "literal_quote",
     "parse_iso_date",
     "retrieval_score_below_tau",
+    "supported_references",
     "verify_citations",
 ]

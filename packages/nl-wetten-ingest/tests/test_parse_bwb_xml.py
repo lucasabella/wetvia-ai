@@ -303,3 +303,19 @@ def test_official_suffixed_article_labels_are_accepted(bbl_toestand: Toestand, l
     chunks = parse_bwb_xml(etree.tostring(root), bbl_toestand)
 
     assert any(chunk.artikel == label.removeprefix("Artikel ") for chunk in chunks)
+
+
+@pytest.mark.parametrize(
+    ("label", "number", "suffix"),
+    [
+        ("Artikel Ya\n1", "Ya 1", "&artikel=Ya_1"),
+        ("Artikel A 1", "A 1", "&artikel=A_1"),
+        ("Aanwijzing 1.1", "Aanwijzing 1.1", "&aanwijzing=1.1"),
+    ],
+)
+def test_special_provision_links(bbl_toestand, label, number, suffix):
+    root = etree.fromstring((XML_FIXTURES / "bbl-2026-09-24.xml").read_bytes())
+    node = root.xpath(".//artikel[@label='Artikel 2.29']")[0]
+    node.set("label", label)
+    chunks = parse_bwb_xml(etree.tostring(root), bbl_toestand)
+    assert any(chunk.artikel == number and chunk.bron_url.endswith(suffix) for chunk in chunks)

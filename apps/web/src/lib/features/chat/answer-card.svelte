@@ -76,6 +76,21 @@
                 {articleLabel(source.metadata.artikel, source.metadata.lid)}
               </button>
             {/each}
+            {#each (turn.answer.bewijs ?? []).filter((item) => item.punt_index === pointIndex && point.bron_ids.includes(item.bron_id)) as item, i (i)}
+              <details class="w-full pl-4 text-sm">
+                <summary class="cursor-pointer font-medium text-primary"
+                  >Bekijk gecontroleerd citaat {i + 1}</summary
+                >
+                <blockquote class="mt-2 border-l-2 border-primary/40 pl-3">
+                  {item.citaat}
+                </blockquote>
+                <button
+                  class="underline"
+                  onclick={() => onSourceSelect(item.bron_id)}
+                  >Lees de hele passage</button
+                >
+              </details>
+            {/each}
           </li>
         {/each}
       </ul>

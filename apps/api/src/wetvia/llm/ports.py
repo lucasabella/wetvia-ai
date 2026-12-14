@@ -23,6 +23,10 @@ class StreamMetrics:
     generation_seconds: float | None
 
 
+class ModelUnavailable(ConnectionError):
+    """The selected model endpoint could not be reached."""
+
+
 class LLMProvider(Protocol):
     """Chat completion. Streamed schema responses are raw chunks, not prevalidated models."""
 

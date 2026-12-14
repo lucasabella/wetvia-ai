@@ -250,3 +250,51 @@ async function collectEvents(
   }
   return collected;
 }
+
+it("accepts API defaults, checks quote ownership and rejects unsafe links", async () => {
+  const id = "1d44e29c-b982-4f28-b789-c5cd24fa2de8";
+  const event = {
+    type: "answer",
+    documenten: null,
+    stappenplan: null,
+    lokale_regels: null,
+    loketten: null,
+    answer: {
+      status: "beantwoord",
+      samenvatting: "Test",
+      punten: [{ tekst: "Test", bron_ids: [id] }],
+      voorbehouden: [],
+      vervolgstappen: [],
+      peildatum: "2026-12-13",
+      verifier_notes: [],
+      bewijs: [{ punt_index: 0, bron_id: id, citaat: "Testcitaat" }],
+    },
+  };
+  function read(value: unknown) {
+    return collectEvents(
+      parseChatEventStream(
+        streamOf(
+          "event: answer\ndata: " +
+            JSON.stringify(value) +
+            '\n\nevent: done\ndata: {"type":"done"}\n\n',
+        ),
+      ),
+    );
+  }
+  await expect(read(event)).resolves.toEqual([event, { type: "done" }]);
+  await expect(
+    read({
+      ...event,
+      stappenplan: {
+        route: "dakkapel",
+        gecontroleerd_op: "2026-12-13",
+        aandachtspunt: "Test",
+        volgende_stap: null,
+        stappen: [],
+        loket: "javascript:alert(1)",
+      },
+    }),
+  ).rejects.toThrow("Invalid answer");
+  event.answer.bewijs[0].punt_index = 1;
+  await expect(read(event)).rejects.toThrow("Invalid answer");
+});
