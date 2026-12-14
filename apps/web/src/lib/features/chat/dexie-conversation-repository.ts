@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 
+import type { ChatTurn } from "./chat.svelte";
 import type {
   ConversationRepository,
   ConversationListResult,
@@ -12,8 +13,14 @@ const DATABASE_NAME = "wetvia-chat-history";
 const INVALID_RECORD_ERROR = "Stored conversation is corrupt or unsupported.";
 const MISSING_RECORD_ERROR = "Stored conversation no longer exists.";
 
+// Version 2 rows keep their inline messages until the first write.
+type Header = StoredConversation & { turnIds?: string[] };
+type StoredHeader = Omit<Header, "schemaVersion"> & { schemaVersion: 3 };
+type TurnRow = { conversationId: string; position: number; turn: ChatTurn };
+
 class WetviaChatDatabase extends Dexie {
-  conversations!: Table<StoredConversation, string>;
+  conversations!: Table<StoredConversation | StoredHeader, string>;
+  turns!: Table<TurnRow, [string, number]>;
 
   constructor(name: string) {
     super(name);
@@ -35,6 +42,9 @@ class WetviaChatDatabase extends Dexie {
             }
           });
       });
+    this.version(3).stores({
+      turns: "[conversationId+position], conversationId",
+    });
   }
 }
 
@@ -54,7 +64,7 @@ export class DexieConversationRepository implements ConversationRepository {
       let skippedRecords = 0;
 
       rows.forEach((row) => {
-        const parsed = parseConversation(row);
+        const parsed = parseHeader(row);
         if (parsed.kind === "valid") {
           conversations.push(toSummary(parsed.conversation));
         } else {
@@ -70,64 +80,100 @@ export class DexieConversationRepository implements ConversationRepository {
   }
 
   async get(id: string): Promise<StoredConversation | undefined> {
-    const value: unknown = await this.database.conversations.get(id);
-    if (value === undefined) {
-      return undefined;
-    }
-    const parsed = parseConversation(value);
-    if (parsed.kind !== "valid" || parsed.conversation.id !== id) {
-      throw new Error(INVALID_RECORD_ERROR);
-    }
-    return parsed.conversation;
+    const { conversations, turns } = this.database;
+    return this.database.transaction("r", conversations, turns, async () => {
+      const row = await conversations.get(id);
+      if (row === undefined) return undefined;
+      const { turnIds, ...conversation } = readHeader(row, id);
+      if (!turnIds) return conversation;
+      const records = await turns.bulkGet(
+        turnIds.map((_, i) => [id, i] as [string, number]),
+      );
+      conversation.messages = records.map((record, i) => {
+        if (
+          !record ||
+          !isStoredTurn(record.turn) ||
+          record.turn.id !== turnIds[i]
+        )
+          throw new Error(INVALID_RECORD_ERROR);
+        return record.turn;
+      });
+      return conversation;
+    });
   }
 
   async create(conversation: StoredConversation): Promise<void> {
     assertValidConversation(conversation);
-    const table = this.database.conversations;
-    await this.database.transaction("rw", table, () =>
-      table.add(conversation).then(() => undefined),
-    );
+    const { conversations, turns } = this.database;
+    await this.database.transaction("rw", conversations, turns, async () => {
+      await conversations.add({
+        ...(await this.splitMessages(conversation)),
+        schemaVersion: 3,
+      });
+    });
+  }
+
+  private async splitMessages(
+    row: Header,
+  ): Promise<Header & { turnIds: string[] }> {
+    if (row.turnIds) return { ...row, turnIds: row.turnIds };
+    const turnIds = row.messages.map((turn) => turn.id);
+    if (turnIds.length) {
+      await this.database.turns.bulkAdd(
+        row.messages.map((turn, position) => ({
+          conversationId: row.id,
+          position,
+          turn,
+        })),
+      );
+    }
+    return { ...row, messages: [], turnIds };
   }
 
   async update(
     id: string,
     patch: ConversationPatch,
-  ): Promise<StoredConversation> {
-    const table = this.database.conversations;
-    return this.database.transaction("rw", table, async () => {
-      const current: unknown = await table.get(id);
-      if (current === undefined) {
-        throw new Error(MISSING_RECORD_ERROR);
+  ): Promise<ConversationSummary> {
+    const { conversations, turns } = this.database;
+    return this.database.transaction("rw", conversations, turns, async () => {
+      const row = await conversations.get(id);
+      if (row === undefined) throw new Error(MISSING_RECORD_ERROR);
+      const header = await this.splitMessages(readHeader(row, id));
+      if ("turn" in patch) {
+        if (!isStoredTurn(patch.turn)) throw new Error(INVALID_RECORD_ERROR);
+        let position = header.turnIds.indexOf(patch.turn.id);
+        if (position === -1) position = header.turnIds.push(patch.turn.id) - 1;
+        await turns.put({ conversationId: id, position, turn: patch.turn });
+      } else if ("title" in patch) {
+        header.title = patch.title;
+      } else {
+        header.mode = patch.mode;
+        if ("cloudConsentVersion" in patch) {
+          header.cloudConsentVersion = patch.cloudConsentVersion;
+          header.cloudConsentAt = patch.cloudConsentAt;
+        }
       }
-      const existing = parseConversation(current);
-      if (existing.kind !== "valid" || existing.conversation.id !== id) {
-        throw new Error(INVALID_RECORD_ERROR);
-      }
-      const updated: StoredConversation = {
-        ...existing.conversation,
-        ...("title" in patch ? { title: patch.title } : {}),
-        ...("messages" in patch ? { messages: patch.messages } : {}),
-        ...("mode" in patch ? { mode: patch.mode } : {}),
-        ...("cloudConsentVersion" in patch
-          ? {
-              cloudConsentVersion: patch.cloudConsentVersion,
-              cloudConsentAt: patch.cloudConsentAt,
-            }
-          : {}),
-        updatedAt: patch.updatedAt,
-      };
-      assertValidConversation(updated, id);
-      await table.put(updated);
-      return updated;
+      header.updatedAt = patch.updatedAt;
+      assertValidConversation(header, id);
+      await conversations.put({ ...header, schemaVersion: 3 });
+      return toSummary(header);
     });
   }
 
   async delete(id: string): Promise<void> {
-    await this.database.conversations.delete(id);
+    const { conversations, turns } = this.database;
+    await this.database.transaction("rw", conversations, turns, async () => {
+      await turns.where("conversationId").equals(id).delete();
+      await conversations.delete(id);
+    });
   }
 
   async clear(): Promise<void> {
-    await this.database.conversations.clear();
+    const { conversations, turns } = this.database;
+    await this.database.transaction("rw", conversations, turns, async () => {
+      await turns.clear();
+      await conversations.clear();
+    });
   }
 
   close(): void {
@@ -135,13 +181,27 @@ export class DexieConversationRepository implements ConversationRepository {
   }
 }
 
-function toSummary(conversation: StoredConversation): ConversationSummary {
-  const { messages, ...summary } = conversation;
-  return { ...summary, messageCount: messages.length };
+function toSummary(conversation: Header): ConversationSummary {
+  const { messages, turnIds, ...summary } = conversation;
+  return { ...summary, messageCount: turnIds?.length ?? messages.length };
+}
+
+// Older clients must skip split rows instead of treating them as empty chats.
+function parseHeader(row: unknown): ParsedConversation {
+  if (isRecord(row) && row.schemaVersion === 3 && Array.isArray(row.turnIds))
+    return parseConversation({ ...row, schemaVersion: 2 });
+  return parseConversation(row);
+}
+
+function readHeader(row: unknown, id: string): Header {
+  const parsed = parseHeader(row);
+  if (parsed.kind !== "valid" || parsed.conversation.id !== id)
+    throw new Error(INVALID_RECORD_ERROR);
+  return parsed.conversation;
 }
 
 type ParsedConversation =
-  | { kind: "valid"; conversation: StoredConversation }
+  | { kind: "valid"; conversation: Header }
   | { kind: "corrupt" }
   | { kind: "unsupported" };
 
@@ -164,7 +224,11 @@ function parseConversation(value: unknown): ParsedConversation {
     !isIsoTimestamp(value.createdAt) ||
     !isIsoTimestamp(value.updatedAt) ||
     !Array.isArray(value.messages) ||
-    !value.messages.every(isStoredTurn)
+    !value.messages.every(isStoredTurn) ||
+    (value.turnIds !== undefined &&
+      (value.messages.length !== 0 ||
+        !Array.isArray(value.turnIds) ||
+        !value.turnIds.every((id) => typeof id === "string")))
   ) {
     return { kind: "corrupt" };
   }

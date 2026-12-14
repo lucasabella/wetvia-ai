@@ -69,6 +69,7 @@ class SentenceTransformersEmbedder:
         windows = [window for group in windows_by_input for window in group]
         encoded = self._model.encode(
             [window.text for window in windows],
+            batch_size=min(8, len(texts)),
             convert_to_numpy=True,
             normalize_embeddings=False,
             show_progress_bar=False,

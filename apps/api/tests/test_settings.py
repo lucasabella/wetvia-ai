@@ -58,7 +58,8 @@ def test_embedding_settings_have_safe_vector_defaults_and_require_positive_value
 
     assert settings.embedding_model == "intfloat/multilingual-e5-large-instruct"
     assert settings.embedding_dimension == 1024
-    assert settings.embedding_batch_size == 32
+    assert settings.embedding_batch_size == 8
+    assert settings.wetvia_lightweight is False
     assert settings.answer_abstention_tau == 0.01
     with pytest.raises(ValidationError):
         Settings(_env_file=None, embedding_dimension=0)

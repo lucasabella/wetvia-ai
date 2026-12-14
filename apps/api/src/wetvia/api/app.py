@@ -30,6 +30,7 @@ def create_app(
     context: HealthContext,
     *,
     retriever: Retriever | None = None,
+    keyword_only: bool = False,
     answer_pipelines: Mapping[ChatMode, AnswerPipeline] | None = None,
     research_pipelines: Mapping[ChatMode, ResearchPipeline] | None = None,
     kamer: KamerClient | None = None,
@@ -54,6 +55,7 @@ def create_app(
     )
     app.state.health_context = context
     app.state.retriever = retriever
+    app.state.keyword_only = keyword_only
     app.state.answer_pipelines = MappingProxyType(dict(answer_pipelines or {}))
     app.state.kamer = kamer
     app.state.local_archive = local_archive

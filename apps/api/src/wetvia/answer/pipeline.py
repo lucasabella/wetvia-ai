@@ -206,7 +206,7 @@ class AnswerPipeline:
     def __init__(
         self,
         retriever: Retriever,
-        provider: LLMProvider,
+        provider: LLMProvider | None,
         *,
         token_counter: SourceTokenCounter | None = None,
         max_source_tokens: int = MAX_SOURCE_TOKENS,
@@ -285,6 +285,7 @@ class AnswerPipeline:
             retrieval_query,
             requested_date,
             MAX_SOURCES,
+            keyword_only=self._provider is None,
         )
         retrieved = [hit for hit in retrieved if _usable(hit, requested_date)]
         if not retrieved:
@@ -330,6 +331,8 @@ class AnswerPipeline:
             return _uncertain_without_sources(requested_date, verifier_notes=(note,))
         if on_sources is not None:
             await on_sources(included_sources)
+        if self._provider is None:
+            return _reading_list(included_sources, requested_date, lexical_only, lightweight=True)
         messages = self._messages(vraag.strip(), requested_date, source_context, history)
         schema = _draft_schema(tuple(label_to_source), self._require_quotes)
         measurement = (
@@ -788,24 +791,20 @@ async def search_law(
     query: str,
     as_of: date,
     k: int,
+    *,
+    keyword_only: bool = False,
 ) -> tuple[list[ScoredChunk], bool]:
     """Report lexical-only fallback separately: hybrid tau is not an FTS threshold."""
-    try:
-        return await retriever.search(
-            query,
-            as_of,
-            k=k,
-            include_future=False,
-            mode=ANSWER_SEARCH_MODE,
-        ), False
-    except (ValueError, RuntimeError, OSError, ImportError):
-        return await retriever.search(
-            lexical_query(query),
-            as_of,
-            k=k,
-            include_future=False,
-            mode="fts",
-        ), True
+    if not keyword_only:
+        try:
+            return await retriever.search(
+                query, as_of, k=k, include_future=False, mode=ANSWER_SEARCH_MODE
+            ), False
+        except (ValueError, RuntimeError, OSError, ImportError):
+            pass
+    return await retriever.search(
+        lexical_query(query), as_of, k=k, include_future=False, mode="fts"
+    ), True
 
 
 def _supported_details(text: str, evidence: str) -> bool:
@@ -873,9 +872,13 @@ def _build_retrieval_query(vraag: str, history: Sequence[ChatMessage]) -> str:
 
 
 def _reading_list(
-    sources: Sequence[IncludedAnswerSource], as_of: date, lexical_only: bool
+    sources: Sequence[IncludedAnswerSource],
+    as_of: date,
+    lexical_only: bool,
+    *,
+    lightweight: bool = False,
 ) -> VerifiedAnswer:
-    """Expose source links on transport failure without interpreting partial legal text."""
+    """Expose source links without interpreting partial legal text."""
     links: dict[str, FollowUpStep] = {}
     for item in sources:
         meta = item.source.metadata
@@ -899,10 +902,14 @@ def _reading_list(
         status="onzeker",
         peildatum=as_of,
         punten=[],
-        samenvatting="Het taalmodel is niet bereikbaar. Ik kan de bronnen nu niet uitleggen.",
+        samenvatting=(
+            "Lichte modus. Hieronder staan de gevonden bronnen zonder AI-uitleg."
+            if lightweight
+            else "Het taalmodel is niet bereikbaar. Ik kan de bronnen nu niet uitleggen."
+        ),
         voorbehouden=notes,
         vervolgstappen=list(links.values()),
-        verifier_notes=["model unavailable"],
+        verifier_notes=[] if lightweight else ["model unavailable"],
     )
 
 

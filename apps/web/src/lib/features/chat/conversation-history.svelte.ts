@@ -2,6 +2,7 @@ import type { ChatTurn } from "./chat.svelte";
 import { SvelteDate, SvelteMap } from "svelte/reactivity";
 import {
   conversationTitle,
+  toSummary,
   type CloudConsent,
   type ConversationMode,
   type ConversationRepository,
@@ -102,18 +103,18 @@ export class ConversationHistoryStore {
       await this.enqueue(conversation.id, () =>
         this.repository.create(conversation),
       );
-      this.upsertSummary(conversation);
+      this.upsertSummary(toSummary(conversation));
       return { conversation, persisted: true };
     } catch {
       return { conversation, persisted: false };
     }
   }
 
-  async saveMessages(id: string, messages: ChatTurn[]): Promise<boolean> {
+  async saveTurn(id: string, turn: ChatTurn): Promise<boolean> {
     try {
       await this.enqueue(id, async () => {
         const updated = await this.repository.update(id, {
-          messages,
+          turn,
           updatedAt: new SvelteDate().toISOString(),
         });
         this.upsertSummary(updated);
@@ -257,12 +258,11 @@ export class ConversationHistoryStore {
     this.storageError = null;
   }
 
-  private upsertSummary(conversation: StoredConversation): void {
-    const { messages, ...summary } = conversation;
+  private upsertSummary(conversation: ConversationSummary): void {
     const next = this.conversations.filter(
       (candidate) => candidate.id !== conversation.id,
     );
-    next.push({ ...summary, messageCount: messages.length });
+    next.push(conversation);
     this.conversations = sortConversations(next);
   }
 }

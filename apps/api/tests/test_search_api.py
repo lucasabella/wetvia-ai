@@ -124,3 +124,27 @@ def test_corpus_includes_metadata_without_available_text_and_requires_date() -> 
     assert response.json()[0]["fragmenten"] == 0
     assert _request(app, "GET", "/api/corpus").status_code == 422
     assert retriever.search_calls == []
+
+
+def test_lightweight_api_uses_only_keywords_and_no_model(monkeypatch) -> None:
+    import wetvia.bootstrap as bootstrap
+    from wetvia.config import Settings
+
+    retriever = FakeRetriever([ScoredChunk(source=_source(), score=0.001)])
+    monkeypatch.setattr(bootstrap, "PgHybridRetriever", lambda *_: retriever)
+    monkeypatch.setenv("WETVIA_LIGHTWEIGHT", "true")
+    app = bootstrap.build_app(Settings(_env_file=None, llm_api_key="test-key"))
+    assert not app.state.llm_providers
+    assert not app.state.catalogs
+    assert not app.state.research_pipelines
+    assert set(app.state.answer_pipelines) == {"local"}
+    path = "/api/search?q=synthetic&peildatum=2026-10-31"
+    assert _request(app, "GET", path).status_code == 200
+    assert _request(app, "GET", path + "&mode=fts").status_code == 200
+    for mode in ("hybrid", "vector"):
+        assert _request(app, "GET", path + "&mode=" + mode).status_code == 503
+    answer = asyncio.run(app.state.answer_pipelines["local"].answer("synthetic", _PEILDATUM))
+    assert answer.status == "onzeker"
+    assert "Lichte modus" in answer.samenvatting
+    assert not answer.verifier_notes
+    assert [call[-1] for call in retriever.search_calls] == ["fts"] * 3

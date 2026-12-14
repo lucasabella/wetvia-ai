@@ -35,7 +35,8 @@ class Settings(BaseSettings):
     service_archive: Path | None = None
     embedding_model: str = "intfloat/multilingual-e5-large-instruct"
     embedding_dimension: int = Field(default=1024, gt=0)
-    embedding_batch_size: int = Field(default=32, gt=0)
+    embedding_batch_size: int = Field(default=8, gt=0)
+    wetvia_lightweight: bool = False
     answer_abstention_tau: float = Field(default=0.01, ge=0, le=1)
 
     @model_validator(mode="before")

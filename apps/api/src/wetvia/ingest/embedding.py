@@ -10,7 +10,7 @@ from math import isfinite, sqrt
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import and_, func, select, text, update
+from sqlalchemy import and_, exists, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from wetvia.db.schema import ChunkRecord, EmbeddingConfigRecord
 from wetvia.embeddings import Embedder, format_document_input
 
-_DEFAULT_BATCH_SIZE = 32
+_DEFAULT_BATCH_SIZE = 8
 _DEFAULT_MAX_BATCHES = 100
 
 
@@ -136,10 +136,8 @@ class EmbeddingJob:
 
     async def _has_pending(self) -> bool:
         async with self._sessions() as session:
-            pending_count = await session.scalar(
-                select(func.count()).select_from(ChunkRecord).where(ChunkRecord.embedding.is_(None))
-            )
-        return bool(pending_count)
+            pending = exists().where(ChunkRecord.embedding.is_(None))
+            return bool(await session.scalar(select(pending)))
 
     async def _ensure_model_identity(self) -> None:
         async with self._sessions.begin() as session:
@@ -155,9 +153,7 @@ class EmbeddingJob:
             )
             if stored is None:
                 existing_vectors = await session.scalar(
-                    select(func.count())
-                    .select_from(ChunkRecord)
-                    .where(ChunkRecord.embedding.is_not(None))
+                    select(exists().where(ChunkRecord.embedding.is_not(None)))
                 )
                 if existing_vectors:
                     raise ValueError(
@@ -182,9 +178,7 @@ class EmbeddingJob:
 
             if stored.model_id != self._model_id or stored.dimension != self._embedder.dimension:
                 existing_vectors = await session.scalar(
-                    select(func.count())
-                    .select_from(ChunkRecord)
-                    .where(ChunkRecord.embedding.is_not(None))
+                    select(exists().where(ChunkRecord.embedding.is_not(None)))
                 )
                 if existing_vectors:
                     raise ValueError(

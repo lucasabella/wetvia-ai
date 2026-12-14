@@ -54,7 +54,9 @@ class RetrieverRuntime:
 class _LazyEmbedder:
     """Defer sentence-transformers and its model files until the first search."""
 
-    def __init__(self, model_id: str, dimension: int) -> None:
+    def __init__(self, model_id: str, dimension: int, *, reuse_query: bool = False) -> None:
+        self._reuse_query = reuse_query
+        self._last: tuple[str, list[float]] | None = None
         self.model_id = model_id
         self.dimension = dimension
         self._adapter: SentenceTransformersEmbedder | None = None
@@ -62,7 +64,15 @@ class _LazyEmbedder:
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         adapter = self._get_adapter()
-        return adapter.embed(texts)
+        if not self._reuse_query or len(texts) != 1:
+            return adapter.embed(texts)
+        # Evaluation runs vector and hybrid search consecutively for each question.
+        previous = self._last
+        if previous is not None and previous[0] == texts[0]:
+            return [previous[1].copy()]
+        vectors = adapter.embed(texts)
+        self._last = (texts[0], vectors[0].copy())
+        return vectors
 
     def _get_adapter(self) -> SentenceTransformersEmbedder:
         if self._adapter is None:
@@ -210,7 +220,7 @@ async def open_retriever(settings: Settings | None = None) -> AsyncIterator[Retr
         yield RetrieverRuntime(
             retriever=PgHybridRetriever(
                 sessions,
-                _LazyEmbedder(loaded.embedding_model, loaded.embedding_dimension),
+                _LazyEmbedder(loaded.embedding_model, loaded.embedding_dimension, reuse_query=True),
             ),
             model_id=loaded.embedding_model,
             dimension=loaded.embedding_dimension,
@@ -229,11 +239,12 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     async def shutdown() -> None:
         await engine.dispose()
 
-    providers = get_chat_providers(loaded)
+    lightweight = loaded.wetvia_lightweight
+    providers = {} if lightweight else get_chat_providers(loaded)
     context = HealthContext(
         version=package_version(),
         check_db=check_db,
-        local_configured="local" in providers,
+        local_configured=lightweight or "local" in providers,
         cloud_configured="cloud" in providers,
         cloud_processor=(
             processor[1]
@@ -257,6 +268,8 @@ def build_app(settings: Settings | None = None) -> FastAPI:
         )
         for mode, provider in providers.items()
     }
+    if lightweight:
+        answer_pipelines["local"] = AnswerPipeline(retriever, None)
     catalogs: dict[ChatMode, ModelCatalog] = {}
     if "local" in providers:
         catalogs["local"] = ModelCatalog(loaded.llm_base_url, loaded.llm_model)
@@ -267,6 +280,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
         )
     app = create_app(
         catalogs=catalogs,
+        keyword_only=lightweight,
         kamer=KamerClient() if loaded.kamer_online else None,
         local_archive=LocalArchive(loaded.apv_archive) if loaded.apv_archive else None,
         service_archive=ServiceArchive(loaded.service_archive) if loaded.service_archive else None,
@@ -293,7 +307,7 @@ def run_cli(settings: Settings | None = None) -> None:
             session_factory = create_session_factory(engine)
 
             def create_embedding_job() -> EmbeddingJob:
-                embedder = SentenceTransformersEmbedder(
+                embedder = _LazyEmbedder(
                     loaded.embedding_model,
                     dimension=loaded.embedding_dimension,
                 )

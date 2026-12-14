@@ -30,7 +30,7 @@ export type ConversationListResult = {
 
 export type ConversationPatch =
   | Pick<StoredConversation, "title" | "updatedAt">
-  | Pick<StoredConversation, "messages" | "updatedAt">
+  | { turn: ChatTurn; updatedAt: string }
   | Pick<StoredConversation, "mode" | "updatedAt">
   | Pick<
       StoredConversation,
@@ -44,11 +44,18 @@ export interface ConversationRepository {
   /** Insert a new conversation without replacing an existing ID. */
   create(conversation: StoredConversation): Promise<void>;
   /** Apply a field patch to a valid existing conversation atomically. */
-  update(id: string, patch: ConversationPatch): Promise<StoredConversation>;
+  update(id: string, patch: ConversationPatch): Promise<ConversationSummary>;
   delete(id: string): Promise<void>;
   clear(): Promise<void>;
 }
 
 export function conversationTitle(firstQuestion: string): string {
   return Array.from(firstQuestion.trim()).slice(0, 60).join("");
+}
+
+export function toSummary({
+  messages,
+  ...summary
+}: StoredConversation): ConversationSummary {
+  return { ...summary, messageCount: messages.length };
 }

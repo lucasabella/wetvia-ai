@@ -5,6 +5,7 @@ const isCI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: true,
+  workers: isCI ? undefined : 2,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: "list",

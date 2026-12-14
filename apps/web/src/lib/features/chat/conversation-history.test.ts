@@ -10,6 +10,7 @@ import {
   groupConversations,
 } from "./conversation-history.svelte";
 import { DexieConversationRepository } from "./dexie-conversation-repository";
+import { toSummary } from "./conversation-repository";
 import type {
   ConversationListResult,
   ConversationPatch,
@@ -17,6 +18,15 @@ import type {
   ConversationSummary,
   StoredConversation,
 } from "./conversation-repository";
+
+const pendingTurn = {
+  id: "turn-test",
+  question: "Test",
+  status: "pending" as const,
+  sources: [],
+  answer: null,
+  errorMessage: null,
+};
 
 describe("ConversationHistoryStore", () => {
   const databaseNames: string[] = [];
@@ -64,6 +74,40 @@ describe("ConversationHistoryStore", () => {
       cloudConsentAt: null,
       messages: [],
     });
+  });
+
+  it("stores only the changed turn and removes associated rows on delete and clear", async () => {
+    const name = databaseName(databaseNames);
+    const repository = createRepository(name, repositories);
+    const history = new ConversationHistoryStore(repository);
+    const { conversation } = await history.create("Test", "local", [
+      pendingTurn,
+    ]);
+    const second = { ...pendingTurn, id: "second" };
+    const finished = {
+      ...second,
+      status: "error" as const,
+      errorMessage: "Interrupted",
+    };
+    await history.saveTurn(conversation.id, second);
+    await history.saveTurn(conversation.id, finished);
+    expect((await repository.get(conversation.id))?.messages).toEqual([
+      pendingTurn,
+      finished,
+    ]);
+    expect((await repository.list()).conversations[0]?.messageCount).toBe(2);
+    const raw = new Dexie(name);
+    rawDatabases.push(raw);
+    await raw.open();
+    expect(
+      (await raw.table("conversations").get(conversation.id)).messages,
+    ).toEqual([]);
+    expect(await raw.table("turns").count()).toBe(2);
+    await repository.delete(conversation.id);
+    expect(await raw.table("turns").count()).toBe(0);
+    await history.create("Test", "local", [pendingTurn]);
+    await repository.clear();
+    expect(await raw.table("turns").count()).toBe(0);
   });
 
   it("migrates legacy modes and preserves cloud records without fresh consent", async () => {
@@ -137,9 +181,18 @@ describe("ConversationHistoryStore", () => {
       });
     }
 
+    await repository.update("legacy-local", {
+      turn: pendingTurn,
+      updatedAt: createdAt,
+    });
+    expect((await repository.get("legacy-local"))?.messages).toEqual([
+      savedTurn,
+      pendingTurn,
+    ]);
     const rawDatabase = new Dexie(name);
     rawDatabases.push(rawDatabase);
-    rawDatabase.version(2).stores({
+    rawDatabase.version(3).stores({
+      turns: "[conversationId+position], conversationId",
       conversations: "id, mode, createdAt, updatedAt",
     });
     await rawDatabase.open();
@@ -204,7 +257,8 @@ describe("ConversationHistoryStore", () => {
 
     const corruptWriter = new Dexie(name);
     rawDatabases.push(corruptWriter);
-    corruptWriter.version(2).stores({
+    corruptWriter.version(3).stores({
+      turns: "[conversationId+position], conversationId",
       conversations: "id, mode, createdAt, updatedAt",
     });
     await corruptWriter.open();
@@ -260,7 +314,8 @@ describe("ConversationHistoryStore", () => {
 
       const rawDatabase = new Dexie(name);
       rawDatabases.push(rawDatabase);
-      rawDatabase.version(2).stores({
+      rawDatabase.version(3).stores({
+        turns: "[conversationId+position], conversationId",
         conversations: "id, mode, createdAt, updatedAt",
       });
       await rawDatabase.open();
@@ -289,7 +344,7 @@ describe("ConversationHistoryStore", () => {
       expect(
         await chat.renameConversation(id, "Synthetic attempted rename"),
       ).toBe(false);
-      expect(await history.saveMessages(id, [])).toBe(false);
+      expect(await history.saveTurn(id, pendingTurn)).toBe(false);
       await expect(
         repository.update(id, {
           title: "Synthetic attempted overwrite",
@@ -306,7 +361,9 @@ describe("ConversationHistoryStore", () => {
     const history = new ConversationHistoryStore(new FailingRepository());
     await history.hydrate();
 
-    expect(await history.saveMessages("missing-conversation", [])).toBe(false);
+    expect(await history.saveTurn("missing-conversation", pendingTurn)).toBe(
+      false,
+    );
     expect(history.storageError).toBe(
       "De lokale gespreksopslag kon niet worden bijgewerkt.",
     );
@@ -337,7 +394,9 @@ describe("ConversationHistoryStore", () => {
         "Synthetic rename after external delete",
       ),
     ).toBe(false);
-    expect(await history.saveMessages(first.conversation.id, [])).toBe(false);
+    expect(await history.saveTurn(first.conversation.id, pendingTurn)).toBe(
+      false,
+    );
     expect(await repository.get(first.conversation.id)).toBeUndefined();
 
     const second = await history.create("Synthetic cross-tab update race");
@@ -353,7 +412,7 @@ describe("ConversationHistoryStore", () => {
     };
     await Promise.allSettled([
       history.rename(second.conversation.id, "Synthetic concurrent rename"),
-      otherHistory.saveMessages(second.conversation.id, [updatedTurn]),
+      otherHistory.saveTurn(second.conversation.id, updatedTurn),
     ]);
     const merged = await repository.get(second.conversation.id);
     expect(merged?.title).toBe("Synthetic concurrent rename");
@@ -539,7 +598,7 @@ class FailingRepository implements ConversationRepository {
     throw new Error("Synthetic storage failure");
   }
 
-  async update(): Promise<StoredConversation> {
+  async update(): Promise<ConversationSummary> {
     throw new Error("Synthetic storage failure");
   }
 
@@ -626,14 +685,14 @@ class DelayedSaveRepository implements ConversationRepository {
   async update(
     id: string,
     patch: ConversationPatch,
-  ): Promise<StoredConversation> {
+  ): Promise<ConversationSummary> {
     const current = this.rows.get(id);
     if (!current) {
       throw new Error("Conversation no longer exists.");
     }
     const updated = { ...current, ...patch };
     this.rows.set(id, structuredClone(updated));
-    return updated;
+    return toSummary(updated);
   }
 
   async delete(id: string): Promise<void> {

@@ -47,6 +47,7 @@ router = APIRouter(prefix="/api", tags=["search"])
 
 @router.get("/search", response_model=SearchResponse)
 async def search_chunks(
+    request: Request,
     q: Annotated[str, Query(min_length=1, max_length=2000)],
     peildatum: date,
     retriever: Annotated[Retriever, Depends(get_retriever)],
@@ -56,6 +57,10 @@ async def search_chunks(
 ) -> SearchResponse:
     if not q.strip():
         raise HTTPException(status_code=422, detail="q must not be blank")
+    if request.app.state.keyword_only:
+        if "mode" in request.query_params and mode != "fts":
+            raise HTTPException(503, "Only keyword search is enabled in lightweight mode.")
+        mode = "fts"
     try:
         results = await retriever.search(
             lexical_query(q) if mode == "fts" else q,

@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { ChatEvent, ChatRequest, components } from "@wetvia/api-client";
 import { SourcesStore, type ChatSourceCard } from "../sources/sources.svelte";
 import { ConversationHistoryStore } from "./conversation-history.svelte";
+import { toSummary } from "./conversation-repository";
 import type {
   ConversationListResult,
   ConversationPatch,
   ConversationRepository,
+  ConversationSummary,
   StoredConversation,
 } from "./conversation-repository";
 import {
@@ -373,6 +375,7 @@ describe("ChatStore", () => {
     await chat.hydrate();
     await chat.submit("Synthetic first question is not lost?");
 
+    expect(repository.saves).toHaveLength(2);
     expect(repository.saves[0]?.messages[0]).toMatchObject({
       question: "Synthetic first question is not lost?",
       status: "pending",
@@ -660,15 +663,23 @@ class MemoryConversationRepository implements ConversationRepository {
   async update(
     id: string,
     patch: ConversationPatch,
-  ): Promise<StoredConversation> {
+  ): Promise<ConversationSummary> {
     const current = this.rows.get(id);
     if (!current) {
       throw new Error("Conversation no longer exists.");
     }
-    const snapshot = structuredClone({ ...current, ...patch });
+    const snapshot = structuredClone(current);
+    if ("turn" in patch) {
+      const index = snapshot.messages.findIndex(
+        (turn) => turn.id === patch.turn.id,
+      );
+      if (index < 0) snapshot.messages.push(patch.turn);
+      else snapshot.messages[index] = patch.turn;
+      snapshot.updatedAt = patch.updatedAt;
+    } else Object.assign(snapshot, patch);
     this.saves.push(snapshot);
     this.rows.set(id, snapshot);
-    return snapshot;
+    return toSummary(snapshot);
   }
 
   async delete(id: string): Promise<void> {
@@ -731,7 +742,7 @@ class DelayedUpdateConversationRepository extends MemoryConversationRepository {
   override async update(
     id: string,
     patch: ConversationPatch,
-  ): Promise<StoredConversation> {
+  ): Promise<ConversationSummary> {
     if (id === this.delayedId) {
       this.delayedId = null;
       this.startedResolve();

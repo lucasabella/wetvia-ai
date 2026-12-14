@@ -6,6 +6,21 @@ FastAPI-backend van Wetvia (AGPL-3.0-only), één pakket `wetvia`. Modulaire mon
 
 Zie [vergunningen, initiatiefwetsvoorstellen en broncontrole](../../docs/08-vergunningen-en-kamer.md) voor de nieuwe API-opties, data-import en controles.
 
+## Ontwikkelen zonder modellen
+
+Start vanuit `apps/api` met een gevulde PostgreSQL-database.
+
+```bash
+WETVIA_LIGHTWEIGHT=true uv run uvicorn wetvia.bootstrap:app
+```
+
+De lokale chat geeft bronnen op basis van trefwoorden. De vaste stappenplannen
+blijven werken. Tijdens deze sessie zijn de taalmodellen, cloudchat en AI-analyse
+van Kamerstukken uitgeschakeld. Bij `/api/search` kun je de modus weglaten of
+`mode=fts` kiezen. Expliciete vector- en hybride zoekopdrachten geven HTTP 503.
+De instelling geldt alleen voor de API. Evaluaties en de opdracht `wetvia embed`
+kunnen wel een model laden.
+
 ## BWB-ingest
 
 ```bash
@@ -26,7 +41,10 @@ sync recalculates stored chunk statuses for the current date, even when SRU
 reports no changes. XML downloads remain in `nl-wetten-ingest`; SQL upserts run
 in transactions. `wetvia embed` fills only `NULL` vectors in bounded batches;
 rerun it to resume after the configured batch limit or an interruption. The
-model is loaded only when `embed` is invoked. Install the optional local
+model loads only once a batch has pending chunks. The default batch size is
+8 chunks. An existing `EMBEDDING_BATCH_SIZE` or `--batch-size` overrides that
+default. Model inference processes at most 8 text windows at once, including
+when long chunks split into multiple windows. Install the optional local
 inference dependency with `uv sync --all-packages --all-groups --extra embeddings`
 before running it.
 

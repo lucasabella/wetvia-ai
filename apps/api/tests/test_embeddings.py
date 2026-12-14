@@ -177,12 +177,22 @@ def test_adapter_selects_device_and_dtype_and_normalizes(
         (
             ["legal passage"],
             {
+                "batch_size": 1,
                 "convert_to_numpy": True,
                 "normalize_embeddings": False,
                 "show_progress_bar": False,
             },
         )
     ]
+
+
+def test_adapter_limits_inference_even_with_large_input_batches() -> None:
+    model = _ModelStub([[1.0, 0.0]] * 16)
+    embedder = SentenceTransformersEmbedder(
+        "stub-model", dimension=2, model=model, torch_module=_torch_stub(cuda=False, mps=True)
+    )
+    assert len(embedder.embed(["synthetic"] * 16)) == 16
+    assert model.encode_calls[0][1]["batch_size"] == 8
 
 
 def test_adapter_validates_configured_dimension() -> None:

@@ -386,7 +386,7 @@ export class ChatStore {
     this.sending = true;
     this.notice = null;
     const requestId = ++this.requestId;
-    const priorTurns = [...this.turns];
+    const priorTurns = this.turns.slice(-MAX_HISTORY_TURNS);
     const turn: ChatTurn = {
       id: `turn-${crypto.randomUUID()}`,
       question,
@@ -442,13 +442,13 @@ export class ChatStore {
       tool,
     );
     this.sources.showTurn(turn.id, []);
+    const currentTurn = this.turns[this.turns.length - 1];
     if (!createdConversation) {
-      await this.persistConversation(conversationId);
+      await this.persistTurn(conversationId, currentTurn);
     }
     if (requestId !== this.requestId) {
       return;
     }
-    const activeTurn = () => this.turns.find((item) => item.id === turn.id);
     const controller = new AbortController();
     this.controller = controller;
 
@@ -460,59 +460,45 @@ export class ChatStore {
           return;
         }
         if (event.type === "sources") {
-          const currentTurn = activeTurn();
-          if (currentTurn) {
-            currentTurn.sources = event.sources;
-          }
+          currentTurn.sources = event.sources;
           if (this.sources.activeTurnId === turn.id) {
             this.sources.showTurn(turn.id, event.sources);
           }
-          await this.persistConversation(conversationId);
+          if (event.sources.length)
+            await this.persistTurn(conversationId, currentTurn);
         } else if (event.type === "answer") {
-          const currentTurn = activeTurn();
-          if (currentTurn) {
-            currentTurn.answer = event.answer;
-            currentTurn.status = "answered";
-            const result = toolResult(event);
-            if (result) {
-              currentTurn.result = result;
-            }
-          }
+          currentTurn.answer = event.answer;
+          currentTurn.status = "answered";
+          const result = toolResult(event);
+          if (result) currentTurn.result = result;
           if (
             event.answer.status === "buiten_scope" &&
             this.sources.activeTurnId === turn.id
           ) {
             this.sources.showTurn(turn.id, []);
           }
-          await this.persistConversation(conversationId);
+          await this.persistTurn(conversationId, currentTurn);
         } else if (event.type === "error") {
-          const currentTurn = activeTurn();
-          if (currentTurn) {
-            currentTurn.errorMessage = event.message;
-            currentTurn.status = "error";
-          }
-          await this.persistConversation(conversationId);
+          currentTurn.errorMessage = event.message;
+          currentTurn.status = "error";
+          await this.persistTurn(conversationId, currentTurn);
         }
       }
       if (requestId !== this.requestId) {
         return;
       }
-      const currentTurn = activeTurn();
-      if (currentTurn?.status === "pending") {
+      if (currentTurn.status === "pending") {
         currentTurn.status = "error";
         currentTurn.errorMessage = GENERIC_ERROR;
-        await this.persistConversation(conversationId);
+        await this.persistTurn(conversationId, currentTurn);
       }
     } catch {
       if (requestId !== this.requestId) {
         return;
       }
-      const currentTurn = activeTurn();
-      if (currentTurn) {
-        currentTurn.status = "error";
-        currentTurn.errorMessage = GENERIC_ERROR;
-        await this.persistConversation(conversationId);
-      }
+      currentTurn.status = "error";
+      currentTurn.errorMessage = GENERIC_ERROR;
+      await this.persistTurn(conversationId, currentTurn);
     } finally {
       if (requestId === this.requestId) {
         this.controller = null;
@@ -607,13 +593,10 @@ export class ChatStore {
     this.pendingCloudConsent = null;
   }
 
-  private async persistConversation(id: string): Promise<void> {
-    const snapshot = $state.snapshot(this.turns) as ChatTurn[];
-    const messages = snapshot.map((turn) => ({
-      ...turn,
-      answer: turn.answer ? { ...turn.answer, verifier_notes: [] } : null,
-    }));
-    const persisted = await this.history.saveMessages(id, messages);
+  private async persistTurn(id: string, turn: ChatTurn): Promise<void> {
+    const snapshot = $state.snapshot(turn) as ChatTurn;
+    if (snapshot.answer) snapshot.answer.verifier_notes = [];
+    const persisted = await this.history.saveTurn(id, snapshot);
     if (!persisted) {
       this.notice = this.history.storageError;
     }

@@ -204,6 +204,7 @@ def test_sync_uses_yesterday_then_reloads_complete_official_history() -> None:
         )
     )
     state_insert_sql = state_insert.compile(dialect=dialect())  # type: ignore[attr-defined]
+    assert "WHERE toestand.bwb_id IS DISTINCT FROM" in str(state_insert_sql)
     stored_urls = [
         value
         for key, value in state_insert_sql.params.items()
@@ -335,6 +336,8 @@ def test_chunk_upsert_uses_stable_ids_and_invalidates_embedding_on_content_chang
     assert "ON CONFLICT (toestand_url, chunk_index) DO UPDATE" in sql
     assert "IS DISTINCT FROM" in sql
     assert "embedding = CASE" in sql
+    assert "WHERE chunk.bwb_id IS DISTINCT FROM" in sql
+    assert "chunk.status IS DISTINCT FROM excluded.status" in sql
     update_clause = sql.split("DO UPDATE SET", maxsplit=1)[1]
     assert re.search(r"(?:^|,)\s*id\s*=", update_clause) is None
 

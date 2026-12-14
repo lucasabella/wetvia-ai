@@ -352,6 +352,7 @@ async def _upsert_regeling(session: AsyncSession, bwb_id: str, titel: str) -> No
         statement.on_conflict_do_update(
             index_elements=[RegelingRecord.bwb_id],
             set_={"titel": statement.excluded.titel},
+            where=RegelingRecord.titel.is_distinct_from(statement.excluded.titel),
         )
     )
 
@@ -381,6 +382,12 @@ async def _upsert_history_metadata(
                 "geldig_tot": statement.excluded.geldig_tot,
                 "modified": statement.excluded.modified,
             },
+            where=or_(
+                ToestandRecord.bwb_id.is_distinct_from(statement.excluded.bwb_id),
+                ToestandRecord.geldig_vanaf.is_distinct_from(statement.excluded.geldig_vanaf),
+                ToestandRecord.geldig_tot.is_distinct_from(statement.excluded.geldig_tot),
+                ToestandRecord.modified.is_distinct_from(statement.excluded.modified),
+            ),
         )
     )
 
@@ -398,7 +405,14 @@ async def _upsert_history_metadata(
             )
         await session.execute(
             update(ChunkRecord)
-            .where(ChunkRecord.toestand_url == state.toestand_url)
+            .where(
+                ChunkRecord.toestand_url == state.toestand_url,
+                or_(
+                    ChunkRecord.geldig_vanaf.is_distinct_from(state.geldig_vanaf),
+                    ChunkRecord.geldig_tot.is_distinct_from(state.geldig_tot),
+                    ChunkRecord.status.is_distinct_from(status_expression),
+                ),
+            )
             .values(
                 geldig_vanaf=state.geldig_vanaf,
                 geldig_tot=state.geldig_tot,
@@ -479,6 +493,12 @@ async def _upsert_chunks(
             statement.on_conflict_do_update(
                 index_elements=[ChunkRecord.toestand_url, ChunkRecord.chunk_index],
                 set_=update_values,
+                where=or_(
+                    changed,
+                    ChunkRecord.geldig_vanaf.is_distinct_from(excluded.geldig_vanaf),
+                    ChunkRecord.geldig_tot.is_distinct_from(excluded.geldig_tot),
+                    ChunkRecord.status.is_distinct_from(excluded.status),
+                ),
             )
         )
 

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
 
 import wetvia.bootstrap as bootstrap
@@ -84,9 +87,11 @@ def test_run_cli_composes_ingest_dependencies_without_constructing_llm(
         "dispose",
     ]
     assert len(embedding_job_factories) == 1
+    job = embedding_job_factories[0]()
+    monkeypatch.setattr(job, "_ensure_model_identity", AsyncMock())
+    monkeypatch.setattr(job, "_load_pending", AsyncMock(return_value=[]))
+    assert asyncio.run(job.run()).embedded == 0
     assert "model-load" not in events
-    embedding_job_factories[0]()
-    assert events[-1] == "model-load"
 
 
 @pytest.mark.parametrize(
@@ -122,6 +127,7 @@ def test_build_app_injects_configured_provider_pipelines_without_loading_embeddi
     monkeypatch.setattr(bootstrap, "SentenceTransformersEmbedder", fail_if_model_loads)
     app = bootstrap.build_app(
         Settings(
+            _env_file=None,
             database_url="postgresql+psycopg://test@localhost/wetvia_test",
             llm_api_key=api_key,
         )
@@ -132,3 +138,23 @@ def test_build_app_injects_configured_provider_pipelines_without_loading_embeddi
     assert app.state.retriever is not None
     with pytest.raises(TypeError):
         app.state.answer_pipelines["cloud"] = app.state.answer_pipelines["local"]
+
+
+def test_eval_reuses_only_the_last_single_query(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    class Adapter:
+        def embed(self, texts):
+            calls.append(texts)
+            return [[1.0] for _ in texts]
+
+    monkeypatch.setattr(bootstrap, "SentenceTransformersEmbedder", lambda *a, **kw: Adapter())
+    embedder = bootstrap._LazyEmbedder("test", 1, reuse_query=True)
+    embedder.embed(["a"])[0][0] = 0
+    assert embedder.embed(["a"]) == [[1.0]]
+    embedder.embed(["b"])
+    embedder.embed(["a"])
+    normal = bootstrap._LazyEmbedder("test", 1)
+    normal.embed(["a"])
+    normal.embed(["a"])
+    assert calls == [["a"], ["b"], ["a"], ["a"], ["a"]]
