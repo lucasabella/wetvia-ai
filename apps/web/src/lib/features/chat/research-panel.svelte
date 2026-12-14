@@ -38,7 +38,9 @@
   let showModels = $state(false);
   let pending: AbortController | null = null;
   const last = $derived(chat.turns.at(-1));
-  const uncertain = $derived(last?.answer?.status === "onzeker");
+  const uncertain = $derived(
+    last?.answer?.status === "onzeker" && last.result === undefined,
+  );
   const field =
     "mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-base";
   const primary =
