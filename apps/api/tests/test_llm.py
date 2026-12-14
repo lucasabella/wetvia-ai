@@ -5,7 +5,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import httpx2
@@ -674,3 +674,71 @@ def test_fake_schema_stream_returns_raw_chunks_without_validating() -> None:
         return [chunk async for chunk in stream]
 
     assert asyncio.run(run()) == ['{"value":"ok"}']
+
+
+class CitedPoint(BaseModel):
+    tekst: str
+    bron_ids: list[Literal["[1]", "[2]"]]
+
+
+class CitedDraft(BaseModel):
+    punten: list[CitedPoint]
+
+
+def test_openai_restores_citation_labels_without_brackets() -> None:
+    async def run() -> CitedDraft:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(
+                    200,
+                    json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["1","[2]"]}]}'),
+                )
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            result = await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert isinstance(result, CitedDraft)
+        return result
+
+    draft = asyncio.run(run())
+    assert draft.punten[0].bron_ids == ["[1]", "[2]"]
+
+
+def test_openai_keeps_unknown_citation_labels_invalid() -> None:
+    async def run() -> None:
+        with respx.mock:
+            route = respx.post("http://llm.test/v1/chat/completions").mock(
+                return_value=httpx.Response(
+                    200,
+                    json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["9"]}]}'),
+                )
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            with pytest.raises(ValidationError):
+                await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert route.call_count == 2
+
+    asyncio.run(run())
+
+
+def test_openai_json_object_fallback_also_restores_citation_labels() -> None:
+    async def run() -> CitedDraft:
+        with respx.mock:
+            respx.post("http://llm.test/v1/chat/completions").mock(
+                side_effect=[
+                    httpx.Response(
+                        400,
+                        json={"error": {"message": "unsupported", "type": "invalid_request"}},
+                    ),
+                    httpx.Response(
+                        200,
+                        json=_openai_body('{"punten":[{"tekst":"citaat","bron_ids":["2"]}]}'),
+                    ),
+                ]
+            )
+            provider = OpenAICompatProvider("http://llm.test/v1", "dummy-model", "test-key")
+            result = await provider.chat(_messages(), CitedDraft, False, 0.0)
+        assert isinstance(result, CitedDraft)
+        return result
+
+    draft = asyncio.run(run())
+    assert draft.punten[0].bron_ids == ["[2]"]
