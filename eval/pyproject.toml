@@ -16,6 +16,8 @@ dependencies = [
 wetvia-bench = "wetvia_eval.bench:main"
 wetvia-eval = "wetvia_eval.retrieval_eval:main"
 wetvia-calibrate-tau = "wetvia_eval.tau_calibration:main"
+wetvia-answer-stress = "wetvia_eval.answer_stress:main"
+wetvia-compare-models = "wetvia_eval.model_compare:main"
 
 [dependency-groups]
 dev = [

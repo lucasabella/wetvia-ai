@@ -166,13 +166,63 @@ def _drop_nested_defaulted_nulls(value: object, annotation: object) -> object:
     return value
 
 
-def _parse_openai_json(schema: type[ModelT], raw: str) -> ModelT:
+def _citation_label_enum(schema: type[BaseModel]) -> set[str]:
+    """Collect the literal citation labels (``[1]``, ``[2]``) from the schema."""
+    labels: set[str] = set()
+
+    def walk(node: object, name: str | None) -> None:
+        if isinstance(node, dict):
+            if name == "bron_ids":
+                items = node.get("items")
+                if isinstance(items, dict) and isinstance(items.get("enum"), list):
+                    labels.update(entry for entry in items["enum"] if isinstance(entry, str))
+            for key, value in node.items():
+                walk(value, key)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item, name)
+
+    walk(schema.model_json_schema(), None)
+    return {label for label in labels if label.startswith("[")}
+
+
+def _restore_citation_labels(parsed: object, schema: type[BaseModel]) -> object:
+    """Repair a label written as ``"3"`` when the schema only allows ``"[3]"``.
+
+    Some OpenAI-compatible models copy the number but drop the brackets. The
+    repair only accepts labels that already exist in the schema, so an invented
+    or unknown label still fails validation.
+    """
+    labels = _citation_label_enum(schema)
+    if not labels or not isinstance(parsed, dict):
+        return parsed
+    points = parsed.get("punten")
+    if not isinstance(points, list):
+        return parsed
+    for point in points:
+        if not isinstance(point, dict):
+            continue
+        bron_ids = point.get("bron_ids")
+        if not isinstance(bron_ids, list):
+            continue
+        point["bron_ids"] = [_known_label(value, labels) for value in bron_ids]
+    return parsed
+
+
+def _known_label(value: object, labels: set[str]) -> object:
+    text = str(value).strip()
+    candidate = text if text.startswith("[") else f"[{text}]"
+    return candidate if candidate in labels else value
+
+
+def _parse_structured(schema: type[ModelT], raw: str, *, normalize_nulls: bool) -> ModelT:
+    """Validate model JSON after the documented repairs, then hand it to Pydantic."""
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError:
         return schema.model_validate_json(raw)
-    normalized = _drop_defaulted_nulls(parsed, schema)
-    return schema.model_validate_json(json.dumps(normalized))
+    normalized = _drop_defaulted_nulls(parsed, schema) if normalize_nulls else parsed
+    return schema.model_validate_json(json.dumps(_restore_citation_labels(normalized, schema)))
 
 
 class OpenAICompatProvider:
@@ -222,10 +272,8 @@ class OpenAICompatProvider:
                 schema,
                 messages,
                 complete,
-                parse_json=lambda raw: (
-                    schema.model_validate_json(raw)
-                    if json_object_only
-                    else _parse_openai_json(schema, raw)
+                parse_json=lambda raw: _parse_structured(
+                    schema, raw, normalize_nulls=not json_object_only
                 ),
             )
         if stream:
