@@ -2,7 +2,7 @@
 
 ## Ontwerpprincipes
 
-1. **Vertrouwen boven wow.** Het moet aanvoelen als een rustige, betrouwbare overheidsdienst, niet als een glimmende AI-demo. Bronnen staan altijd in beeld.
+1. **Vertrouwen boven wow.** Het moet aanvoelen als een rustige, betrouwbare overheidsdienst, niet als een glimmende AI-demo. Bij elk antwoord is elke bron met één klik te openen.
 2. **Bron eerst.** Elk inhoudelijk punt heeft een klikbaar bronkaartje. Een antwoord zonder bron ziet er visueel anders uit (gestippelde rand + "onzeker").
 3. **Tijd zichtbaar.** Elke bron draagt een statusbadge: **Geldend** (groen), **Toekomstig** (blauw, met datum), **Vervallen** (grijs, doorgestreept) of **Wetsvoorstel** (paars). Bovenaan elk antwoord staat "Peildatum: 30-10-2026".
 4. **Concept = concept.** Gegenereerde documenten hebben een diagonaal watermerk *CONCEPT* en een gele balk: "Dit is een concept, gemaakt met AI. Laat het controleren voordat u het indient."
@@ -34,7 +34,7 @@
 
 - **Links:** gespreksgeschiedenis, standaard opgeslagen in IndexedDB in de browser (niets op de server) en dossiers.
 - **Midden:** het chatgesprek. Citatienummers `[1]` zijn knoppen die de bijbehorende bron in het rechterpaneel markeren en scrollen.
-- **Rechts:** het **bronnenpaneel**. Per bron: regeling, artikel/onderdeel, statusbadge, het geciteerde fragment (gemarkeerd), "Bekijk op wetten.overheid.nl ↗" (JCI-deeplink) en "Geldig van … t/m …".
+- **Rechts:** het **bronnenpaneel**. Het is dicht tot de lezer op een artikelverwijzing of een bekeken bron klikt, en heeft een sluitknop. Bij een nieuw gesprek gaat het weer dicht. Een onzeker antwoord zonder verwijzingen toont de bekeken bronnen als chips. Per bron: regeling, artikel/onderdeel, statusbadge, het geciteerde fragment (gemarkeerd), "Bekijk op wetten.overheid.nl ↗" (JCI-deeplink) en "Geldig van … t/m …".
 - **Mobiel (< 768 px):** de bronnen worden een bottom sheet die omhoog schuift bij een tik op `[1]`; de geschiedenis wordt een drawer.
 
 ## Belangrijke schermen en flows

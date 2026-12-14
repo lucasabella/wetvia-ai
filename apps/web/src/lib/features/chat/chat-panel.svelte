@@ -1,7 +1,6 @@
 <script lang="ts">
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CloudIcon from "@lucide/svelte/icons/cloud";
-  import LibraryIcon from "@lucide/svelte/icons/library";
   import LockIcon from "@lucide/svelte/icons/lock";
   import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
   import ScaleIcon from "@lucide/svelte/icons/scale";
@@ -19,20 +18,16 @@
     title = "Nieuw gesprek",
     onSourceSelect,
     historyOpen = false,
-    sourcesOpen = false,
     sidebarOpen = true,
     onOpenHistory,
-    onOpenSources,
     onToggleSidebar,
   }: {
     chat: ChatStore;
     title?: string;
     onSourceSelect: (turnId: string, chunkId: string) => void;
     historyOpen?: boolean;
-    sourcesOpen?: boolean;
     sidebarOpen?: boolean;
     onOpenHistory?: () => void;
-    onOpenSources?: () => void;
     onToggleSidebar?: () => void;
   } = $props();
 
@@ -245,18 +240,6 @@
         >{formatLongDate(chat.peildatum)}</span
       >
     </p>
-    {#if onOpenSources}
-      <button
-        type="button"
-        class={`${headerButton} md:hidden`}
-        aria-expanded={sourcesOpen}
-        aria-controls="bronnen-sheet"
-        onclick={onOpenSources}
-      >
-        <LibraryIcon class="size-[18px]" aria-hidden="true" />
-        <span class="sr-only">Bronnen</span>
-      </button>
-    {/if}
   </header>
 
   <dialog
