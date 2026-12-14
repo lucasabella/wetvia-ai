@@ -2,7 +2,7 @@
   import { env } from "$env/dynamic/public";
   import { createWetviaClient, type components } from "@wetvia/api-client";
   import Landmark from "@lucide/svelte/icons/landmark";
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, type Snippet } from "svelte";
   import { formatAnswerDate, type ChatStore } from "./chat.svelte";
 
   import DossierPanel from "./dossier-panel.svelte";
@@ -17,7 +17,7 @@
   let graph = $state<Graph | null>(null);
   let initial = $state("");
   let watches = $state<Watch[]>([]);
-  let { chat }: { chat: ChatStore } = $props();
+  let { chat, children }: { chat: ChatStore; children?: Snippet } = $props();
   const api = createWetviaClient({
     baseUrl: env.PUBLIC_API_BASE_URL?.trim() || "",
   });
@@ -266,6 +266,7 @@
 <div
   class="mx-auto flex w-full max-w-[774px] flex-wrap items-center gap-1 px-1.5 pt-2.5 md:px-2.5"
 >
+  {@render children?.()}
   <button
     type="button"
     class="inline-flex min-h-[29px] items-center gap-[7px] rounded-full px-3 text-[13px] font-[650] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"

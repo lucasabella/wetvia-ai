@@ -1,6 +1,5 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import FileSearchIcon from "@lucide/svelte/icons/file-search";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import type { ChatStore } from "$lib/features/chat/chat.svelte";
@@ -36,13 +35,6 @@
     >
       <MessageSquareIcon class="size-4" aria-hidden="true" />
       Chat
-    </a>
-    <a
-      href={resolve("/onderzoek")}
-      class="mt-0.5 flex min-h-[35px] items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-[650] transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-    >
-      <FileSearchIcon class="size-4" aria-hidden="true" />
-      Onderzoek
     </a>
   </nav>
 {/snippet}

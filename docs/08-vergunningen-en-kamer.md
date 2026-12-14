@@ -151,7 +151,7 @@ Bij 19 vragen met een expliciete verwijzing stond het verwachte geldende artikel
 
 ## Onderzoeksruimte en laptopeditie
 
-In de webapp opent de link onder de chatintro de pagina `/onderzoek`. Hier zijn de lokale regels, loketten, stappenplannen, documentencontrole en het Kamerregister apart toegankelijk. De chatclient verwerkt de aanvullende antwoordvelden en controleert of een citaat aan een bestaand antwoordpunt en bijbehorende bron is gekoppeld. De bronkaart toont de passage die het model heeft ontvangen.
+In de webapp staan **Stappenplan**, **Documentenlijst** en **Gemeente en loket** als knoppen boven het gesprek. Elke knop stuurt één expliciete actie mee naar `POST /api/chat`. Het resultaat verschijnt als beurt in het gesprek en wordt met de geschiedenis in de browser bewaard. Er komt geen taalmodel aan te pas, dus de keuze tussen Lokaal en Cloud (EU) en de cloudtoestemming spelen hier geen rol. Plaatselijke regels en loketpagina's gebruiken de peildatum van het geladen archief. Kamerstukken onderzoek je via de knop ernaast. De chatclient verwerkt de aanvullende antwoordvelden en controleert of een citaat aan een bestaand antwoordpunt en bijbehorende bron is gekoppeld. De bronkaart toont de passage die het model heeft ontvangen.
 
 Voor een vraag naar een maat in één volledige bron kan de antwoordpijplijn het taalmodel een letterlijke regel laten kiezen. De selectie is beperkt tot regels uit die tekst of de keuze om geen regel te geven. Een afwijkende maat, ontbrekend citaat of een niet-onderbouwde selectie levert geen bevestigd antwoord op. Controleer altijd de overige eisen en het toepassingsbereik. Voor volledige, niet-gestreamde lokale antwoorden is de maximale wachttijd per leesactie drie minuten.
 

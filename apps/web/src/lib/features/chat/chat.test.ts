@@ -498,6 +498,26 @@ describe("ChatStore", () => {
     expect(request.mode).toBe("local");
   });
 
+  it("sends a lookup with the date of its index", () => {
+    const request = buildChatRequest(
+      [],
+      "Plaatselijke regels in Utrecht over straatfeest",
+      "2026-12-14",
+      "cloud",
+      {
+        lokale_regels: {
+          gemeente: "Utrecht",
+          zoekterm: "straatfeest",
+          peildatum: "2026-12-13",
+          aantal: 6,
+        },
+      },
+    );
+    expect(request.peildatum).toBe("2026-12-13");
+    expect(request.lokale_regels?.gemeente).toBe("Utrecht");
+    expect(request.stappenplan).toBeUndefined();
+  });
+
   it("omits prior turns when a conversation is explicitly in cloud mode", () => {
     const request = buildChatRequest(
       [

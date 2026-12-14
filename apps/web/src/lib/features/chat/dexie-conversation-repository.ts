@@ -221,7 +221,27 @@ function isStoredTurn(value: unknown): boolean {
     Array.isArray(value.sources) &&
     value.sources.every(isSourceCard) &&
     (value.answer === null || isVerifiedAnswer(value.answer)) &&
-    (value.errorMessage === null || typeof value.errorMessage === "string")
+    (value.errorMessage === null || typeof value.errorMessage === "string") &&
+    (value.result === undefined || isToolResult(value.result))
+  );
+}
+
+const TOOL_LISTS: Record<string, string> = {
+  stappenplan: "stappen",
+  documenten: "punten",
+  lokale_regels: "treffers",
+  loketten: "loketten",
+};
+
+function isToolResult(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.entries(value).every(
+      ([key, item]) =>
+        key in TOOL_LISTS &&
+        isRecord(item) &&
+        Array.isArray(item[TOOL_LISTS[key]]),
+    )
   );
 }
 

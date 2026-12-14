@@ -20,7 +20,7 @@ De laptopeditie zoekt lokaal en combineert officiële passages, vooraf opgesteld
 
 ## Voor ontwikkelaars
 
-De route `/onderzoek` gebruikt de Wetvia-API. Gebruik de stappen in `docs/08-vergunningen-en-kamer.md` voor de API en databronnen. Voor de zelfstandige laptopeditie bouw je dezelfde interface met een aparte lokale gegevenslaag. Gebruik een nieuwe lege uitvoermap per export. Voer vanuit de repository met de geïnstalleerde projectafhankelijkheden, de gevulde database en de twee officiële archieven de volgende opdrachten uit. Vervang de paden en stem de peildatum af op de archieven.
+De webapp gebruikt de Wetvia-API en zet alle hulpmiddelen in de chat. Gebruik de stappen in `docs/08-vergunningen-en-kamer.md` voor de API en databronnen. De zelfstandige laptopeditie bouwt de interface uit `src/lib/features/desk` met een aparte lokale gegevenslaag. Gebruik een nieuwe lege uitvoermap per export. Voer vanuit de repository met de geïnstalleerde projectafhankelijkheden, de gevulde database en de twee officiële archieven de volgende opdrachten uit. Vervang de paden en stem de peildatum af op de archieven.
 
 ```bash
 export DATA="$(mktemp -d)"

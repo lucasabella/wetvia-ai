@@ -11,6 +11,7 @@
     type ChatStore,
   } from "./chat.svelte";
   import AnswerCard from "./answer-card.svelte";
+  import ChatTools from "./chat-tools.svelte";
   import ResearchPanel from "./research-panel.svelte";
 
   let {
@@ -285,7 +286,7 @@
   </dialog>
 
   {#key chat.conversationGeneration}
-    <ResearchPanel {chat} />
+    <ResearchPanel {chat}><ChatTools {chat} /></ResearchPanel>
   {/key}
 
   {#if chat.turns.length === 0}

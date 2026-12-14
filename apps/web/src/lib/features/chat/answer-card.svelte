@@ -3,6 +3,7 @@
   import CopyIcon from "@lucide/svelte/icons/copy";
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import { citedSources, formatAnswerDate, type ChatTurn } from "./chat.svelte";
+  import ToolResult from "./tool-result.svelte";
 
   let {
     turn,
@@ -24,7 +25,13 @@
       : [],
   );
 
+  // A lookup result is not a legal answer, so it is not framed as uncertain.
+  const lookup = $derived(turn.result !== undefined);
+
   const frame = $derived.by(() => {
+    if (lookup) {
+      return "";
+    }
     if (turn.answer?.status === "onzeker") {
       return "rounded-panel border border-dotted border-wetvia-warning/70 bg-wetvia-warning-bg px-4 py-3.5";
     }
@@ -85,13 +92,17 @@
 {#if turn.answer}
   <section
     class={`space-y-3 text-[15.5px] leading-[1.6] ${frame}`}
-    aria-label={turn.answer.status === "onzeker"
-      ? "Onzeker antwoord"
-      : turn.answer.status === "buiten_scope"
-        ? "Vraag buiten onderwerp"
-        : "Antwoord"}
+    aria-label={lookup
+      ? "Resultaat"
+      : turn.answer.status === "onzeker"
+        ? "Onzeker antwoord"
+        : turn.answer.status === "buiten_scope"
+          ? "Vraag buiten onderwerp"
+          : "Antwoord"}
   >
-    {#if turn.answer.status === "onzeker"}
+    {#if lookup}
+      <p class="font-extrabold">Opgezocht in officiële bronnen</p>
+    {:else if turn.answer.status === "onzeker"}
       <p class="font-extrabold">Dit weet ik niet zeker.</p>
     {:else if turn.answer.status === "buiten_scope"}
       <p class="font-extrabold">Buiten onderwerp</p>
@@ -141,6 +152,10 @@
       </ul>
     {/if}
 
+    {#if turn.result}
+      <ToolResult result={turn.result} turnId={turn.id} />
+    {/if}
+
     {#if consulted.length > 0}
       <section aria-labelledby={`bekeken-${turn.id}`}>
         <h3
@@ -185,7 +200,7 @@
       </section>
     {/if}
 
-    {#if turn.answer.vervolgstappen.length > 0}
+    {#if turn.answer.vervolgstappen.length > 0 && !lookup}
       <section aria-labelledby={`vervolgstappen-${turn.id}`}>
         <h3
           id={`vervolgstappen-${turn.id}`}

@@ -7,9 +7,23 @@ import type {
   StoredConversation,
 } from "./conversation-repository";
 
-export type VerifiedAnswer = components["schemas"]["VerifiedAnswer"];
+type Schemas = components["schemas"];
+export type VerifiedAnswer = Schemas["VerifiedAnswer"];
 export type ChatRole = "user" | "assistant";
 export type ChatTurnStatus = "pending" | "answered" | "error";
+
+/** One explicit lookup that the server answers without a language model. */
+export type ChatTool = Pick<
+  ChatRequest,
+  "stappenplan" | "documenten" | "lokale_regels" | "loketten"
+>;
+
+export type ToolResult = {
+  stappenplan?: Schemas["Guidance"];
+  documenten?: Schemas["DocumentReview"];
+  lokale_regels?: Schemas["LocalResult"];
+  loketten?: Schemas["ServiceResult"];
+};
 
 export type ChatTurn = {
   id: string;
@@ -18,7 +32,20 @@ export type ChatTurn = {
   sources: ChatSourceCard[];
   answer: VerifiedAnswer | null;
   errorMessage: string | null;
+  result?: ToolResult;
 };
+
+function toolResult(event: ChatEvent): ToolResult | undefined {
+  if (event.type !== "answer") {
+    return undefined;
+  }
+  const result: ToolResult = {};
+  if (event.stappenplan) result.stappenplan = event.stappenplan;
+  if (event.documenten) result.documenten = event.documenten;
+  if (event.lokale_regels) result.lokale_regels = event.lokale_regels;
+  if (event.loketten) result.loketten = event.loketten;
+  return Object.keys(result).length > 0 ? result : undefined;
+}
 
 export type ChatStreamer = (
   request: ChatRequest,
@@ -56,6 +83,7 @@ export function buildChatRequest(
   question: string,
   peildatum: string,
   mode: ConversationMode = "local",
+  tool?: ChatTool,
 ): ChatRequest {
   const history = (
     mode === "cloud" ? [] : turns.slice(-MAX_HISTORY_TURNS)
@@ -73,6 +101,14 @@ export function buildChatRequest(
     peildatum,
   };
   request.mode = mode;
+  if (tool) {
+    Object.assign(request, tool);
+    // The server requires one date per request.
+    const dated = tool.lokale_regels ?? tool.loketten ?? tool.documenten;
+    if (dated) {
+      request.peildatum = dated.peildatum;
+    }
+  }
   return request;
 }
 
@@ -332,26 +368,18 @@ export class ChatStore {
     await this.history.clear();
   }
 
-  async submit(value = this.draft): Promise<void> {
+  /**
+   * Send a question. A tool request is answered from the Wetvia server's own
+   * indexes without a model, so the model mode checks do not apply to it.
+   */
+  async submit(value = this.draft, tool?: ChatTool): Promise<void> {
     const question = value.trim();
     if (!question || this.sending || !this.ready) {
       return;
     }
-    if (this.activeMode === "local" && this.localAvailable === false) {
-      this.notice = "Lokaal is op dit moment niet geconfigureerd.";
-      return;
-    }
-    if (this.activeMode === "cloud" && this.cloudAvailable !== true) {
-      this.notice =
-        this.cloudAvailable === false
-          ? CLOUD_UNAVAILABLE
-          : this.modeAvailabilityStatus === "error"
-            ? "Beschikbaarheid van Cloud (EU) kon niet worden opgehaald."
-            : "Beschikbaarheid van Cloud (EU) wordt nog gecontroleerd.";
-      return;
-    }
-    if (this.activeMode === "cloud" && !this.hasCurrentCloudConsent) {
-      this.notice = CLOUD_CONSENT_REQUIRED;
+    const blocked = tool ? null : this.modeNotice();
+    if (blocked) {
+      this.notice = blocked;
       return;
     }
 
@@ -403,12 +431,15 @@ export class ChatStore {
       this.turns.push(turn);
     }
 
-    this.draft = "";
+    if (!tool) {
+      this.draft = "";
+    }
     const request = buildChatRequest(
       priorTurns,
       question,
       this.peildatum,
       this.activeMode,
+      tool,
     );
     this.sources.showTurn(turn.id, []);
     if (!createdConversation) {
@@ -442,6 +473,10 @@ export class ChatStore {
           if (currentTurn) {
             currentTurn.answer = event.answer;
             currentTurn.status = "answered";
+            const result = toolResult(event);
+            if (result) {
+              currentTurn.result = result;
+            }
           }
           if (
             event.answer.status === "buiten_scope" &&
@@ -498,6 +533,23 @@ export class ChatStore {
 
   cancel(): void {
     this.controller?.abort();
+  }
+
+  private modeNotice(): string | null {
+    if (this.activeMode === "local" && this.localAvailable === false) {
+      return "Lokaal is op dit moment niet geconfigureerd.";
+    }
+    if (this.activeMode === "cloud" && this.cloudAvailable !== true) {
+      return this.cloudAvailable === false
+        ? CLOUD_UNAVAILABLE
+        : this.modeAvailabilityStatus === "error"
+          ? "Beschikbaarheid van Cloud (EU) kon niet worden opgehaald."
+          : "Beschikbaarheid van Cloud (EU) wordt nog gecontroleerd.";
+    }
+    if (this.activeMode === "cloud" && !this.hasCurrentCloudConsent) {
+      return CLOUD_CONSENT_REQUIRED;
+    }
+    return null;
   }
 
   private restore(conversation: StoredConversation): void {
